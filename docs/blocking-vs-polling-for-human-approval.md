@@ -120,7 +120,7 @@ Each invocation is short and stateless. The "wait" lives in the cron schedule, n
 
 ## The one thing that doesn't change
 
-Whichever shape you pick, the gate itself is identical: execution code only runs after `GET /v1/actions/:id` reports `status: "approved"`, and you always execute `decision.final_preview`, not the original draft, since that's the field that carries a human's edits. Blocking vs. polling is purely an implementation detail of *how* you observe that status change — it has no bearing on how strong the gate is. See [how to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md) for the full three-call pattern both approaches build on.
+Whichever shape you pick, the gate itself is identical: execution code only runs after `GET /v1/actions/:id` reports `status: "approved"`, and you always execute `decision.final_preview`, not the original draft, since that's the field that carries a human's edits. Blocking vs. polling is purely an implementation detail of *how* you observe that status change — it has no bearing on how strong the gate is. See [how to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md) for the full three-call pattern both approaches build on. An autonomous agent is the polling shape applied to a whole loop: it proposes, keeps working, and a cron executor acts on approvals, as [human-in-the-loop for autonomous AI agents](human-in-the-loop-for-autonomous-agents.md) shows end to end.
 
 ---
 
