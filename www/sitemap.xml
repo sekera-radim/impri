@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://impri.dev/</loc><lastmod>2026-10-09</lastmod></url>
-  <url><loc>https://impri.dev/docs</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://impri.dev/docs</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://impri.dev/pricing</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://impri.dev/docs/account-recovery</loc><lastmod>2026-09-13</lastmod></url>
   <url><loc>https://impri.dev/docs/add-a-kill-switch-to-your-ai-agent</loc><lastmod>2026-07-13</lastmod></url>
@@ -50,7 +50,7 @@
   <url><loc>https://impri.dev/docs/audit-log</loc><lastmod>2026-10-15</lastmod></url>
   <url><loc>https://impri.dev/docs/audit-trail-for-ai-agent-actions</loc><lastmod>2026-07-30</lastmod></url>
   <url><loc>https://impri.dev/docs/billing</loc><lastmod>2026-11-22</lastmod></url>
-  <url><loc>https://impri.dev/docs/blocking-vs-polling-for-human-approval</loc><lastmod>2026-11-12</lastmod></url>
+  <url><loc>https://impri.dev/docs/blocking-vs-polling-for-human-approval</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://impri.dev/docs/build-vs-buy-ai-agent-approval-queue</loc><lastmod>2026-11-12</lastmod></url>
   <url><loc>https://impri.dev/docs/claude-agent-sdk</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/claude-code-human-approval</loc><lastmod>2026-09-13</lastmod></url>
@@ -136,7 +136,7 @@
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-in-saas-operations</loc><lastmod>2026-08-30</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-newsletter-automation</loc><lastmod>2026-08-30</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-research-agents</loc><lastmod>2026-11-03</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-in-the-loop-for-autonomous-agents</loc><lastmod>2026-07-22</lastmod></url>
+  <url><loc>https://impri.dev/docs/human-in-the-loop-for-autonomous-agents</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-computer-use-ai-agents</loc><lastmod>2026-09-08</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-devops-ai-agents</loc><lastmod>2026-11-14</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ecommerce-ai-agents</loc><lastmod>2026-11-23</lastmod></url>
@@ -178,7 +178,7 @@
   <url><loc>https://impri.dev/docs/rest-api-vs-mcp-for-human-approval</loc><lastmod>2026-11-19</lastmod></url>
   <url><loc>https://impri.dev/docs/review-ai-agent-decisions-before-they-happen</loc><lastmod>2026-08-01</lastmod></url>
   <url><loc>https://impri.dev/docs/rules</loc><lastmod>2026-11-14</lastmod></url>
-  <url><loc>https://impri.dev/docs/safe-autonomy-for-ai-agents</loc><lastmod>2026-11-13</lastmod></url>
+  <url><loc>https://impri.dev/docs/safe-autonomy-for-ai-agents</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://impri.dev/docs/sdk-python</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/sdk-typescript</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents</loc><lastmod>2026-11-24</lastmod></url>

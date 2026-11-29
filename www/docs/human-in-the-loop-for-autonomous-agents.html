@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Human-in-the-Loop for Autonomous AI Agents — Impri Docs</title>
-<meta name="description" content="Autonomous agents plan and chain tool calls on their own — human-in-the-loop for autonomous AI agents means picking which of those calls actually need a…">
+<meta name="description" content="An autonomous agent shouldn't stop and wait for a person. Let it propose risky actions as cards, keep working, and let an executor run what a human approves.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="Human-in-the-Loop for Autonomous AI Agents — Impri Docs">
-<meta property="og:description" content="Autonomous agents plan and chain tool calls on their own — human-in-the-loop for autonomous AI agents means picking which of those calls actually need a…">
+<meta property="og:description" content="An autonomous agent shouldn't stop and wait for a person. Let it propose risky actions as cards, keep working, and let an executor run what a human approves.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-for-autonomous-agents">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-for-autonomous-agents">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Autonomous AI Agents","description":"Autonomous agents plan and chain tool calls on their own — human-in-the-loop for autonomous AI agents means picking which of those calls actually need a…","url":"https://impri.dev/docs/human-in-the-loop-for-autonomous-agents","inLanguage":"en","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Autonomous AI Agents","description":"An autonomous agent shouldn't stop and wait for a person. Let it propose risky actions as cards, keep working, and let an executor run what a human approves.","url":"https://impri.dev/docs/human-in-the-loop-for-autonomous-agents","inLanguage":"en","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -153,100 +153,217 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop for Autonomous AI Agents</span>
     </nav>
     <h1>Human-in-the-Loop for Autonomous AI Agents</h1>
-<p>Autonomous agents plan and chain tool calls on their own — human-in-the-loop for autonomous AI agents means picking which of those calls actually need a person to say yes.</p>
-<p>An agent that plans its own next step, calls tools in a loop, and decides when it&#39;s done is exactly the kind of system where &quot;just review everything&quot; doesn&#39;t scale — it might make forty tool calls to answer one question. The useful pattern isn&#39;t gating every step; it&#39;s gating the handful of steps that have a real-world side effect, and letting the rest run freely.</p>
+<p>An autonomous agent shouldn&#39;t stop and wait for a person. Let it propose risky actions as cards, keep working, and let an executor run what a human approves.</p>
 <hr>
-<h2 id="autonomy-is-fine-unreviewed-side-effects-are-not">Autonomy is fine, unreviewed side effects are not</h2>
-<p>Think about what an autonomous research-and-outreach agent actually does end to end: search the web, read pages, summarize findings, draft a message, send the message. The first three steps are read-only and reversible — nothing bad happens if the agent&#39;s search query is a little off. The last step is not: once an email is sent, it&#39;s sent. The gate belongs on step four, not on the whole loop.</p>
-<p>That&#39;s the core design decision for this pattern: classify each tool the agent can call as <em>free</em> (read-only, internal, reversible) or <em>privileged</em> (external side effect), and only wrap the privileged ones.</p>
-<h2 id="wrapping-privileged-tools-in-the-agent39s-tool-loop">Wrapping privileged tools in the agent&#39;s tool loop</h2>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">type</span> <span class="hljs-title class_">Tool</span> = <span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">args</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">unknown</span>&gt;</span>) =&gt;</span> <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-built_in">unknown</span>&gt;;
+<h2 id="why-a-blocking-gate-stalls-an-autonomous-loop">Why a blocking gate stalls an autonomous loop</h2>
+<p>The usual approval wrapper creates a card and then polls inside the tool until someone decides. That&#39;s fine for a chat assistant that makes one call. An autonomous agent plans its own steps: search, read, summarise, draft, send, and again for the next lead. With a blocking gate, the whole run sits at the first email until a person opens the inbox, and an Impri card waits up to 72 hours by default.</p>
+<p>Two more problems show up in long loops. When the agent replans, it often decides to send the same email again in new words, and the reviewer gets a second card for the same person. And a loop that hits a run of leads can put twenty cards in front of one reviewer before anyone has looked at the first.</p>
+<h2 id="the-pattern-propose-carry-on-execute-elsewhere">The pattern: propose, carry on, execute elsewhere</h2>
+<p>Split the side effect into three parts:</p>
+<ol>
+<li><strong>The agent&#39;s tool only proposes.</strong> It creates the Impri card and returns at once with &quot;pending&quot;. The model keeps researching.</li>
+<li><strong>The loop reads decisions between steps</strong> and tells the model what happened: sent, rejected, expired.</li>
+<li><strong>A separate executor</strong> sends what a person approved, with their edits, and reports the result to Impri.</li>
+</ol>
+<p>The examples are TypeScript ES modules for Node 20 or later, with plain <code>fetch</code> against the REST API. First a small helper both sides share:</p>
+<div class="code-block"><span class="code-lang">ts</span><pre><code class="hljs"><span class="hljs-comment">// impri.ts</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">KIND</span> = <span class="hljs-string">&quot;outreach.email&quot;</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">API</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_BASE_URL</span> ?? <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
 
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_API</span> = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">HEADERS</span> = {
-  <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>,
-  <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">impri</span>(<span class="hljs-params"><span class="hljs-attr">path</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">init</span>: <span class="hljs-title class_">RequestInit</span> = {}</span>): <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-built_in">any</span>&gt; {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-variable constant_">API</span> + path, {
+    ...init,
+    <span class="hljs-attr">headers</span>: {
+      <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>,
+      <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
+    },
+  });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${<span class="hljs-keyword">await</span> res.text()}</span>`</span>);
+  <span class="hljs-keyword">return</span> res.<span class="hljs-title function_">json</span>();
+}</code></pre></div>
+<h2 id="the-proposal-tool">The proposal tool</h2>
+<div class="code-block"><span class="code-lang">ts</span><pre><code class="hljs"><span class="hljs-comment">// outreach-tools.ts</span>
+<span class="hljs-keyword">import</span> { impri, <span class="hljs-variable constant_">KIND</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./impri.js&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_WAITING</span> = <span class="hljs-number">5</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">FINAL</span> = [<span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>, <span class="hljs-string">&quot;expired&quot;</span>, <span class="hljs-string">&quot;execute_failed&quot;</span>];
+<span class="hljs-keyword">const</span> <span class="hljs-attr">UPDATES</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>&gt; = {
+  <span class="hljs-attr">approved</span>: <span class="hljs-string">&quot;approved; it will be sent shortly&quot;</span>,
+  <span class="hljs-attr">executed</span>: <span class="hljs-string">&quot;sent&quot;</span>,
+  <span class="hljs-attr">rejected</span>: <span class="hljs-string">&quot;rejected by a person; don&#x27;t contact this recipient again in this run&quot;</span>,
+  <span class="hljs-attr">expired</span>: <span class="hljs-string">&quot;nobody decided within 24 hours; it was not sent&quot;</span>,
+  <span class="hljs-attr">execute_failed</span>: <span class="hljs-string">&quot;approved, but sending failed; it will not be retried&quot;</span>,
 };
 
-<span class="hljs-keyword">function</span> <span class="hljs-title function_">requireApproval</span>(<span class="hljs-params"><span class="hljs-attr">kind</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">title</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">toPreview</span>: (args: <span class="hljs-built_in">any</span>) =&gt; <span class="hljs-built_in">string</span>, <span class="hljs-attr">execute</span>: <span class="hljs-title class_">Tool</span></span>): <span class="hljs-title class_">Tool</span> {
-  <span class="hljs-keyword">return</span> <span class="hljs-title function_">async</span> (args) =&gt; {
-    <span class="hljs-keyword">const</span> create = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_API}</span>/v1/actions`</span>, {
-      <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-      <span class="hljs-attr">headers</span>: <span class="hljs-variable constant_">HEADERS</span>,
-      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-        kind,
-        title,
-        <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-title function_">toPreview</span>(args) },
-        <span class="hljs-attr">editable</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
-        <span class="hljs-attr">expires_in</span>: <span class="hljs-number">3600</span>,
-      }),
-    }).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>());
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">outreachTools</span>(<span class="hljs-params"><span class="hljs-attr">runId</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> proposals = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Map</span>&lt;<span class="hljs-built_in">string</span>, { <span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">to</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">status</span>: <span class="hljs-built_in">string</span> }&gt;();
 
-    <span class="hljs-keyword">let</span> decision;
-    <span class="hljs-keyword">do</span> {
-      <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(r, <span class="hljs-number">5000</span>));
-      decision = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_API}</span>/v1/actions/<span class="hljs-subst">${create.id}</span>`</span>, { <span class="hljs-attr">headers</span>: <span class="hljs-variable constant_">HEADERS</span> }).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>());
-    } <span class="hljs-keyword">while</span> (decision.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>);
-
-    <span class="hljs-keyword">if</span> (decision.<span class="hljs-property">status</span> !== <span class="hljs-string">&quot;approved&quot;</span>) {
-      <span class="hljs-keyword">return</span> { <span class="hljs-attr">skipped</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">reason</span>: decision.<span class="hljs-property">status</span> };
+  <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">proposeEmail</span>(<span class="hljs-params"><span class="hljs-attr">args</span>: { to: <span class="hljs-built_in">string</span>; subject: <span class="hljs-built_in">string</span>; body: <span class="hljs-built_in">string</span> }</span>) {
+    <span class="hljs-keyword">const</span> to = args.<span class="hljs-property">to</span>.<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">toLowerCase</span>();
+    <span class="hljs-keyword">const</span> subject = args.<span class="hljs-property">subject</span>.<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/\s+/g</span>, <span class="hljs-string">&quot; &quot;</span>).<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">200</span>);
+    <span class="hljs-keyword">const</span> key = <span class="hljs-string">`<span class="hljs-subst">${runId}</span>:<span class="hljs-subst">${to}</span>`</span>;
+    <span class="hljs-keyword">const</span> waiting = [...proposals.<span class="hljs-title function_">values</span>()].<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> p.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>).<span class="hljs-property">length</span>;
+    <span class="hljs-keyword">if</span> (!proposals.<span class="hljs-title function_">has</span>(key) &amp;&amp; waiting &gt;= <span class="hljs-variable constant_">MAX_WAITING</span>) {
+      <span class="hljs-keyword">return</span> { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;refused&quot;</span>, <span class="hljs-attr">note</span>: <span class="hljs-string">`<span class="hljs-subst">${waiting}</span> emails already wait for a person. Propose no more; finish the research.`</span> };
     }
-    <span class="hljs-keyword">return</span> <span class="hljs-title function_">execute</span>({ ...args, <span class="hljs-attr">body</span>: decision.<span class="hljs-property">decision</span>.<span class="hljs-property">final_preview</span>.<span class="hljs-property">body</span> });
-  };
-}
+    <span class="hljs-keyword">const</span> card = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">&quot;/v1/actions&quot;</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
+        <span class="hljs-attr">kind</span>: <span class="hljs-variable constant_">KIND</span>,
+        <span class="hljs-attr">title</span>: <span class="hljs-string">`Outreach email to <span class="hljs-subst">${to}</span>: <span class="hljs-subst">${subject}</span>`</span>,
+        <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-attr">body</span>: args.<span class="hljs-property">body</span> },
+        <span class="hljs-attr">payload</span>: { to, subject, <span class="hljs-attr">run_id</span>: runId },
+        <span class="hljs-attr">editable</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
+        <span class="hljs-attr">idempotency_key</span>: key,
+        <span class="hljs-attr">expires_in</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+      }),
+    });
+    proposals.<span class="hljs-title function_">set</span>(key, { <span class="hljs-attr">id</span>: card.<span class="hljs-property">id</span>, to, <span class="hljs-attr">status</span>: card.<span class="hljs-property">status</span> });
+    <span class="hljs-keyword">if</span> (card.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>) {
+      <span class="hljs-keyword">return</span> { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;pending&quot;</span>, <span class="hljs-attr">note</span>: <span class="hljs-string">&quot;A person will review this email. Don&#x27;t propose it again; carry on.&quot;</span> };
+    }
+    <span class="hljs-keyword">return</span> { <span class="hljs-attr">status</span>: card.<span class="hljs-property">status</span>, <span class="hljs-attr">note</span>: <span class="hljs-variable constant_">UPDATES</span>[card.<span class="hljs-property">status</span>] };
+  }
 
-<span class="hljs-comment">// Only the side-effecting tool gets wrapped — search and summarize stay free.</span>
-<span class="hljs-keyword">const</span> <span class="hljs-attr">tools</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-title class_">Tool</span>&gt; = {
-  <span class="hljs-attr">web_search</span>: <span class="hljs-title function_">async</span> (args) =&gt; <span class="hljs-title function_">searchWeb</span>(args.<span class="hljs-property">query</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>),
-  <span class="hljs-attr">summarize</span>: <span class="hljs-title function_">async</span> (args) =&gt; <span class="hljs-title function_">summarizeText</span>(args.<span class="hljs-property">text</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>),
-  <span class="hljs-attr">send_outreach_email</span>: <span class="hljs-title function_">requireApproval</span>(
-    <span class="hljs-string">&quot;email.send&quot;</span>,
-    <span class="hljs-string">&quot;Autonomous agent: outreach email draft&quot;</span>,
-    <span class="hljs-function">(<span class="hljs-params">args</span>) =&gt;</span> args.<span class="hljs-property">body</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>,
-    <span class="hljs-title function_">async</span> (args) =&gt; <span class="hljs-title function_">sendEmail</span>(args.<span class="hljs-property">to</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>, args.<span class="hljs-property">body</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>)
-  ),
-};</code></pre></div>
-<p>The agent&#39;s planning loop calls <code>tools[toolName](args)</code> the same way for every tool — it doesn&#39;t need special-case logic for &quot;this one needs approval.&quot; The gate is invisible to the planner and unavoidable for the executor, which is what keeps a plan-and-act loop from talking itself past the check.</p>
-<hr>
-<h2 id="why-quotask-the-model-to-pausequot-isn39t-the-gate">Why &quot;ask the model to pause&quot; isn&#39;t the gate</h2>
-<p>An autonomous agent&#39;s plan is generated text — you can prompt it to &quot;pause before sending emails,&quot; and most of the time it will. But the plan is not the execution path. If the model skips the instruction, misreads the situation, or a later planning step overwrites the earlier one, nothing stops <code>send_outreach_email</code> from running. Wrapping the tool itself, as above, removes that dependency: the underlying <code>sendEmail</code> function is only reachable through <code>requireApproval</code>, regardless of what the plan says.</p>
-<p>This matters more for autonomous agents than for simple request/response ones, because autonomous loops run many steps unsupervised between the start of a task and its conclusion — there&#39;s more surface for the plan to drift from what a human actually intended.</p>
-<hr>
-<h2 id="choosing-what-counts-as-privileged">Choosing what counts as privileged</h2>
+  <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">checkProposals</span>(<span class="hljs-params"></span>): <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-built_in">string</span>[]&gt; {
+    <span class="hljs-keyword">const</span> <span class="hljs-attr">updates</span>: <span class="hljs-built_in">string</span>[] = [];
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> p <span class="hljs-keyword">of</span> proposals.<span class="hljs-title function_">values</span>()) {
+      <span class="hljs-keyword">if</span> (<span class="hljs-variable constant_">FINAL</span>.<span class="hljs-title function_">includes</span>(p.<span class="hljs-property">status</span>)) <span class="hljs-keyword">continue</span>;
+      <span class="hljs-keyword">const</span> { status } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">`/v1/actions/<span class="hljs-subst">${p.id}</span>`</span>);
+      <span class="hljs-keyword">if</span> (status !== p.<span class="hljs-property">status</span>) {
+        p.<span class="hljs-property">status</span> = status;
+        updates.<span class="hljs-title function_">push</span>(<span class="hljs-string">`Email to <span class="hljs-subst">${p.to}</span>: <span class="hljs-subst">${UPDATES[status]}</span>`</span>);
+      }
+    }
+    <span class="hljs-keyword">return</span> updates;
+  }
+
+  <span class="hljs-keyword">const</span> <span class="hljs-title function_">stillWaiting</span> = (<span class="hljs-params"></span>) =&gt;
+    [...proposals.<span class="hljs-title function_">values</span>()].<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> p.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> p.<span class="hljs-property">to</span>);
+
+  <span class="hljs-keyword">return</span> { proposeEmail, checkProposals, stillWaiting };
+}</code></pre></div>
+<p>Three details carry the design. The idempotency key is the run plus the recipient, not the text: when the model proposes the same person again in other words, Impri returns the existing card with a 200 instead of creating a second one, and the tool tells the model that card&#39;s status, including &quot;rejected&quot;. Keep the run id when you restart a crashed run and the same proposals fold into the same cards. The cap of five waiting cards stops a runaway loop from burying the reviewer. And the subject is flattened to one line because Impri refuses a title with a line break.</p>
+<h2 id="the-loop">The loop</h2>
+<div class="code-block"><span class="code-lang">ts</span><pre><code class="hljs"><span class="hljs-comment">// agent.ts</span>
+<span class="hljs-keyword">import</span> { outreachTools } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./outreach-tools.js&quot;</span>;
+<span class="hljs-keyword">import</span> { decideNextStep, webSearch, readPage } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./my-agent.js&quot;</span>; <span class="hljs-comment">// your model call and read-only tools</span>
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">runAgent</span>(<span class="hljs-params"><span class="hljs-attr">task</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">runId</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> outreach = <span class="hljs-title function_">outreachTools</span>(runId);
+  <span class="hljs-keyword">const</span> <span class="hljs-attr">tools</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">args</span>: <span class="hljs-built_in">any</span></span>) =&gt;</span> <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-built_in">unknown</span>&gt;&gt; = {
+    <span class="hljs-attr">web_search</span>: <span class="hljs-function">(<span class="hljs-params">a</span>) =&gt;</span> <span class="hljs-title function_">webSearch</span>(a.<span class="hljs-property">query</span>),
+    <span class="hljs-attr">read_page</span>: <span class="hljs-function">(<span class="hljs-params">a</span>) =&gt;</span> <span class="hljs-title function_">readPage</span>(a.<span class="hljs-property">url</span>),
+    <span class="hljs-attr">send_outreach_email</span>: <span class="hljs-function">(<span class="hljs-params">a</span>) =&gt;</span> outreach.<span class="hljs-title function_">proposeEmail</span>(a),
+  };
+  <span class="hljs-keyword">const</span> <span class="hljs-attr">history</span>: <span class="hljs-built_in">string</span>[] = [];
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> step = <span class="hljs-number">0</span>; step &lt; <span class="hljs-number">40</span>; step++) {
+    <span class="hljs-keyword">const</span> updates = <span class="hljs-keyword">await</span> outreach.<span class="hljs-title function_">checkProposals</span>().<span class="hljs-title function_">catch</span>(<span class="hljs-function">(<span class="hljs-params">err</span>) =&gt;</span> {
+      <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">warn</span>(<span class="hljs-string">&quot;Impri status check failed, retrying next step:&quot;</span>, err);
+      <span class="hljs-keyword">return</span> [];
+    });
+    <span class="hljs-keyword">if</span> (updates.<span class="hljs-property">length</span>) history.<span class="hljs-title function_">push</span>(<span class="hljs-string">`Updates on your emails:\n<span class="hljs-subst">${updates.join(<span class="hljs-string">&quot;\n&quot;</span>)}</span>`</span>);
+    <span class="hljs-keyword">const</span> next = <span class="hljs-keyword">await</span> <span class="hljs-title function_">decideNextStep</span>(task, history);
+    <span class="hljs-keyword">if</span> (next.<span class="hljs-property">done</span>) <span class="hljs-keyword">break</span>;
+    <span class="hljs-keyword">const</span> tool = tools[next.<span class="hljs-property">tool</span>];
+    <span class="hljs-keyword">const</span> result = tool
+      ? <span class="hljs-keyword">await</span> <span class="hljs-title function_">tool</span>(next.<span class="hljs-property">args</span>).<span class="hljs-title function_">catch</span>(<span class="hljs-function">(<span class="hljs-params">err</span>) =&gt;</span> ({ <span class="hljs-attr">error</span>: <span class="hljs-title class_">String</span>(err) }))
+      : { <span class="hljs-attr">error</span>: <span class="hljs-string">`unknown tool <span class="hljs-subst">${next.tool}</span>`</span> };
+    history.<span class="hljs-title function_">push</span>(<span class="hljs-string">`<span class="hljs-subst">${next.tool}</span> → <span class="hljs-subst">${<span class="hljs-built_in">JSON</span>.stringify(result)}</span>`</span>);
+  }
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">waitingForAPerson</span>: outreach.<span class="hljs-title function_">stillWaiting</span>() };
+}</code></pre></div>
+<p><code>decideNextStep</code> is your model call with the tool definitions; the gate doesn&#39;t depend on which model or framework makes it. A failed Impri call becomes a tool error the model can retry, and a retried proposal lands on the same card, so one network blip doesn&#39;t end a long run. The model still sees a tool named <code>send_outreach_email</code>, but no code path in the agent sends anything. When the run ends, <code>waitingForAPerson</code> goes into the agent&#39;s report: those emails are sent only if someone approves them in the next 24 hours.</p>
+<h2 id="the-executor">The executor</h2>
+<div class="code-block"><span class="code-lang">ts</span><pre><code class="hljs"><span class="hljs-comment">// executor.ts — cron: * * * * * flock -n /tmp/outreach.lock node executor.js</span>
+<span class="hljs-keyword">import</span> { impri, <span class="hljs-variable constant_">KIND</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./impri.js&quot;</span>;
+<span class="hljs-keyword">import</span> { sendEmail } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./mailer.js&quot;</span>; <span class="hljs-comment">// your email provider</span>
+
+<span class="hljs-keyword">let</span> cursor = <span class="hljs-string">&quot;&quot;</span>;
+<span class="hljs-keyword">do</span> {
+  <span class="hljs-keyword">const</span> page = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">`/v1/actions?kind=<span class="hljs-subst">${KIND}</span>&amp;status=approved&amp;limit=100<span class="hljs-subst">${cursor}</span>`</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> { id } <span class="hljs-keyword">of</span> page.<span class="hljs-property">items</span>) {
+    <span class="hljs-keyword">const</span> card = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">`/v1/actions/<span class="hljs-subst">${id}</span>`</span>);
+    <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> <span class="hljs-title function_">sendEmail</span>({
+      <span class="hljs-attr">to</span>: card.<span class="hljs-property">payload</span>.<span class="hljs-property">to</span>,
+      <span class="hljs-attr">subject</span>: card.<span class="hljs-property">payload</span>.<span class="hljs-property">subject</span>,
+      <span class="hljs-attr">text</span>: card.<span class="hljs-property">decision</span>.<span class="hljs-property">final_preview</span>.<span class="hljs-property">body</span>, <span class="hljs-comment">// includes the reviewer&#x27;s edit</span>
+      <span class="hljs-attr">idempotencyKey</span>: id,
+    }).<span class="hljs-title function_">then</span>(
+      <span class="hljs-function">() =&gt;</span> ({ <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span> }),
+      <span class="hljs-function">(<span class="hljs-params">err</span>) =&gt;</span> ({ <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-attr">detail</span>: <span class="hljs-title class_">String</span>(err).<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">500</span>) }),
+    );
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">`/v1/actions/<span class="hljs-subst">${id}</span>/result`</span>, { <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(result) });
+  }
+  cursor = page.<span class="hljs-property">has_more</span> ? <span class="hljs-string">`&amp;cursor=<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(page.next_cursor)}</span>`</span> : <span class="hljs-string">&quot;&quot;</span>;
+} <span class="hljs-keyword">while</span> (cursor);</code></pre></div>
+<p>The executor only ever looks at approved cards, so a rejected or expired one can&#39;t be sent. Reporting the result moves the card out of <code>approved</code>, so the next pass skips it; the cursor walks past the first hundred when a backlog built up. A failed send is reported as <code>execute_failed</code> and not retried, because a retry of an email that half-went-out lands twice. <code>flock -n</code> keeps a slow pass from overlapping the next minute&#39;s, on one machine: run one executor, not one per host. If the result call itself fails after a send, the card stays approved and the next pass would send again: pass the action id to your provider&#39;s idempotency key where it has one.</p>
+<h2 id="what-we-checked">What we checked</h2>
+<p>In November 2026 we ran these files unchanged against a local Impri server, with a scripted model and a stub mailer:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Tool call</th>
-<th>Free or privileged?</th>
+<th>Case</th>
+<th>What the agent got</th>
+<th>What was sent</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Web search, page read</td>
-<td>Free — no side effect</td>
+<td>First proposal</td>
+<td><code>pending</code> within a second, kept researching</td>
+<td>nothing</td>
 </tr>
 <tr>
-<td>Draft generation, summarization</td>
-<td>Free — output stays internal</td>
+<td>Same recipient again, new wording</td>
+<td>the same card</td>
+<td>nothing</td>
 </tr>
 <tr>
-<td>Send email, post message, publish content</td>
-<td>Privileged — externally visible</td>
+<td>Impri response lost, model retries</td>
+<td>a tool error, then the same card</td>
+<td>nothing</td>
 </tr>
 <tr>
-<td>Write to a production database</td>
-<td>Privileged — hard to undo</td>
+<td>Sixth waiting email</td>
+<td><code>refused</code>, no card created</td>
+<td>nothing</td>
 </tr>
 <tr>
-<td>Call a paid third-party API (SMS, ads spend)</td>
-<td>Privileged — costs money</td>
+<td>Approved with an edited body</td>
+<td>&quot;sent&quot; on its next step</td>
+<td>one email, the edited text</td>
+</tr>
+<tr>
+<td>Rejected</td>
+<td>&quot;rejected&quot;; a new proposal to that person got the rejected card back</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>No decision in 24 hours</td>
+<td>&quot;expired&quot;</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>Provider error</td>
+<td>&quot;sending failed&quot;</td>
+<td>nothing, not retried</td>
+</tr>
+<tr>
+<td>Two executor passes at once</td>
+<td>not involved</td>
+<td>one email</td>
+</tr>
+<tr>
+<td>120 approved cards waiting</td>
+<td>not involved</td>
+<td>120 emails in one pass, each once</td>
 </tr>
 </tbody></table>
 </div>
-<p>If you&#39;re unsure whether a tool belongs in the privileged column, ask whether a bad call would be visible to someone outside your system, or cost money, before anyone notices. If yes, wrap it.</p>
-<hr>
-<h2 id="boundaries-worth-stating-plainly">Boundaries worth stating plainly</h2>
-<p>Impri holds the decision and notifies a human — it doesn&#39;t plan the agent&#39;s steps, decide which tools are privileged, or interpret whether a given draft is good. That classification work above is yours to do once, per tool, when you build the agent. Impri also isn&#39;t a multi-agent coordination layer: if your &quot;autonomous agent&quot; is actually several agents handing off work to each other, the approval gate still only covers the specific tool call it wraps, not the handoff logic between agents.</p>
-<p>For the full three-call pattern this wrapper is built on, see <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>. For a broader look at building the loop itself with review checkpoints baked in from the start, see <a href="how-to-build-a-human-in-the-loop-ai-agent">how to build a human-in-the-loop AI agent</a>. If your agent is built on LangGraph specifically, <a href="human-in-the-loop-langgraph">human-in-the-loop for LangGraph</a> covers the framework-specific checkpoint API.</p>
+<h2 id="boundaries">Boundaries</h2>
+<p>Impri holds the card, notifies the reviewer and records the decision. It doesn&#39;t plan steps, choose which tools are risky or run the send: the executor does. The agent can&#39;t read why a card was rejected (<code>GET /v1/actions/:id</code> returns the verdict, not a comment), so the model learns only that a person said no. Give the executor and the agent their own keys, and keep any generic HTTP tool away from the agent: an <code>actions</code> key can decide cards too, as <a href="prevent-prompt-injection-from-executing-actions">preventing prompt injection from executing actions</a> explains. For the single-call version of the gate, see <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>; for a run that must stop, see <a href="blocking-vs-polling-for-human-approval">blocking vs polling</a>.</p>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on the cloud</a> or <a href="quickstart">self-host Impri</a> with <code>docker compose</code>. Create a key for the agent, point <code>IMPRI_API_KEY</code> at it, and put the executor on a one-minute cron. Your first outreach card shows up in the inbox while the agent keeps working.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -261,10 +378,9 @@ pre code.hljs{display:block;overflow-x:auto}
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/the-risks-of-autonomous-ai-agents-taking-actions">The Risks of Autonomous AI Agents Taking Actions</a></li>
-<li><a href="../docs/approval-inbox-vs-email-approval-chains">Approval Inbox vs Email Approval Chains</a></li>
-<li><a href="../docs/human-in-the-loop-vs-full-autonomy">Human-in-the-Loop vs Full Autonomy for AI Agents</a></li>
-<li><a href="../docs/human-in-the-loop-for-supply-chain-ai-agents">Human-in-the-Loop for Supply Chain AI Agents</a></li>
-<li><a href="../docs/human-in-the-loop-for-healthcare-ai-messaging">Human-in-the-Loop for Healthcare AI Messaging</a></li>
+<li><a href="../docs/the-propose-approve-execute-pattern">The Propose-Approve-Execute Pattern for AI Agents</a></li>
+<li><a href="../docs/how-to-build-a-human-in-the-loop-ai-agent">How to Build a Human-in-the-Loop AI Agent</a></li>
+<li><a href="../docs/approve-ai-coding-agent-terminal-commands">Approve Terminal Commands Before Your AI Coding Agent Runs Them</a></li>
   </ul>
 </nav>
   </main>
@@ -336,11 +452,14 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#autonomy-is-fine-unreviewed-side-effects-are-not">Autonomy is fine, unreviewed side effects are not</a></li>
-<li class="ptoc-h2"><a href="#wrapping-privileged-tools-in-the-agent39s-tool-loop">Wrapping privileged tools in the agent's tool loop</a></li>
-<li class="ptoc-h2"><a href="#why-quotask-the-model-to-pausequot-isn39t-the-gate">Why &quot;ask the model to pause&quot; isn't the gate</a></li>
-<li class="ptoc-h2"><a href="#choosing-what-counts-as-privileged">Choosing what counts as privileged</a></li>
-<li class="ptoc-h2"><a href="#boundaries-worth-stating-plainly">Boundaries worth stating plainly</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#why-a-blocking-gate-stalls-an-autonomous-loop">Why a blocking gate stalls an autonomous loop</a></li>
+<li class="ptoc-h2"><a href="#the-pattern-propose-carry-on-execute-elsewhere">The pattern: propose, carry on, execute elsewhere</a></li>
+<li class="ptoc-h2"><a href="#the-proposal-tool">The proposal tool</a></li>
+<li class="ptoc-h2"><a href="#the-loop">The loop</a></li>
+<li class="ptoc-h2"><a href="#the-executor">The executor</a></li>
+<li class="ptoc-h2"><a href="#what-we-checked">What we checked</a></li>
+<li class="ptoc-h2"><a href="#boundaries">Boundaries</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
