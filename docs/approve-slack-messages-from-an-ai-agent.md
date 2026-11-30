@@ -95,7 +95,7 @@ Because `editable` includes `preview.body`, the approver can fix a tone problem 
 
 ## Picking where the approval notification lands
 
-Nothing about this pattern requires the approval card itself to avoid Slack — you can route it to a Slack channel via [Slack approval](slack-approval.md) exactly as described there, as long as it's a different, internal channel from the one the bot posts into. If you'd rather not stand up Slack OAuth just for reviewing outbound bot messages, a push notification through [ntfy or web push](notifications.md) gets a reviewer the same one-tap approve/reject without opening Slack at all.
+Nothing about this pattern requires the approval card itself to avoid Slack — you can route it to a Slack channel via [Slack approval](slack-approval.md) exactly as described there, as long as it's a different, internal channel from the one the bot posts into. Keep in mind that the Slack message carries the card's title and kind, not the draft: a reviewer who needs to read or edit the wording opens the card in the inbox ([what Slack buttons do and don't do](approval-inbox-vs-slack-buttons.md)). If you'd rather not set up a Slack app just for reviewing outbound bot messages, a push notification through [ntfy or web push](notifications.md) opens the card in the inbox with one tap, and the reviewer approves or rejects it there.
 
 ---
 
