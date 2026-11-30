@@ -181,9 +181,10 @@ and responds with an interaction response (type 7, UPDATE_MESSAGE)
 that replaces the original message to show the outcome and remove the
 buttons.</li>
 </ol>
-<p>Digest batches (multiple actions coalesced into one message) fall back
-to a plain notification with a &quot;View inbox&quot; link — interactive buttons
-are only meaningful for a single action.</p>
+<p>In approval mode every new pending action is sent at once as its own
+message with its own buttons: the digest window doesn&#39;t apply. If two or
+more actions were already queued before you turned <code>approval_mode</code> on,
+they go out once together as a plain digest without buttons.</p>
 <hr>
 <h2 id="setup-one-time-15-minutes">Setup (one-time, ~15 minutes)</h2>
 <h3 id="step-1-create-a-discord-application-and-bot">Step 1 — Create a Discord application and bot</h3>
@@ -315,7 +316,7 @@ plain-webhook channels are unaffected.</p>
 <td><code>approval_mode</code></td>
 <td>boolean</td>
 <td><code>false</code></td>
-<td>When <code>true</code>, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain embed.</td>
+<td>When <code>true</code>, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window.</td>
 </tr>
 <tr>
 <td><code>allowed_approver_discord_user_ids</code></td>

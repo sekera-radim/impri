@@ -195,7 +195,9 @@ an <strong>admin-scope</strong> API key.</p>
 <p>Each channel has a <strong>digest window</strong> (<code>digest_window_sec</code>, default 60 s).
 If several actions arrive within that window, they are batched into a
 single message instead of flooding the channel. A single action always
-sends immediately.</p>
+sends immediately. Slack, Discord and Telegram channels in approval mode
+skip the window: each new pending action arrives at once with its own
+Approve / Reject buttons.</p>
 <p>A channel that fails delivery five times in a row is automatically
 disabled. You can re-enable it from Settings after fixing the config.</p>
 <hr>
@@ -295,7 +297,7 @@ your team can decide without opening the web inbox:</p>
 <td><code>approval_mode</code></td>
 <td>boolean</td>
 <td><code>false</code></td>
-<td>When <code>true</code>, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain notification.</td>
+<td>When <code>true</code>, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window.</td>
 </tr>
 <tr>
 <td><code>allowed_approver_slack_user_ids</code></td>
@@ -381,7 +383,7 @@ your team can decide without opening the web inbox:</p>
 <td><code>approval_mode</code></td>
 <td>boolean</td>
 <td><code>false</code></td>
-<td>When <code>true</code>, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain embed.</td>
+<td>When <code>true</code>, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window.</td>
 </tr>
 <tr>
 <td><code>allowed_approver_discord_user_ids</code></td>
@@ -447,7 +449,7 @@ buttons</strong> so your team can decide without opening the web inbox:</p>
 <td><code>approval_mode</code></td>
 <td>boolean</td>
 <td><code>false</code></td>
-<td>When <code>true</code>, single-action sends include inline Approve / Reject buttons. Digest batches always fall back to a plain notification with a &quot;View inbox&quot; link.</td>
+<td>When <code>true</code>, every pending action is sent as its own message with inline Approve / Reject buttons, without waiting for the digest window.</td>
 </tr>
 <tr>
 <td><code>allowed_approver_user_ids</code></td>

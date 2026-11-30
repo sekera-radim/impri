@@ -59,7 +59,7 @@
   <url><loc>https://impri.dev/docs/cookbook</loc><lastmod>2026-07-11</lastmod></url>
   <url><loc>https://impri.dev/docs/credentials-expire-while-ai-agent-waits-for-approval</loc><lastmod>2026-09-28</lastmod></url>
   <url><loc>https://impri.dev/docs/cursor-human-approval</loc><lastmod>2026-09-13</lastmod></url>
-  <url><loc>https://impri.dev/docs/discord-approval</loc><lastmod>2026-07-11</lastmod></url>
+  <url><loc>https://impri.dev/docs/discord-approval</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://impri.dev/docs/draft-preview-and-diff-review-for-ai-agent-actions</loc><lastmod>2026-10-01</lastmod></url>
   <url><loc>https://impri.dev/docs/edit-ai-agent-drafts-before-approving</loc><lastmod>2026-11-12</lastmod></url>
   <url><loc>https://impri.dev/docs/eu-ai-act-human-oversight-requirement-for-ai-agents</loc><lastmod>2026-09-18</lastmod></url>
@@ -166,7 +166,7 @@
   <url><loc>https://impri.dev/docs/mcp-approval-server-for-ai-agents</loc><lastmod>2026-11-19</lastmod></url>
   <url><loc>https://impri.dev/docs/mcp</loc><lastmod>2026-10-09</lastmod></url>
   <url><loc>https://impri.dev/docs/mobile-approvals-for-ai-agents</loc><lastmod>2026-08-16</lastmod></url>
-  <url><loc>https://impri.dev/docs/notifications</loc><lastmod>2026-11-24</lastmod></url>
+  <url><loc>https://impri.dev/docs/notifications</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/observability</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/one-tap-approve-reject-for-ai-agents</loc><lastmod>2026-08-18</lastmod></url>
@@ -183,9 +183,9 @@
   <url><loc>https://impri.dev/docs/sdk-typescript</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/self-hosting</loc><lastmod>2026-11-24</lastmod></url>
-  <url><loc>https://impri.dev/docs/slack-approval</loc><lastmod>2026-10-08</lastmod></url>
+  <url><loc>https://impri.dev/docs/slack-approval</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://impri.dev/docs/stop-your-ai-agent-sending-emails-without-approval</loc><lastmod>2026-07-26</lastmod></url>
-  <url><loc>https://impri.dev/docs/telegram-approval</loc><lastmod>2026-10-24</lastmod></url>
+  <url><loc>https://impri.dev/docs/telegram-approval</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://impri.dev/docs/terms</loc><lastmod>2026-07-12</lastmod></url>
   <url><loc>https://impri.dev/docs/the-propose-approve-execute-pattern</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://impri.dev/docs/the-risks-of-autonomous-ai-agents-taking-actions</loc><lastmod>2026-08-30</lastmod></url>

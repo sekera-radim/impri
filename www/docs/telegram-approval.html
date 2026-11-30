@@ -177,9 +177,10 @@ payload, and the tapper&#39;s Telegram user ID against the allow-list.</li>
 and edits the Telegram message to show the outcome and remove the
 buttons.</li>
 </ol>
-<p>Digest batches (multiple actions coalesced into one message) fall back
-to the plain notification with a &quot;View inbox&quot; link — inline buttons are
-only meaningful for a single action.</p>
+<p>In approval mode every new pending action is sent at once as its own
+message with its own buttons: the digest window doesn&#39;t apply. If two or
+more actions were already queued before you turned <code>approval_mode</code> on,
+they go out once together as a plain digest without buttons.</p>
 <hr>
 <h2 id="setup-one-time-10-minutes">Setup (one-time, ~10 minutes)</h2>
 <h3 id="step-1-create-a-telegram-bot">Step 1 — Create a Telegram bot</h3>
@@ -287,7 +288,7 @@ are unaffected.</p>
 <td><code>approval_mode</code></td>
 <td>boolean</td>
 <td><code>false</code></td>
-<td>When <code>true</code>, single-action sends use inline Approve/Reject buttons. Digest batches always use plain text.</td>
+<td>When <code>true</code>, every pending action is sent as its own message with inline Approve/Reject buttons, without waiting for the digest window.</td>
 </tr>
 <tr>
 <td><code>allowed_approver_user_ids</code></td>
