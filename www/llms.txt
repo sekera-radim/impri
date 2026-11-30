@@ -625,7 +625,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - An Approval Workflow for AI Marketing Automation: https://impri.dev/docs/approval-workflow-for-ai-marketing-automation
 - An MCP Approval Server for AI Agents: https://impri.dev/docs/mcp-approval-server-for-ai-agents
 - Approval Inbox vs Email Approval Chains: https://impri.dev/docs/approval-inbox-vs-email-approval-chains
-- Approval Inbox vs Slack Buttons: What You Lose: https://impri.dev/docs/approval-inbox-vs-slack-buttons
 - Approval Inbox vs a Shared Spreadsheet: https://impri.dev/docs/approval-inbox-vs-spreadsheet-approval-tracking
 - Approve AI Agent Actions From Discord: https://impri.dev/docs/approve-ai-agent-actions-from-discord
 - Approve AI Agent Actions From Slack: https://impri.dev/docs/approve-ai-agent-actions-from-slack
@@ -754,6 +753,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Reversible vs Irreversible AI Agent Actions: What to Gate: https://impri.dev/docs/approve-reversible-vs-irreversible-ai-agent-actions
 - Review AI Agent Decisions Before They Happen: https://impri.dev/docs/review-ai-agent-decisions-before-they-happen
 - Safe Autonomy: Let Agents Act, but Not Blindly: https://impri.dev/docs/safe-autonomy-for-ai-agents
+- Slack Approve Buttons vs an Approval Inbox for AI Agents: https://impri.dev/docs/approval-inbox-vs-slack-buttons
 - Stop Your AI Agent From Sending Emails Without Approval: https://impri.dev/docs/stop-your-ai-agent-sending-emails-without-approval
 - Temporal Human-in-the-Loop with an Approval Inbox: https://impri.dev/docs/human-in-the-loop-temporal-workflows-for-ai-agents
 - The EU AI Act Human Oversight Requirement for AI Agents: https://impri.dev/docs/eu-ai-act-human-oversight-requirement-for-ai-agents

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Approval Inbox vs Slack Buttons: What You Lose — Impri Docs</title>
-<meta name="description" content="A Slack approve/reject bot looks simple until you need an audit trail, mobile access, expiring requests, or an editable draft before the agent acts.">
+<title>Slack Approve Buttons vs an Approval Inbox for AI Agents — Impri Docs</title>
+<meta name="description" content="A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Approval Inbox vs Slack Buttons: What You Lose — Impri Docs">
-<meta property="og:description" content="A Slack approve/reject bot looks simple until you need an audit trail, mobile access, expiring requests, or an editable draft before the agent acts.">
+<meta property="og:title" content="Slack Approve Buttons vs an Approval Inbox for AI Agents — Impri Docs">
+<meta property="og:description" content="A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/approval-inbox-vs-slack-buttons">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approval-inbox-vs-slack-buttons">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Approval Inbox vs Slack Buttons: What You Lose","description":"A Slack approve/reject bot looks simple until you need an audit trail, mobile access, expiring requests, or an editable draft before the agent acts.","url":"https://impri.dev/docs/approval-inbox-vs-slack-buttons","inLanguage":"en","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Slack Approve Buttons vs an Approval Inbox for AI Agents","description":"A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.","url":"https://impri.dev/docs/approval-inbox-vs-slack-buttons","inLanguage":"en","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -150,100 +150,110 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Approval Inbox vs Slack Buttons: What You Lose</span>
+      <span>Slack Approve Buttons vs an Approval Inbox for AI Agents</span>
     </nav>
-    <h1>Approval Inbox vs Slack Buttons: What You Lose</h1>
-<p>A Slack approve/reject bot looks simple until you need an audit trail, mobile access, expiring requests, or an editable draft before the agent acts.</p>
+    <h1>Slack Approve Buttons vs an Approval Inbox for AI Agents</h1>
+<p>A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox&#39;s.</p>
 <hr>
-<h2 id="the-instinct-just-add-slack-buttons">The instinct: just add Slack buttons</h2>
-<p>The first time someone needs a human to sign off on an agent action, the plan is almost always the same: post to Slack with Block Kit &quot;Approve&quot; / &quot;Reject&quot; buttons, stand up a small webhook receiver for the <code>interaction</code> payload, and flip a flag in your own database on click. It looks like an afternoon of work, and for a while it is.</p>
-<p>What&#39;s easy to underestimate is everything Slack doesn&#39;t do for you. It delivers the click; your service handles the rest.</p>
-<hr>
-<h2 id="what-you-actually-end-up-maintaining">What you actually end up maintaining</h2>
-<ul>
-<li><strong>The webhook receiver.</strong> A public endpoint that verifies Slack&#39;s request signature (HMAC against your signing secret + timestamp), replies inside Slack&#39;s 3-second window, and does the real work async. Get the check wrong and anyone who finds the URL can approve or reject actions.</li>
-<li><strong>State for the interaction.</strong> A button click gives you a <code>message_ts</code> and whatever <code>value</code> you encoded — not an approval record. Your own table for status, decision time, and who clicked, or there&#39;s no audit trail.</li>
-<li><strong>Expiry.</strong> Slack messages don&#39;t expire. A three-day-old &quot;Approve this email?&quot; button still fires on day nine, for a draft that&#39;s no longer relevant. You build the timeout logic yourself.</li>
-<li><strong>Editing the draft.</strong> Buttons alone can&#39;t let a reviewer tweak the text before sending — that needs a modal, a submit handler, and a way to carry the edit back into your pipeline.</li>
-<li><strong>Mobile.</strong> One approve/reject button renders fine on Slack mobile; a longer preview or diff is cramped, and there&#39;s no &quot;here&#39;s what&#39;s waiting on me&quot; view — just whatever scrolled past in the channel.</li>
-<li><strong>Only Slack.</strong> An approver away from Slack — email, SMS, push — means another integration and another retry policy.</li>
-</ul>
-<p>None of this is exotic engineering. It&#39;s work unrelated to what you wanted to ship, and the kind of code that rots once its author moves on.</p>
-<hr>
-<h2 id="the-same-flow-through-an-approval-inbox">The same flow through an approval inbox</h2>
-<p>Impri replaces the receiver you&#39;d maintain with three calls your agent already needs to make:</p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s -X POST https://api.impri.dev/v1/actions \
+<h2 id="what-a-slack-button-gives-you">What a Slack button gives you</h2>
+<p>When someone presses Approve, Slack posts a <code>block_actions</code> payload to your app&#39;s Request URL with the button&#39;s <code>value</code> and the clicker&#39;s <code>user.id</code>. Everything else is the receiver&#39;s job, and Slack&#39;s own docs set the rules it has to follow:</p>
+<ol>
+<li><strong>Verify the request.</strong> <code>X-Slack-Signature</code> is an HMAC-SHA256 over <code>v0:&lt;timestamp&gt;:&lt;raw body&gt;</code> with your signing secret. Refuse timestamps more than five minutes off, or a captured click can be replayed.</li>
+<li><strong>Answer within 3 seconds.</strong> Reply HTTP 200 in time, or the person who clicked sees an error.</li>
+<li><strong>Check who clicked.</strong> Slack tells you who pressed the button. Whether that person may approve is your decision.</li>
+<li><strong>Let the first click win.</strong> Two reviewers can press Approve and Reject in the same second.</li>
+<li><strong>Refuse stale cards.</strong> Slack&#39;s docs give buttons in a posted message no expiry: last week&#39;s button still sends a payload.</li>
+<li><strong>Show the outcome.</strong> Replace the message through <code>response_url</code>, which works up to 5 times within 30 minutes.</li>
+<li><strong>Keep the record.</strong> Who decided, when and what, readable by the agent before it acts.</li>
+</ol>
+<p>Letting the reviewer edit the draft adds a modal: <code>views.open</code> with a <code>trigger_id</code> that expires after three seconds, and a submit handler.</p>
+<h2 id="the-same-flow-with-impri39s-slack-channel">The same flow with Impri&#39;s Slack channel</h2>
+<p>Impri runs that receiver. Your agent creates a card over REST, Impri posts it to Slack with Approve and Reject, and the click is checked and recorded against the card.</p>
+<p>On the cloud: <strong>Notifications → Add channel → Slack → Add to Slack</strong>, then add your approvers&#39; Slack user IDs to the channel. The list starts empty, so nobody can approve until you fill it. Self-hosted, you create your own Slack app (<a href="slack-approval">manual setup</a>) and the channel:</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/notification-channels&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_ADMIN_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{
+    &quot;name&quot;: &quot;approvals&quot;,
+    &quot;type&quot;: &quot;slack&quot;,
+    &quot;config&quot;: {
+      &quot;approval_mode&quot;: true,
+      &quot;bot_token&quot;: &quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-variable">$SLACK_BOT_TOKEN</span>&quot;</span><span class="hljs-string">&#x27;&quot;,
+      &quot;channel_id&quot;: &quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-variable">$SLACK_CHANNEL_ID</span>&quot;</span><span class="hljs-string">&#x27;&quot;,
+      &quot;signing_secret&quot;: &quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-variable">$SLACK_SIGNING_SECRET</span>&quot;</span><span class="hljs-string">&#x27;&quot;,
+      &quot;allowed_approver_slack_user_ids&quot;: [&quot;U0ALICE01&quot;, &quot;U0BOB0001&quot;]
+    }
+  }&#x27;</span></code></pre></div>
+<p>Then point the app&#39;s Interactivity Request URL at <code>$IMPRI_URL/v1/integrations/slack/interactions/&lt;channel id&gt;</code>. Slack has to reach that address, so it must be public.</p>
+<p>The agent proposes the action:</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/actions&quot;</span> \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="hljs-string">&#x27;{
-    &quot;kind&quot;: &quot;slack.message.send&quot;,
-    &quot;title&quot;: &quot;Reply in #support: refund request from customer #4821&quot;,
-    &quot;preview&quot;: { &quot;format&quot;: &quot;markdown&quot;, &quot;body&quot;: &quot;Hi, I have gone ahead and processed...&quot; },
-    &quot;expires_in&quot;: 3600,
-    &quot;editable&quot;: [&quot;preview.body&quot;]
-  }&#x27;</span>
-<span class="hljs-comment"># → { &quot;id&quot;: &quot;act_9f2&quot;, &quot;status&quot;: &quot;pending&quot;, &quot;inbox_url&quot;: &quot;https://app.impri.dev/a/act_9f2&quot; }</span></code></pre></div>
-<p>Compare that to what the DIY route needs just to render the prompt, before any receiver logic exists:</p>
-<div class="code-block"><span class="code-lang">json</span><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;blocks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;section&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mrkdwn&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Reply in #support: refund request from customer #4821&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;actions&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;elements&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-      <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;button&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;plain_text&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Approve&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;value&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;act_9f2:approve&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;button&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;plain_text&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Reject&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;value&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;act_9f2:reject&quot;</span> <span class="hljs-punctuation">}</span>
-    <span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span>
-<span class="hljs-punctuation">}</span></code></pre></div>
-<p>The Slack JSON is just the button. Everything after the click — signature check, state, expiry, edits, history — is code you write. <code>GET /v1/actions/act_9f2</code> gives the agent <code>status</code>, <code>decision.final_preview</code> (the human-edited version, when <code>editable</code> was used), and <code>decision.diff</code>, with no receiver of your own.</p>
-<hr>
-<h2 id="slack-doesn39t-disappear">Slack doesn&#39;t disappear</h2>
-<p>This isn&#39;t &quot;Slack vs an inbox&quot; as mutually exclusive options. Impri lists Slack as one of its approval channels alongside Discord and Telegram, plus email, ntfy, and web push for plain notifications — see <a href="slack-approval">slack-approval</a>. The difference is who owns the plumbing: the click in Slack still resolves against a real action record with an expiry, an audit entry, and a place to review it later, instead of a bespoke handler you&#39;re on the hook for. Teams that want the ping in Slack but the decision handling centralized keep the notification and drop the receiver.</p>
-<hr>
-<h2 id="where-the-diy-slack-bot-is-genuinely-fine">Where the DIY Slack bot is genuinely fine</h2>
-<p>Be honest about this: for one approver, low volume, and no need to prove later who approved what, a button and a five-line webhook handler is a reasonable afternoon project. If nobody ever needs a diff, an edit step, mobile parity, or a second channel, the extra piece is the inbox, not the bot. The tradeoff shows up as volume grows, as more people need to approve, or the first time someone asks &quot;who approved this and when&quot; and the answer is a Slack search.</p>
+    &quot;kind&quot;: &quot;email.send&quot;,
+    &quot;title&quot;: &quot;Send renewal email to acme.example&quot;,
+    &quot;preview&quot;: { &quot;format&quot;: &quot;plain&quot;, &quot;body&quot;: &quot;Hi Dana, your plan renews on 1 January.&quot; },
+    &quot;editable&quot;: [&quot;preview.body&quot;],
+    &quot;expires_in&quot;: 3600
+  }&#x27;</span></code></pre></div>
+<p>Slack shows &quot;Action Pending: Send renewal email to acme.example&quot;, the kind, and ✅ Approve / ❌ Reject. After a click, <code>GET /v1/actions/&lt;id&gt;</code> returns <code>status: &quot;approved&quot;</code>, <code>decision.channel: &quot;slack&quot;</code> and <code>decision.final_preview</code>, and the audit log names the approver (&quot;alice (Slack)&quot;). Impri never performs the action itself: your agent sends the email after it reads <code>approved</code> (the wrapper is in <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>).</p>
+<h2 id="measured-what-each-click-does">Measured: what each click does</h2>
+<p>We ran these clicks on 30 November 2026 against a local Impri server (commit f961c32), with Slack&#39;s API replaced by a local stub and each click signed the way Slack signs it.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Situation</th>
-<th>DIY Slack buttons</th>
-<th>Approval inbox (Impri)</th>
+<th>Click</th>
+<th>Result</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Single approver, a few actions/day</td>
-<td>Fine</td>
-<td>Also fine, more setup</td>
+<td>Allowed approver presses Approve</td>
+<td>200 in 3 ms, card <code>approved</code>, message replaced with &quot;✅ Approved by @alice&quot;</td>
 </tr>
 <tr>
-<td>Need an audit log of decisions</td>
-<td>Build it yourself</td>
-<td>Built in</td>
+<td>A second approver presses Reject afterwards</td>
+<td>Card stays <code>approved</code>; only they see &quot;Already decided: approved&quot;</td>
 </tr>
 <tr>
-<td>Reviewer edits the draft before approving</td>
-<td>Needs a modal + handler</td>
-<td><code>editable</code> field</td>
+<td>Approve and Reject sent at the same moment</td>
+<td>One decision stored; the other clicker sees &quot;Already decided&quot;</td>
 </tr>
 <tr>
-<td>Approver on mobile, away from desktop</td>
-<td>Cramped, channel-dependent</td>
-<td>Dedicated inbox card</td>
+<td>Channel member not on the allow-list</td>
+<td>Card stays <code>pending</code>; they see &quot;⛔ Not authorized to approve in this project&quot;</td>
 </tr>
 <tr>
-<td>Expiry on stale actions</td>
-<td>You implement it</td>
-<td><code>expires_in</code>, enforced</td>
+<td>Unsigned, wrong secret, or body changed after signing</td>
+<td>403, nothing recorded</td>
 </tr>
 <tr>
-<td>Notify beyond Slack</td>
-<td>Separate integration each</td>
-<td>email/ntfy/push + Slack/Discord/Telegram</td>
+<td>Correctly signed click replayed 6 minutes later</td>
+<td>403</td>
+</tr>
+<tr>
+<td>Approved in the inbox with an edit, then clicked in Slack</td>
+<td>&quot;Already decided: approved&quot;; the agent gets the edited text</td>
+</tr>
+<tr>
+<td>Clicked after the card expired</td>
+<td>&quot;Already decided: expired&quot;</td>
+</tr>
+<tr>
+<td>Three cards within two seconds</td>
+<td>Three messages, each with its own buttons</td>
 </tr>
 </tbody></table>
 </div>
-<hr>
-<h2 id="what-this-doesn39t-solve">What this doesn&#39;t solve</h2>
-<p>Whichever side you pick, the gate is only as real as the wrapper around it. Impri stores the proposed action, notifies a human, and holds the decision — it doesn&#39;t generate the draft, doesn&#39;t interpret the action, and never executes anything itself. It&#39;s a genuine gate only when the wrapped tool is the agent&#39;s <em>only</em> path to the side effect; an agent holding the raw Slack or SMTP credential can route around either approach. See <a href="how-to-add-human-approval-to-an-ai-agent">how-to-add-human-approval-to-an-ai-agent</a> for the wrapper pattern.</p>
-<p>Next step: <a href="quickstart">quickstart</a> to get an API key and push your first action, or <a href="slack-approval">slack-approval</a> if Slack is where your team wants the notification to land.</p>
+<h2 id="what-slack-buttons-don39t-do-even-with-impri">What Slack buttons don&#39;t do, even with Impri</h2>
+<ul>
+<li><strong>The draft isn&#39;t in Slack.</strong> The message carries the title and kind, not the body. A reviewer who wants to read or change the email opens the card in the inbox; a Slack click approves the text as proposed.</li>
+<li><strong>Inbox decisions don&#39;t update Slack.</strong> The buttons stay until someone clicks and is told it&#39;s decided.</li>
+<li><strong>Expiry runs once a minute.</strong> A sweep marks cards past <code>expires_at</code> as expired. In our run a click 30 seconds after <code>expires_at</code> still approved the card, so don&#39;t count on second-level precision.</li>
+</ul>
+<h2 id="when-diy-buttons-are-enough">When DIY buttons are enough</h2>
+<p>One approver, a few actions a day, and nobody will ask later who approved what: a button and a verified handler is an afternoon&#39;s work. With several approvers, drafts that need edits, or an auditor asking questions, you end up rebuilding the list at the top of this page.</p>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on the cloud</a> and connect Slack with Add to Slack, or <a href="quickstart">self-host Impri</a> and follow the <a href="slack-approval">Slack app setup</a>. Add your approvers&#39; Slack user IDs, have your agent create one card, and press Approve in the channel.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -259,8 +269,8 @@ pre code.hljs{display:block;overflow-x:auto}
   <ul>
 <li><a href="../docs/approve-ai-agent-actions-from-slack">Approve AI Agent Actions From Slack</a></li>
 <li><a href="../docs/approve-slack-messages-from-an-ai-agent">Approve Slack Messages From an AI Agent</a></li>
-<li><a href="../docs/approval-inbox-for-ai-agents">One Approval Inbox for All Your AI Agents</a></li>
-<li><a href="../docs/mobile-approvals-for-ai-agents">Mobile Approvals for AI Agents</a></li>
+<li><a href="../docs/approve-ai-agent-actions-from-discord">Approve AI Agent Actions From Discord</a></li>
+<li><a href="../docs/approve-ai-agent-actions-from-telegram">Approve AI Agent Actions From Telegram</a></li>
   </ul>
 </nav>
   </main>
@@ -332,12 +342,12 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-instinct-just-add-slack-buttons">The instinct: just add Slack buttons</a></li>
-<li class="ptoc-h2"><a href="#what-you-actually-end-up-maintaining">What you actually end up maintaining</a></li>
-<li class="ptoc-h2"><a href="#the-same-flow-through-an-approval-inbox">The same flow through an approval inbox</a></li>
-<li class="ptoc-h2"><a href="#slack-doesn39t-disappear">Slack doesn't disappear</a></li>
-<li class="ptoc-h2"><a href="#where-the-diy-slack-bot-is-genuinely-fine">Where the DIY Slack bot is genuinely fine</a></li>
-<li class="ptoc-h2"><a href="#what-this-doesn39t-solve">What this doesn't solve</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#what-a-slack-button-gives-you">What a Slack button gives you</a></li>
+<li class="ptoc-h2"><a href="#the-same-flow-with-impri39s-slack-channel">The same flow with Impri's Slack channel</a></li>
+<li class="ptoc-h2"><a href="#measured-what-each-click-does">Measured: what each click does</a></li>
+<li class="ptoc-h2"><a href="#what-slack-buttons-don39t-do-even-with-impri">What Slack buttons don't do, even with Impri</a></li>
+<li class="ptoc-h2"><a href="#when-diy-buttons-are-enough">When DIY buttons are enough</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>

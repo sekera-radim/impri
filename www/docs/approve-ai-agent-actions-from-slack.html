@@ -157,11 +157,11 @@ pre code.hljs{display:block;overflow-x:auto}
 <hr>
 <h2 id="how-it-works">How it works</h2>
 <p>When an agent pushes a proposed action to Impri, Impri routes the approval notification to wherever you&#39;ve configured it — including a Slack channel. The agent then polls for the decision. If you approve in Slack, the agent proceeds; if you reject, it stops. The agent code is identical regardless of which channel you use for approvals. What changes is the notification routing, which you configure once in the Impri dashboard.</p>
-<p>The action card that arrives in Slack shows the action title, a preview of the content (formatted as the agent sent it), and Approve / Reject buttons. Clicking either one records the decision immediately and unblocks the polling agent.</p>
+<p>The message that arrives in Slack shows the action&#39;s title and kind with Approve / Reject buttons. The draft itself stays on the card in the Impri inbox. A click from someone on the channel&#39;s approver list records the decision immediately, and the polling agent picks it up on its next check.</p>
 <hr>
 <h2 id="setting-up-slack-notifications">Setting up Slack notifications</h2>
-<p>Connect your Slack workspace once via the Impri notifications settings. The full walk-through — including creating the Slack app, OAuth scopes, and which channel gets which actions — is in the <a href="slack-approval">Slack approval guide</a>. Once connected, every action your agent pushes will trigger a Slack notification automatically.</p>
-<p>If you want different agents to route to different channels, configure separate API keys and assign each key a distinct notification target in the dashboard.</p>
+<p>Connect your Slack workspace once via the Impri notifications settings: on the cloud with <strong>Add to Slack</strong>, self-hosted with your own Slack app. The full walk-through is in the <a href="slack-approval">Slack approval guide</a>. Once connected, every action your agent pushes triggers a Slack message automatically.</p>
+<p>Then add the Slack user IDs of the people who may approve to the channel. The list starts empty after Add to Slack, and a click from anyone not on it is refused. Every notification channel in a project receives every card: there is no per-agent or per-key routing.</p>
 <hr>
 <h2 id="the-agent-side">The agent side</h2>
 <p>The agent code follows the same push → poll → execute pattern regardless of approval channel. Here&#39;s a complete Python example for an agent that drafts a LinkedIn update and waits for your tap in Slack before posting it.</p>
@@ -171,8 +171,8 @@ pre code.hljs{display:block;overflow-x:auto}
 IMPRI_API_KEY = <span class="hljs-string">&quot;im_your_key_here&quot;</span>
 IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_and_wait</span>(<span class="hljs-params">draft: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span> | <span class="hljs-literal">None</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Push a social post draft for approval. Returns the decision or None on rejection/expiry.&quot;&quot;&quot;</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_and_wait</span>(<span class="hljs-params">draft: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">dict</span>] | <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Push a social post draft for approval. Returns (action_id, approved preview) or None.&quot;&quot;&quot;</span>
 
     <span class="hljs-comment"># 1. Push the proposed action</span>
     resp = httpx.post(
@@ -213,8 +213,8 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
         <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Not proceeding — decision: <span class="hljs-subst">{status}</span>&quot;</span>)
         <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
 
-    <span class="hljs-comment"># 3. Return the final content (may include human edits made before approving)</span>
-    <span class="hljs-keyword">return</span> result[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>]
+    <span class="hljs-comment"># 3. Return the final content (includes edits the reviewer made in the inbox)</span>
+    <span class="hljs-keyword">return</span> action_id, result[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>]
 
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">post_to_linkedin</span>(<span class="hljs-params">content: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
@@ -223,15 +223,16 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
 
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">run_agent</span>(<span class="hljs-params">draft: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    decision = propose_and_wait(draft)
-    <span class="hljs-keyword">if</span> decision <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+    approved = propose_and_wait(draft)
+    <span class="hljs-keyword">if</span> approved <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
         <span class="hljs-keyword">return</span>  <span class="hljs-comment"># rejected or expired — nothing to post</span>
 
-    post_to_linkedin(decision[<span class="hljs-string">&quot;body&quot;</span>])
+    action_id, final_preview = approved
+    post_to_linkedin(final_preview[<span class="hljs-string">&quot;body&quot;</span>])
 
     <span class="hljs-comment"># 4. Report result back to Impri (closes the audit record)</span>
     httpx.post(
-        <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,  <span class="hljs-comment"># reuse action_id from outer scope</span>
+        <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,
         headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
         json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>},
         timeout=<span class="hljs-number">10</span>,
@@ -239,12 +240,12 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
 <p>A few things worth noting:</p>
 <ul>
 <li><code>expires_in: 3600</code> keeps the approval window tight. A LinkedIn post about a product update that sat unapproved for two hours is probably no longer timely. Adjust this to match how quickly actions become stale.</li>
-<li><code>editable: [&quot;preview.body&quot;]</code> lets you rewrite the draft in Slack before tapping Approve. The approved version comes back in <code>decision.final_preview.body</code> — always use that, not the original draft.</li>
+<li><code>editable: [&quot;preview.body&quot;]</code> lets the reviewer rewrite the draft on the inbox card before approving. Slack buttons approve the draft as proposed. Either way the approved version comes back in <code>decision.final_preview.body</code>: always post that, not the original draft.</li>
 <li>A rejected or expired action returns from <code>propose_and_wait</code> as <code>None</code>. The posting code is never reached. That is the gate.</li>
 </ul>
 <hr>
 <h2 id="what-the-slack-card-shows">What the Slack card shows</h2>
-<p>When the notification arrives in Slack, the card includes:</p>
+<p>When the notification arrives in Slack, the message includes:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -257,23 +258,16 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
 <td><code>title</code> from your push call</td>
 </tr>
 <tr>
-<td>Preview body</td>
-<td><code>preview.body</code>, rendered as markdown</td>
-</tr>
-<tr>
-<td>Expiry time</td>
-<td>derived from <code>expires_in</code></td>
+<td>Kind</td>
+<td><code>kind</code> from your push call</td>
 </tr>
 <tr>
 <td>Approve / Reject buttons</td>
-<td>always present</td>
-</tr>
-<tr>
-<td>Edit before approving</td>
-<td>available when <code>editable</code> paths are set</td>
+<td>when the channel is in approval mode (otherwise a &quot;Review in Impri&quot; link)</td>
 </tr>
 </tbody></table>
 </div>
+<p>The preview body, the expiry and editing stay on the card in the inbox. After a click, Impri replaces the message with the outcome, for example &quot;✅ Approved by @alice&quot;. What happens on a double click, a click from someone not on the list, or a click on an expired card is measured in <a href="approval-inbox-vs-slack-buttons">Slack approve buttons vs an approval inbox</a>.</p>
 <p>You can approve from the Slack mobile app, desktop app, or web — whichever is in reach when the notification arrives.</p>
 <hr>
 <h2 id="when-slack-approval-fits">When Slack approval fits</h2>
@@ -286,7 +280,7 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
 <p>If you need approvals routed to a mobile push with no app required, see <a href="notifications">notifications</a> for ntfy and web push options. If your team uses Telegram instead, the setup is covered in the <a href="telegram-approval">Telegram approval docs</a>.</p>
 <hr>
 <h2 id="next-steps">Next steps</h2>
-<p>Set up Slack as your notification channel: <a href="slack-approval">Slack approval guide</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on the cloud</a> and connect Slack with <strong>Add to Slack</strong>, or <a href="quickstart">self-host Impri</a> and follow the <a href="slack-approval">Slack approval guide</a>. Then run the agent above with your key and approve its first post from the channel.</p>
 <p>For a full explanation of the push → approve → execute pattern and how to make the gate genuinely binding, see <a href="how-to-add-human-approval-to-an-ai-agent">How to Add Human Approval to an AI Agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
@@ -302,9 +296,9 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/approve-slack-messages-from-an-ai-agent">Approve Slack Messages From an AI Agent</a></li>
-<li><a href="../docs/approval-inbox-vs-slack-buttons">Approval Inbox vs Slack Buttons: What You Lose</a></li>
 <li><a href="../docs/one-tap-approve-reject-for-ai-agents">One-Tap Approve/Reject for AI Agent Actions</a></li>
 <li><a href="../docs/web-push-notifications-for-agent-approvals">Web Push Notifications for Agent Approvals</a></li>
+<li><a href="../docs/approve-ai-agent-actions-from-your-phone">Approve AI Agent Actions From Your Phone</a></li>
   </ul>
 </nav>
   </main>

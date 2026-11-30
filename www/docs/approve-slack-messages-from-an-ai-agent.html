@@ -249,7 +249,7 @@ slack = WebClient(token=os.environ[<span class="hljs-string">&quot;SLACK_BOT_TOK
 </div>
 <hr>
 <h2 id="picking-where-the-approval-notification-lands">Picking where the approval notification lands</h2>
-<p>Nothing about this pattern requires the approval card itself to avoid Slack — you can route it to a Slack channel via <a href="slack-approval">Slack approval</a> exactly as described there, as long as it&#39;s a different, internal channel from the one the bot posts into. If you&#39;d rather not stand up Slack OAuth just for reviewing outbound bot messages, a push notification through <a href="notifications">ntfy or web push</a> gets a reviewer the same one-tap approve/reject without opening Slack at all.</p>
+<p>Nothing about this pattern requires the approval card itself to avoid Slack — you can route it to a Slack channel via <a href="slack-approval">Slack approval</a> exactly as described there, as long as it&#39;s a different, internal channel from the one the bot posts into. Keep in mind that the Slack message carries the card&#39;s title and kind, not the draft: a reviewer who needs to read or edit the wording opens the card in the inbox (<a href="approval-inbox-vs-slack-buttons">what Slack buttons do and don't do</a>). If you&#39;d rather not set up a Slack app just for reviewing outbound bot messages, a push notification through <a href="notifications">ntfy or web push</a> opens the card in the inbox with one tap, and the reviewer approves or rejects it there.</p>
 <hr>
 <h2 id="where-this-breaks-down">Where this breaks down</h2>
 <p>This gate only holds if <code>slack.chat_postMessage</code>(or your equivalent Slack call) is unreachable except through <code>handle_customer_message</code>. If the bot process also has a cron job, a webhook handler, or another code path that holds the same <code>SLACK_BOT_TOKEN</code> and can post independently, that path bypasses the gate — Impri has no way to intercept a Slack API call it never sees. Keep the bot token scoped to the one function that calls <code>propose_and_wait</code> first.</p>
@@ -273,10 +273,10 @@ slack = WebClient(token=os.environ[<span class="hljs-string">&quot;SLACK_BOT_TOK
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approval-inbox-vs-slack-buttons">Approval Inbox vs Slack Buttons: What You Lose</a></li>
 <li><a href="../docs/approve-ai-agent-whatsapp-business-messages">Approve AI Agent WhatsApp Business Messages Before They Send</a></li>
 <li><a href="../docs/approve-ai-agent-actions-from-telegram">Approve AI Agent Actions From Telegram</a></li>
 <li><a href="../docs/human-in-the-loop-for-computer-use-ai-agents">Human-in-the-Loop for Computer-Use AI Agents</a></li>
+<li><a href="../docs/web-push-notifications-for-agent-approvals">Web Push Notifications for Agent Approvals</a></li>
   </ul>
 </nav>
   </main>
