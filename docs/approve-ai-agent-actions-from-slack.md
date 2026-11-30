@@ -8,15 +8,15 @@ Connect Impri to Slack and your AI agent's proposed actions land in a channel wh
 
 When an agent pushes a proposed action to Impri, Impri routes the approval notification to wherever you've configured it — including a Slack channel. The agent then polls for the decision. If you approve in Slack, the agent proceeds; if you reject, it stops. The agent code is identical regardless of which channel you use for approvals. What changes is the notification routing, which you configure once in the Impri dashboard.
 
-The action card that arrives in Slack shows the action title, a preview of the content (formatted as the agent sent it), and Approve / Reject buttons. Clicking either one records the decision immediately and unblocks the polling agent.
+The message that arrives in Slack shows the action's title and kind with Approve / Reject buttons. The draft itself stays on the card in the Impri inbox. A click from someone on the channel's approver list records the decision immediately, and the polling agent picks it up on its next check.
 
 ---
 
 ## Setting up Slack notifications
 
-Connect your Slack workspace once via the Impri notifications settings. The full walk-through — including creating the Slack app, OAuth scopes, and which channel gets which actions — is in the [Slack approval guide](slack-approval.md). Once connected, every action your agent pushes will trigger a Slack notification automatically.
+Connect your Slack workspace once via the Impri notifications settings: on the cloud with **Add to Slack**, self-hosted with your own Slack app. The full walk-through is in the [Slack approval guide](slack-approval.md). Once connected, every action your agent pushes triggers a Slack message automatically.
 
-If you want different agents to route to different channels, configure separate API keys and assign each key a distinct notification target in the dashboard.
+Then add the Slack user IDs of the people who may approve to the channel. The list starts empty after Add to Slack, and a click from anyone not on it is refused. Every notification channel in a project receives every card: there is no per-agent or per-key routing.
 
 ---
 
@@ -31,8 +31,8 @@ import httpx
 IMPRI_API_KEY = "im_your_key_here"
 IMPRI_BASE = "https://api.impri.dev"
 
-def propose_and_wait(draft: str) -> dict | None:
-    """Push a social post draft for approval. Returns the decision or None on rejection/expiry."""
+def propose_and_wait(draft: str) -> tuple[str, dict] | None:
+    """Push a social post draft for approval. Returns (action_id, approved preview) or None."""
 
     # 1. Push the proposed action
     resp = httpx.post(
@@ -73,8 +73,8 @@ def propose_and_wait(draft: str) -> dict | None:
         print(f"Not proceeding — decision: {status}")
         return None
 
-    # 3. Return the final content (may include human edits made before approving)
-    return result["decision"]["final_preview"]
+    # 3. Return the final content (includes edits the reviewer made in the inbox)
+    return action_id, result["decision"]["final_preview"]
 
 
 def post_to_linkedin(content: str) -> None:
@@ -83,15 +83,16 @@ def post_to_linkedin(content: str) -> None:
 
 
 def run_agent(draft: str) -> None:
-    decision = propose_and_wait(draft)
-    if decision is None:
+    approved = propose_and_wait(draft)
+    if approved is None:
         return  # rejected or expired — nothing to post
 
-    post_to_linkedin(decision["body"])
+    action_id, final_preview = approved
+    post_to_linkedin(final_preview["body"])
 
     # 4. Report result back to Impri (closes the audit record)
     httpx.post(
-        f"{IMPRI_BASE}/v1/actions/{action_id}/result",  # reuse action_id from outer scope
+        f"{IMPRI_BASE}/v1/actions/{action_id}/result",
         headers={"Authorization": f"Bearer {IMPRI_API_KEY}"},
         json={"status": "executed"},
         timeout=10,
@@ -101,22 +102,22 @@ def run_agent(draft: str) -> None:
 A few things worth noting:
 
 - `expires_in: 3600` keeps the approval window tight. A LinkedIn post about a product update that sat unapproved for two hours is probably no longer timely. Adjust this to match how quickly actions become stale.
-- `editable: ["preview.body"]` lets you rewrite the draft in Slack before tapping Approve. The approved version comes back in `decision.final_preview.body` — always use that, not the original draft.
+- `editable: ["preview.body"]` lets the reviewer rewrite the draft on the inbox card before approving. Slack buttons approve the draft as proposed. Either way the approved version comes back in `decision.final_preview.body`: always post that, not the original draft.
 - A rejected or expired action returns from `propose_and_wait` as `None`. The posting code is never reached. That is the gate.
 
 ---
 
 ## What the Slack card shows
 
-When the notification arrives in Slack, the card includes:
+When the notification arrives in Slack, the message includes:
 
 | Field | Source |
 |-------|--------|
 | Action title | `title` from your push call |
-| Preview body | `preview.body`, rendered as markdown |
-| Expiry time | derived from `expires_in` |
-| Approve / Reject buttons | always present |
-| Edit before approving | available when `editable` paths are set |
+| Kind | `kind` from your push call |
+| Approve / Reject buttons | when the channel is in approval mode (otherwise a "Review in Impri" link) |
+
+The preview body, the expiry and editing stay on the card in the inbox. After a click, Impri replaces the message with the outcome, for example "✅ Approved by @alice". What happens on a double click, a click from someone not on the list, or a click on an expired card is measured in [Slack approve buttons vs an approval inbox](approval-inbox-vs-slack-buttons.md).
 
 You can approve from the Slack mobile app, desktop app, or web — whichever is in reach when the notification arrives.
 
@@ -136,6 +137,6 @@ If you need approvals routed to a mobile push with no app required, see [notific
 
 ## Next steps
 
-Set up Slack as your notification channel: [Slack approval guide](slack-approval.md).
+[Start free on the cloud](https://app.impri.dev/?signup=1) and connect Slack with **Add to Slack**, or [self-host Impri](quickstart.md) and follow the [Slack approval guide](slack-approval.md). Then run the agent above with your key and approve its first post from the channel.
 
 For a full explanation of the push → approve → execute pattern and how to make the gate genuinely binding, see [How to Add Human Approval to an AI Agent](how-to-add-human-approval-to-an-ai-agent.md).
