@@ -29,9 +29,10 @@ described here.
    and updates the Slack message to show the outcome and remove the
    buttons.
 
-Digest batches (multiple actions coalesced into one message) fall back
-to a plain notification with a "View inbox" link — interactive buttons
-are only meaningful for a single action.
+In approval mode every new pending action is sent at once as its own
+message with its own buttons: the digest window doesn't apply. If two or
+more actions were already queued before you turned `approval_mode` on,
+they go out once together as a plain digest without buttons.
 
 ---
 
@@ -183,7 +184,7 @@ channels are unaffected.
 | `bot_token` | string | required when `approval_mode: true` | Bot User OAuth Token (`xoxb-...`). Used to post messages via `chat.postMessage`. |
 | `channel_id` | string | required when `approval_mode: true` | Slack channel or group ID (`C...` or `G...`). |
 | `signing_secret` | string | required when `approval_mode: true` | Slack app Signing Secret (32-char hex). Used to verify the HMAC-SHA256 request signature on every interaction. Masked (`****{last4}`) in all API responses. |
-| `approval_mode` | boolean | `false` | When `true`, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain notification. |
+| `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window. |
 | `allowed_approver_slack_user_ids` | string[] | `[]` | Slack user IDs (`U...`) permitted to click the buttons. Max 50. Must be non-empty when `approval_mode: true`. |
 
 **Masking in API responses:**

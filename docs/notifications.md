@@ -21,7 +21,9 @@ an **admin-scope** API key.
 Each channel has a **digest window** (`digest_window_sec`, default 60 s).
 If several actions arrive within that window, they are batched into a
 single message instead of flooding the channel. A single action always
-sends immediately.
+sends immediately. Slack, Discord and Telegram channels in approval mode
+skip the window: each new pending action arrives at once with its own
+Approve / Reject buttons.
 
 A channel that fails delivery five times in a row is automatically
 disabled. You can re-enable it from Settings after fixing the config.
@@ -129,7 +131,7 @@ your team can decide without opening the web inbox:
 | `bot_token` | string | required | Bot User OAuth Token (`xoxb-...`). Masked (`****{last4}`) in responses. |
 | `channel_id` | string | required | Slack channel or group ID (`C...` or `G...`). |
 | `signing_secret` | string | required | Slack app Signing Secret used to verify the HMAC-SHA256 request signature on every interaction. Masked (`****{last4}`) in responses. |
-| `approval_mode` | boolean | `false` | When `true`, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain notification. |
+| `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window. |
 | `allowed_approver_slack_user_ids` | string[] | `[]` | Slack user IDs (`U...`) allowed to click the buttons. Max 50. Must be non-empty when `approval_mode` is `true`. |
 
 When `approval_mode` is `true`, Impri receives interaction payloads at:
@@ -191,7 +193,7 @@ your team can decide without opening the web inbox:
 | `public_key` | string | required | 64-char hex Ed25519 public key from the Developer Portal. Used to verify every interaction's cryptographic signature. Masked (`****{last4}`) in responses. |
 | `channel_id` | string | required | Discord channel snowflake ID. |
 | `hmac_secret` | string | auto-generated | Signs button `custom_id` values. Auto-generated (32 random bytes hex) if omitted at creation. Masked (`****{last4}`) in responses. |
-| `approval_mode` | boolean | `false` | When `true`, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain embed. |
+| `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window. |
 | `allowed_approver_discord_user_ids` | string[] | `[]` | Discord user snowflake IDs allowed to click the buttons. Max 50. Must be non-empty when `approval_mode` is `true`. |
 
 When `approval_mode` is `true`, Impri receives interaction payloads at:
@@ -260,7 +262,7 @@ buttons** so your team can decide without opening the web inbox:
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `approval_mode` | boolean | `false` | When `true`, single-action sends include inline Approve / Reject buttons. Digest batches always fall back to a plain notification with a "View inbox" link. |
+| `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with inline Approve / Reject buttons, without waiting for the digest window. |
 | `allowed_approver_user_ids` | integer[] | `[]` | Telegram numeric user IDs (the integer `from.id`) allowed to tap the buttons. Max 50. Must be non-empty when `approval_mode` is `true` — a validation error is raised otherwise. |
 | `hmac_secret` | string | auto-generated | 16–256 character secret used to sign button payloads and derive the Telegram webhook verification token. Auto-generated on channel creation if omitted. Masked (`****{last4}`) in all responses. Rotate via PATCH. |
 

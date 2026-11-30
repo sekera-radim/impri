@@ -28,9 +28,10 @@ described here.
    and edits the Telegram message to show the outcome and remove the
    buttons.
 
-Digest batches (multiple actions coalesced into one message) fall back
-to the plain notification with a "View inbox" link — inline buttons are
-only meaningful for a single action.
+In approval mode every new pending action is sent at once as its own
+message with its own buttons: the digest window doesn't apply. If two or
+more actions were already queued before you turned `approval_mode` on,
+they go out once together as a plain digest without buttons.
 
 ---
 
@@ -162,7 +163,7 @@ are unaffected.
 |---|---|---|---|
 | `bot_token` | string | required | Telegram Bot API token (`\d+:[A-Za-z0-9_-]+`). |
 | `chat_id` | string | required | Destination chat, group, or channel ID. |
-| `approval_mode` | boolean | `false` | When `true`, single-action sends use inline Approve/Reject buttons. Digest batches always use plain text. |
+| `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with inline Approve/Reject buttons, without waiting for the digest window. |
 | `allowed_approver_user_ids` | integer[] | `[]` | Telegram numeric user IDs permitted to tap the buttons. Max 50. An empty list means no one can approve via Telegram (a validation warning is raised if `approval_mode` is `true` and the list is empty). |
 | `hmac_secret` | string | auto-generated | 16–256 character secret used to sign button payloads and derive the Telegram webhook token. Auto-generated if omitted at creation time. Masked (`****{last4}`) in all API responses. Rotate via `PATCH config.hmac_secret`. |
 
