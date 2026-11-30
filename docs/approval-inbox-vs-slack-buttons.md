@@ -1,89 +1,91 @@
-# Approval Inbox vs Slack Buttons: What You Lose
+# Slack Approve Buttons vs an Approval Inbox for AI Agents
 
-A Slack approve/reject bot looks simple until you need an audit trail, mobile access, expiring requests, or an editable draft before the agent acts.
-
----
-
-## The instinct: just add Slack buttons
-
-The first time someone needs a human to sign off on an agent action, the plan is almost always the same: post to Slack with Block Kit "Approve" / "Reject" buttons, stand up a small webhook receiver for the `interaction` payload, and flip a flag in your own database on click. It looks like an afternoon of work, and for a while it is.
-
-What's easy to underestimate is everything Slack doesn't do for you. It delivers the click; your service handles the rest.
+A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.
 
 ---
 
-## What you actually end up maintaining
+## What a Slack button gives you
 
-- **The webhook receiver.** A public endpoint that verifies Slack's request signature (HMAC against your signing secret + timestamp), replies inside Slack's 3-second window, and does the real work async. Get the check wrong and anyone who finds the URL can approve or reject actions.
-- **State for the interaction.** A button click gives you a `message_ts` and whatever `value` you encoded — not an approval record. Your own table for status, decision time, and who clicked, or there's no audit trail.
-- **Expiry.** Slack messages don't expire. A three-day-old "Approve this email?" button still fires on day nine, for a draft that's no longer relevant. You build the timeout logic yourself.
-- **Editing the draft.** Buttons alone can't let a reviewer tweak the text before sending — that needs a modal, a submit handler, and a way to carry the edit back into your pipeline.
-- **Mobile.** One approve/reject button renders fine on Slack mobile; a longer preview or diff is cramped, and there's no "here's what's waiting on me" view — just whatever scrolled past in the channel.
-- **Only Slack.** An approver away from Slack — email, SMS, push — means another integration and another retry policy.
+When someone presses Approve, Slack posts a `block_actions` payload to your app's Request URL with the button's `value` and the clicker's `user.id`. Everything else is the receiver's job, and Slack's own docs set the rules it has to follow:
 
-None of this is exotic engineering. It's work unrelated to what you wanted to ship, and the kind of code that rots once its author moves on.
+1. **Verify the request.** `X-Slack-Signature` is an HMAC-SHA256 over `v0:<timestamp>:<raw body>` with your signing secret. Refuse timestamps more than five minutes off, or a captured click can be replayed.
+2. **Answer within 3 seconds.** Reply HTTP 200 in time, or the person who clicked sees an error.
+3. **Check who clicked.** Slack tells you who pressed the button. Whether that person may approve is your decision.
+4. **Let the first click win.** Two reviewers can press Approve and Reject in the same second.
+5. **Refuse stale cards.** Slack's docs give buttons in a posted message no expiry: last week's button still sends a payload.
+6. **Show the outcome.** Replace the message through `response_url`, which works up to 5 times within 30 minutes.
+7. **Keep the record.** Who decided, when and what, readable by the agent before it acts.
 
----
+Letting the reviewer edit the draft adds a modal: `views.open` with a `trigger_id` that expires after three seconds, and a submit handler.
 
-## The same flow through an approval inbox
+## The same flow with Impri's Slack channel
 
-Impri replaces the receiver you'd maintain with three calls your agent already needs to make:
+Impri runs that receiver. Your agent creates a card over REST, Impri posts it to Slack with Approve and Reject, and the click is checked and recorded against the card.
+
+On the cloud: **Notifications → Add channel → Slack → Add to Slack**, then add your approvers' Slack user IDs to the channel. The list starts empty, so nobody can approve until you fill it. Self-hosted, you create your own Slack app ([manual setup](slack-approval.md)) and the channel:
 
 ```bash
-curl -s -X POST https://api.impri.dev/v1/actions \
+curl -s -X POST "$IMPRI_URL/v1/notification-channels" \
+  -H "Authorization: Bearer $IMPRI_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "approvals",
+    "type": "slack",
+    "config": {
+      "approval_mode": true,
+      "bot_token": "'"$SLACK_BOT_TOKEN"'",
+      "channel_id": "'"$SLACK_CHANNEL_ID"'",
+      "signing_secret": "'"$SLACK_SIGNING_SECRET"'",
+      "allowed_approver_slack_user_ids": ["U0ALICE01", "U0BOB0001"]
+    }
+  }'
+```
+
+Then point the app's Interactivity Request URL at `$IMPRI_URL/v1/integrations/slack/interactions/<channel id>`. Slack has to reach that address, so it must be public.
+
+The agent proposes the action:
+
+```bash
+curl -s -X POST "$IMPRI_URL/v1/actions" \
   -H "Authorization: Bearer $IMPRI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "kind": "slack.message.send",
-    "title": "Reply in #support: refund request from customer #4821",
-    "preview": { "format": "markdown", "body": "Hi, I have gone ahead and processed..." },
-    "expires_in": 3600,
-    "editable": ["preview.body"]
+    "kind": "email.send",
+    "title": "Send renewal email to acme.example",
+    "preview": { "format": "plain", "body": "Hi Dana, your plan renews on 1 January." },
+    "editable": ["preview.body"],
+    "expires_in": 3600
   }'
-# → { "id": "act_9f2", "status": "pending", "inbox_url": "https://app.impri.dev/a/act_9f2" }
 ```
 
-Compare that to what the DIY route needs just to render the prompt, before any receiver logic exists:
+Slack shows "Action Pending: Send renewal email to acme.example", the kind, and ✅ Approve / ❌ Reject. After a click, `GET /v1/actions/<id>` returns `status: "approved"`, `decision.channel: "slack"` and `decision.final_preview`, and the audit log names the approver ("alice (Slack)"). Impri never performs the action itself: your agent sends the email after it reads `approved` (the wrapper is in [how to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md)).
 
-```json
-{
-  "blocks": [
-    { "type": "section", "text": { "type": "mrkdwn", "text": "Reply in #support: refund request from customer #4821" } },
-    { "type": "actions", "elements": [
-      { "type": "button", "text": { "type": "plain_text", "text": "Approve" }, "value": "act_9f2:approve" },
-      { "type": "button", "text": { "type": "plain_text", "text": "Reject" }, "value": "act_9f2:reject" }
-    ]}
-  ]
-}
-```
+## Measured: what each click does
 
-The Slack JSON is just the button. Everything after the click — signature check, state, expiry, edits, history — is code you write. `GET /v1/actions/act_9f2` gives the agent `status`, `decision.final_preview` (the human-edited version, when `editable` was used), and `decision.diff`, with no receiver of your own.
+We ran these clicks on 30 November 2026 against a local Impri server (commit f961c32), with Slack's API replaced by a local stub and each click signed the way Slack signs it.
 
----
+| Click | Result |
+|---|---|
+| Allowed approver presses Approve | 200 in 3 ms, card `approved`, message replaced with "✅ Approved by @alice" |
+| A second approver presses Reject afterwards | Card stays `approved`; only they see "Already decided: approved" |
+| Approve and Reject sent at the same moment | One decision stored; the other clicker sees "Already decided" |
+| Channel member not on the allow-list | Card stays `pending`; they see "⛔ Not authorized to approve in this project" |
+| Unsigned, wrong secret, or body changed after signing | 403, nothing recorded |
+| Correctly signed click replayed 6 minutes later | 403 |
+| Approved in the inbox with an edit, then clicked in Slack | "Already decided: approved"; the agent gets the edited text |
+| Clicked after the card expired | "Already decided: expired" |
+| Three cards within two seconds | Three messages, each with its own buttons |
 
-## Slack doesn't disappear
+## What Slack buttons don't do, even with Impri
 
-This isn't "Slack vs an inbox" as mutually exclusive options. Impri lists Slack as one of its approval channels alongside Discord and Telegram, plus email, ntfy, and web push for plain notifications — see [slack-approval](slack-approval.md). The difference is who owns the plumbing: the click in Slack still resolves against a real action record with an expiry, an audit entry, and a place to review it later, instead of a bespoke handler you're on the hook for. Teams that want the ping in Slack but the decision handling centralized keep the notification and drop the receiver.
+- **The draft isn't in Slack.** The message carries the title and kind, not the body. A reviewer who wants to read or change the email opens the card in the inbox; a Slack click approves the text as proposed.
+- **Inbox decisions don't update Slack.** The buttons stay until someone clicks and is told it's decided.
+- **Expiry runs once a minute.** A sweep marks cards past `expires_at` as expired. In our run a click 30 seconds after `expires_at` still approved the card, so don't count on second-level precision.
 
----
+## When DIY buttons are enough
 
-## Where the DIY Slack bot is genuinely fine
+One approver, a few actions a day, and nobody will ask later who approved what: a button and a verified handler is an afternoon's work. With several approvers, drafts that need edits, or an auditor asking questions, you end up rebuilding the list at the top of this page.
 
-Be honest about this: for one approver, low volume, and no need to prove later who approved what, a button and a five-line webhook handler is a reasonable afternoon project. If nobody ever needs a diff, an edit step, mobile parity, or a second channel, the extra piece is the inbox, not the bot. The tradeoff shows up as volume grows, as more people need to approve, or the first time someone asks "who approved this and when" and the answer is a Slack search.
+## Next step
 
-| Situation | DIY Slack buttons | Approval inbox (Impri) |
-|---|---|---|
-| Single approver, a few actions/day | Fine | Also fine, more setup |
-| Need an audit log of decisions | Build it yourself | Built in |
-| Reviewer edits the draft before approving | Needs a modal + handler | `editable` field |
-| Approver on mobile, away from desktop | Cramped, channel-dependent | Dedicated inbox card |
-| Expiry on stale actions | You implement it | `expires_in`, enforced |
-| Notify beyond Slack | Separate integration each | email/ntfy/push + Slack/Discord/Telegram |
-
----
-
-## What this doesn't solve
-
-Whichever side you pick, the gate is only as real as the wrapper around it. Impri stores the proposed action, notifies a human, and holds the decision — it doesn't generate the draft, doesn't interpret the action, and never executes anything itself. It's a genuine gate only when the wrapped tool is the agent's *only* path to the side effect; an agent holding the raw Slack or SMTP credential can route around either approach. See [how-to-add-human-approval-to-an-ai-agent](how-to-add-human-approval-to-an-ai-agent.md) for the wrapper pattern.
-
-Next step: [quickstart](quickstart.md) to get an API key and push your first action, or [slack-approval](slack-approval.md) if Slack is where your team wants the notification to land.
+[Start free on the cloud](https://app.impri.dev/?signup=1) and connect Slack with Add to Slack, or [self-host Impri](quickstart.md) and follow the [Slack app setup](slack-approval.md). Add your approvers' Slack user IDs, have your agent create one card, and press Approve in the channel.
