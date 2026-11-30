@@ -31,9 +31,10 @@ described here.
    that replaces the original message to show the outcome and remove the
    buttons.
 
-Digest batches (multiple actions coalesced into one message) fall back
-to a plain notification with a "View inbox" link — interactive buttons
-are only meaningful for a single action.
+In approval mode every new pending action is sent at once as its own
+message with its own buttons: the digest window doesn't apply. If two or
+more actions were already queued before you turned `approval_mode` on,
+they go out once together as a plain digest without buttons.
 
 ---
 
@@ -156,7 +157,7 @@ plain-webhook channels are unaffected.
 | `public_key` | string | required when `approval_mode: true` | 64-char hex Ed25519 public key from the Developer Portal. Used to verify interaction signatures. Masked (`****{last4}`) in responses as defense-in-depth. |
 | `channel_id` | string | required when `approval_mode: true` | Discord channel snowflake ID. |
 | `hmac_secret` | string | auto-generated | 16–256 char hex secret used to sign button `custom_id` values. Auto-generated (32 random bytes) if omitted at creation. Masked (`****{last4}`) in all responses. |
-| `approval_mode` | boolean | `false` | When `true`, single-action sends include interactive Approve / Reject buttons. Digest batches always fall back to a plain embed. |
+| `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window. |
 | `allowed_approver_discord_user_ids` | string[] | `[]` | Discord user snowflake IDs permitted to click the buttons. Max 50. Must be non-empty when `approval_mode: true`. |
 
 **Masking in API responses:**
