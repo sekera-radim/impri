@@ -48,7 +48,7 @@ This is the part worth being honest about: Impri doesn't have a separate "propos
 Two habits make the split real instead of cosmetic:
 
 - **Give the agent a key it is never asked to decide with.** Code the agent to call `POST /v1/actions` and `GET /v1/actions/:id` only. Don't give it a code path to the decision endpoints.
-- **Put the human decision behind a channel the agent doesn't control.** Slack/Discord/Telegram buttons are the cleanest, because the platform — not your key management — authenticates who clicked. A human deciding through the web inbox should log in with their own key, not the agent's.
+- **Put the human decision behind a channel the agent doesn't control.** Slack/Discord/Telegram buttons are the cleanest, because the platform — not your key management — authenticates who clicked. Impri then checks the clicker against the channel's approver list and lets only the first click count ([measured for Slack](approval-inbox-vs-slack-buttons.md)). A human deciding through the web inbox should log in with their own key, not the agent's.
 
 There's also no quorum feature: `decisions` has a `UNIQUE(action_id)` constraint, so exactly one verdict is recorded per action, first writer wins. If your policy needs two independent humans to sign off, Impri won't do that natively — you'd chain two actions yourself (e.g. treat the first approval as provisional and gate execution behind a second review your own code requests).
 
