@@ -350,6 +350,7 @@ const DOCS_CSS = `
 .breadcrumb a:hover{color:var(--text)}
 .breadcrumb .bc-sep{opacity:.4}
 .doc-main h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
+.doc-main .doc-updated{font-size:13px;color:var(--faint);margin:0 0 18px}
 .doc-main .doc-lede{font-size:17px;color:#aeb7c6;margin:0 0 40px;line-height:1.7;max-width:42em}
 .doc-main h2{font-size:22px;font-weight:700;margin:52px 0 12px;scroll-margin-top:84px;letter-spacing:-.02em;text-wrap:balance}
 .doc-main h3{font-size:17px;font-weight:700;margin:32px 0 8px;scroll-margin-top:84px;letter-spacing:-.01em}
@@ -499,20 +500,52 @@ function linkedDocSlugs(contentHtml, knownSlugs) {
 
 // ── Page template (individual doc pages) ─────────────────────────────────
 
-function renderDocPage({ slug, title, desc, section, contentHtml, sidebarHtml, pageTocHtml, root, unlisted, relatedHtml = '' }) {
+// 'docs/<slug>.md' → date of the oldest commit that touched it, from one
+// `git log` walk instead of a call per page (newest first, so the last date
+// seen for a path is its first).
+function firstCommitDates() {
+  const out = execFileSync('git', ['log', '--format=@%cs', '--name-only', '--', 'docs'],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const first = new Map();
+  let date = null;
+  for (const line of out.split('\n')) {
+    if (line.startsWith('@')) date = line.slice(1);
+    else if (line.endsWith('.md')) first.set(line, date);
+  }
+  return first;
+}
+
+function renderDocPage({ slug, title, desc, section, contentHtml, sidebarHtml, pageTocHtml, root, unlisted, relatedHtml = '', published, modified }) {
   // Cloudflare Pages serves the clean URL (/docs/slug) and 308-redirects the
   // .html form to it, so canonical/OG/JSON-LD must point at the clean URL.
   const canonical = `https://impri.dev/docs/${slug}`;
-  const jsonLd = JSON.stringify({
+  // Structured data may only state what the page shows: the dates are the
+  // git dates printed under the H1, the breadcrumb is the visible one minus
+  // its section label, which has no page of its own to link to.
+  const jsonLd = JSON.stringify([{
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
     headline: title,
     description: desc,
     url: canonical,
     inLanguage: 'en',
+    datePublished: published,
+    dateModified: modified,
     author:    { '@type': 'Organization', name: 'Impri', url: 'https://impri.dev' },
     publisher: { '@type': 'Organization', name: 'Impri', url: 'https://impri.dev' },
-  });
+  }, {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Docs', item: 'https://impri.dev/docs' },
+      { '@type': 'ListItem', position: 2, name: title },
+    ],
+  }]);
+  const updatedHtml = `<p class="doc-updated">Updated <time datetime="${modified}">${modified}</time></p>`;
+  // Right under the H1; a page without one gets the line on top.
+  const bodyHtml = contentHtml.includes('</h1>')
+    ? contentHtml.replace('</h1>', `</h1>\n${updatedHtml}`)
+    : `${updatedHtml}\n${contentHtml}`;
   // The <title>/og:title tag is "<H1> — Impri Docs": the H1 itself is the
   // exact target search phrase (see scripts/seo/brief.md) and stays full
   // length everywhere else (breadcrumb, JSON-LD headline, hub/llms.txt) —
@@ -564,7 +597,7 @@ ${buildNav(root)}
       <span class="bc-sep">/</span>
       <span>${escHtml(title)}</span>
     </nav>
-    ${contentHtml}
+    ${bodyHtml}
     ${unlisted ? buildArticleCta(root) : ''}
     ${relatedHtml}
   </main>
@@ -674,6 +707,23 @@ function main() {
 
   const pageIndex = new Map(); // slug → { title, desc }
 
+  // A page's dates are the dates its source changed in git, not the build
+  // date: a build-date lastmod tells crawlers that all ~200 pages changed on
+  // every build, so they stop trusting it. A source not committed yet is new
+  // content, so today is the honest date for it.
+  const today = new Date().toISOString().slice(0, 10);
+  // Memoised: the page loop and the sitemap ask for the same ~200 paths.
+  const changedOnCache = new Map();
+  const changedOn = (...paths) => {
+    const key = paths.join('\0');
+    if (!changedOnCache.has(key)) {
+      changedOnCache.set(key, execFileSync('git', ['log', '-1', '--format=%cs', '--', ...paths],
+        { cwd: ROOT, encoding: 'utf8' }).trim() || today);
+    }
+    return changedOnCache.get(key);
+  };
+  const firstCommitted = firstCommitDates();
+
   // First pass: parse every page, so the related-guides picker sees them all.
   const parsed = files.map(file => {
     const slug = basename(file, '.md');
@@ -715,9 +765,13 @@ function main() {
     const relatedHtml = meta ? '' : buildRelated(root,
       related.get(slug).map(s => ({ slug: s, title: titleOf.get(s) })));
 
+    const source = `docs/${slug}.md`;
+    const modified = changedOn(source);
     const html = renderDocPage({
       slug, title, desc, section, contentHtml,
       sidebarHtml, pageTocHtml, root, unlisted: !meta, relatedHtml,
+      published: firstCommitted.get(source) || modified,
+      modified,
     });
 
     const outPath = join(DOCS_OUT, `${slug}.html`);
@@ -758,13 +812,7 @@ function main() {
   // ── sitemap.xml ──────────────────────────────────────────────────────────
   // So search engines discover every doc page, including unlisted SEO pages
   // that are not in the NAV sidebar, plus the use-case/agents/pricing pages.
-  // lastmod is the date the page's source last changed in git, not the build
-  // date: a build-date lastmod tells crawlers that all ~200 pages changed on
-  // every build, so they stop trusting it. A source not committed yet is new
-  // content, so today is the honest date for it.
-  const today = new Date().toISOString().slice(0, 10);
-  const changedOn = (...paths) =>
-    execFileSync('git', ['log', '-1', '--format=%cs', '--', ...paths], { cwd: ROOT, encoding: 'utf8' }).trim() || today;
+  // lastmod: changedOn(), the same date the pages print as "Updated".
   const entries = [
     ['https://impri.dev/', changedOn('www/index.html')],
     ['https://impri.dev/docs', changedOn('docs', 'scripts/build-docs.mjs')],
