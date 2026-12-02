@@ -137,10 +137,10 @@ When the agent calls `run_python`, the decorator intercepts it, pushes an approv
 
 **Run-level guardrail with `make_guardrail()`**
 
-For gating every agent run (not just individual tool calls), use the `InputGuardrail` factory from `integrations/openai-agents/`:
+For gating every agent run (not just individual tool calls), use the `InputGuardrail` factory from `integrations/openai-agents/` (not on PyPI yet, so install it from the repository):
 
 ```bash
-pip install 'impri-openai[openai-agents]'
+pip install "impri-openai[openai-agents] @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/openai-agents"
 ```
 
 ```python
@@ -186,12 +186,12 @@ Key parameters:
 
 ## CrewAI
 
-The `integrations/crewai/` directory ships a dedicated `impri-crewai` package with two integration classes: **`ImpriApprovalTool`** (agent-initiated gating) and **`ImpriApprovalCallback`** (automatic step/task gating). Install the package first:
+The `integrations/crewai/` directory ships a dedicated `impri-crewai` package with two integration classes: **`ImpriApprovalTool`** (agent-initiated gating) and **`ImpriApprovalCallback`** (automatic step/task gating). The package is not on PyPI yet, so install it from the repository:
 
 ```bash
-pip install impri-crewai
+pip install "impri-crewai @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/crewai"
 # or with crewai bundled as an extra:
-pip install "impri-crewai[crewai]"
+pip install "impri-crewai[crewai] @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/crewai"
 ```
 
 ### ImpriApprovalTool — agent-initiated approval
