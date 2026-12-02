@@ -15,7 +15,7 @@ Search for open-source human-in-the-loop tooling and you'll get two categories t
 If your agent is already built on a specific framework, that framework likely has *some* mechanism for pausing on a step:
 
 - **LangGraph** has interrupt/checkpoint support for pausing a graph at a node and resuming once external input arrives — useful if your whole system is already a LangGraph graph, since the pause is a native part of the graph's state machine.
-- **CrewAI** supports human input on a task before the crew proceeds — the crew blocks in-process waiting for a response.
+- **CrewAI** has `human_input=True` on a task, where a person reviews the agent's final answer at the console, and `@human_feedback` on Flow steps, which can save a paused flow to a database and resume it later from another process ([wired to an approval inbox](human-approval-for-crewai-agents.md)).
 - **AutoGen** has a user-proxy agent pattern where a human (or human-driven process) sits in the conversation loop as one of the participants.
 
 These are genuinely useful, and if you're all-in on one framework they're the path of least resistance. The tradeoff: the pause lives inside that framework's process. There's usually no built-in mobile notification, no audit trail independent of your app logs, and no shared review surface if you run agents across more than one framework or language.
@@ -70,7 +70,7 @@ Running the base URL against `localhost:8484` means this is the self-hosted core
 | Tool | Scope | Self-hostable | Works outside its framework |
 |---|---|---|---|
 | LangGraph interrupts | Pause within a LangGraph graph | Yes (it's your app) | No — tied to the graph |
-| CrewAI human input | Pause within a crew task | Yes (it's your app) | No — tied to CrewAI |
+| CrewAI `human_input` / `@human_feedback` | Review a task's answer, pause a Flow step | Yes (it's your app) | No — tied to CrewAI |
 | AutoGen user proxy | Human as a conversation participant | Yes (it's your app) | No — tied to AutoGen |
 | n8n HITL node | Approval step inside an n8n workflow | Yes | Only as an n8n node |
 | Impri | Dedicated approval gate | Yes (MIT core) | Yes — REST/MCP, any language |
