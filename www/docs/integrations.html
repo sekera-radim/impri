@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/integrations">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Integrations","description":"Impri integrates with agent frameworks and runtime environments through two paths: the MCP server (drop-in for any MCP-compatible client) and the REST API…","url":"https://impri.dev/docs/integrations","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-11-26","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Integrations"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Integrations","description":"Impri integrates with agent frameworks and runtime environments through two paths: the MCP server (drop-in for any MCP-compatible client) and the REST API…","url":"https://impri.dev/docs/integrations","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-02","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Integrations"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Integrations</span>
     </nav>
     <h1>Integrations</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-26">2026-11-26</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-02">2026-12-02</time></p>
 <p>Impri integrates with agent frameworks and runtime environments through two paths: the <strong>MCP server</strong> (drop-in for any MCP-compatible client) and the <strong>REST API</strong> (used directly or via the SDK wrappers). The patterns below show how each framework fits into the Impri approval loop.</p>
 <blockquote>
 <p>The SDKs at <code>sdk/python/</code> and <code>sdk/typescript/</code> are v0.1, pre-release. MCP, raw REST, and all framework integrations documented here are available today.</p>
@@ -279,8 +279,8 @@ client = ImpriClient()
 tools = [FunctionTool(run_python)]</code></pre></div>
 <p>When the agent calls <code>run_python</code>, the decorator intercepts it, pushes an approval action, blocks until decided, then either calls the real function or raises <code>ImpriRejected</code>. The agent framework sees the exception as a tool error and can handle it in its error loop.</p>
 <p><strong>Run-level guardrail with <code>make_guardrail()</code></strong></p>
-<p>For gating every agent run (not just individual tool calls), use the <code>InputGuardrail</code> factory from <code>integrations/openai-agents/</code>:</p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">pip install <span class="hljs-string">&#x27;impri-openai[openai-agents]&#x27;</span></code></pre></div>
+<p>For gating every agent run (not just individual tool calls), use the <code>InputGuardrail</code> factory from <code>integrations/openai-agents/</code> (not on PyPI yet, so install it from the repository):</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">pip install <span class="hljs-string">&quot;impri-openai[openai-agents] @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/openai-agents&quot;</span></code></pre></div>
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">from</span> agents <span class="hljs-keyword">import</span> Agent, Runner
 <span class="hljs-keyword">from</span> impri_openai <span class="hljs-keyword">import</span> ImpriClient
 <span class="hljs-keyword">from</span> impri_openai.guardrail <span class="hljs-keyword">import</span> make_guardrail
@@ -345,10 +345,10 @@ result = <span class="hljs-keyword">await</span> Runner.run(agent, <span class="
 <p><code>output_info</code> always contains <code>{&quot;action_id&quot;: &quot;...&quot;, &quot;verdict&quot;: &quot;approve&quot; | &quot;reject&quot;}</code> so calling code can inspect the Impri action after the guardrail returns.</p>
 <hr>
 <h2 id="crewai">CrewAI</h2>
-<p>The <code>integrations/crewai/</code> directory ships a dedicated <code>impri-crewai</code> package with two integration classes: <strong><code>ImpriApprovalTool</code></strong> (agent-initiated gating) and <strong><code>ImpriApprovalCallback</code></strong> (automatic step/task gating). Install the package first:</p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">pip install impri-crewai
+<p>The <code>integrations/crewai/</code> directory ships a dedicated <code>impri-crewai</code> package with two integration classes: <strong><code>ImpriApprovalTool</code></strong> (agent-initiated gating) and <strong><code>ImpriApprovalCallback</code></strong> (automatic step/task gating). The package is not on PyPI yet, so install it from the repository:</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">pip install <span class="hljs-string">&quot;impri-crewai @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/crewai&quot;</span>
 <span class="hljs-comment"># or with crewai bundled as an extra:</span>
-pip install <span class="hljs-string">&quot;impri-crewai[crewai]&quot;</span></code></pre></div>
+pip install <span class="hljs-string">&quot;impri-crewai[crewai] @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/crewai&quot;</span></code></pre></div>
 <h3 id="impriapprovaltool-agent-initiated-approval">ImpriApprovalTool — agent-initiated approval</h3>
 <p><code>ImpriApprovalTool</code> is a CrewAI <code>BaseTool</code> that the agent calls explicitly when it wants to request human approval for a specific action. The agent provides a title and body describing the action; the tool blocks until the human decides.</p>
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
