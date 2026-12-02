@@ -8,10 +8,12 @@ An agent proposes an action. A human approves or rejects it in the Impri inbox. 
 
 ## Installation
 
+Not on PyPI yet: install from the repository.
+
 ```bash
-pip install impri-crewai crewai        # from source until published to PyPI
+pip install "impri-crewai @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/crewai" crewai
 # or, with the extras shorthand:
-pip install "impri-crewai[crewai]"
+pip install "impri-crewai[crewai] @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/crewai"
 ```
 
 The core package has **zero runtime dependencies** beyond stdlib. CrewAI is an optional dependency — the module imports cleanly without it (useful in test environments).

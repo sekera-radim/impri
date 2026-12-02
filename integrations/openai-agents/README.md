@@ -5,9 +5,11 @@
 Every tool call or agent run that matters should have a human in the loop.
 `impri-openai` makes that one decorator away.
 
+Not on PyPI yet: install from the repository.
+
 ```
-pip install impri-openai                          # core (httpx only)
-pip install 'impri-openai[openai-agents]'         # + InputGuardrail helper
+pip install "impri-openai @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/openai-agents"                  # core (httpx only)
+pip install "impri-openai[openai-agents] @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=integrations/openai-agents"   # + InputGuardrail helper
 ```
 
 ---
