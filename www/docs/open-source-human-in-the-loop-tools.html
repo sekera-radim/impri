@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/open-source-human-in-the-loop-tools">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Open-Source Human-in-the-Loop Tools for AI Agents","description":"Comparing open-source human-in-the-loop tools for AI agents — from framework-native pause points to dedicated, self-hostable approval gates you wire in…","url":"https://impri.dev/docs/open-source-human-in-the-loop-tools","inLanguage":"en","datePublished":"2026-08-06","dateModified":"2026-08-06","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Open-Source Human-in-the-Loop Tools for AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Open-Source Human-in-the-Loop Tools for AI Agents","description":"Comparing open-source human-in-the-loop tools for AI agents — from framework-native pause points to dedicated, self-hostable approval gates you wire in…","url":"https://impri.dev/docs/open-source-human-in-the-loop-tools","inLanguage":"en","datePublished":"2026-08-06","dateModified":"2026-12-02","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Open-Source Human-in-the-Loop Tools for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Open-Source Human-in-the-Loop Tools for AI Agents</span>
     </nav>
     <h1>Open-Source Human-in-the-Loop Tools for AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-08-06">2026-08-06</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-02">2026-12-02</time></p>
 <p>Comparing open-source human-in-the-loop tools for AI agents — from framework-native pause points to dedicated, self-hostable approval gates you wire in directly.</p>
 <hr>
 <h2 id="two-different-things-get-called-quothuman-in-the-loopquot">Two different things get called &quot;human-in-the-loop&quot;</h2>
@@ -164,7 +164,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>If your agent is already built on a specific framework, that framework likely has <em>some</em> mechanism for pausing on a step:</p>
 <ul>
 <li><strong>LangGraph</strong> has interrupt/checkpoint support for pausing a graph at a node and resuming once external input arrives — useful if your whole system is already a LangGraph graph, since the pause is a native part of the graph&#39;s state machine.</li>
-<li><strong>CrewAI</strong> supports human input on a task before the crew proceeds — the crew blocks in-process waiting for a response.</li>
+<li><strong>CrewAI</strong> has <code>human_input=True</code> on a task, where a person reviews the agent&#39;s final answer at the console, and <code>@human_feedback</code> on Flow steps, which can save a paused flow to a database and resume it later from another process (<a href="human-approval-for-crewai-agents">wired to an approval inbox</a>).</li>
 <li><strong>AutoGen</strong> has a user-proxy agent pattern where a human (or human-driven process) sits in the conversation loop as one of the participants.</li>
 </ul>
 <p>These are genuinely useful, and if you&#39;re all-in on one framework they&#39;re the path of least resistance. The tradeoff: the pause lives inside that framework&#39;s process. There&#39;s usually no built-in mobile notification, no audit trail independent of your app logs, and no shared review surface if you run agents across more than one framework or language.</p>
@@ -219,8 +219,8 @@ decision = wait_for_decision(action_id)
 <td>No — tied to the graph</td>
 </tr>
 <tr>
-<td>CrewAI human input</td>
-<td>Pause within a crew task</td>
+<td>CrewAI <code>human_input</code> / <code>@human_feedback</code></td>
+<td>Review a task&#39;s answer, pause a Flow step</td>
 <td>Yes (it&#39;s your app)</td>
 <td>No — tied to CrewAI</td>
 </tr>

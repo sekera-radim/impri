@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-pydantic-ai">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Pydantic AI Human-in-the-Loop with an Approval Inbox","description":"Pydantic AI ends a run with DeferredToolRequests when a tool needs approval. Send each call to Impri, save the history, and resume once a person decides.","url":"https://impri.dev/docs/human-in-the-loop-pydantic-ai","inLanguage":"en","datePublished":"2026-07-16","dateModified":"2026-11-18","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Pydantic AI Human-in-the-Loop with an Approval Inbox"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Pydantic AI Human-in-the-Loop with an Approval Inbox","description":"Pydantic AI ends a run with DeferredToolRequests when a tool needs approval. Send each call to Impri, save the history, and resume once a person decides.","url":"https://impri.dev/docs/human-in-the-loop-pydantic-ai","inLanguage":"en","datePublished":"2026-07-16","dateModified":"2026-12-02","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Pydantic AI Human-in-the-Loop with an Approval Inbox"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Pydantic AI Human-in-the-Loop with an Approval Inbox</span>
     </nav>
     <h1>Pydantic AI Human-in-the-Loop with an Approval Inbox</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-18">2026-11-18</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-02">2026-12-02</time></p>
 <p>Pydantic AI ends a run with DeferredToolRequests when a tool needs approval. Send each call to Impri, save the history, and resume once a person decides.</p>
 <hr>
 <h2 id="how-pydantic-ai-pauses-a-tool-call">How Pydantic AI pauses a tool call</h2>
@@ -313,7 +313,7 @@ PENDING = Path(<span class="hljs-string">&quot;pending&quot;</span>)  <span clas
 </div>
 <p>Impri makes sure a person approved this email, in the exact text the tool then sends. It doesn&#39;t check that the agent picked the right customer: that stays in your code, and the gate only holds if <code>send_customer_email</code> is the agent&#39;s only way to send mail.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> on a test ticket: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-langchain-deep-agents">LangChain Deep Agents</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> on a test ticket: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-langchain-deep-agents">LangChain Deep Agents</a>, <a href="human-approval-for-crewai-agents">CrewAI</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

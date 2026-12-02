@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adding Human Approval to CrewAI Agents — Impri Docs</title>
-<meta name="description" content="CrewAI agents call tools on their own to get work done. This guide shows how to put a human approval step in front of any CrewAI tool so it proposes an action…">
+<title>CrewAI Human-in-the-Loop with an Approval Inbox — Impri Docs</title>
+<meta name="description" content="CrewAI pauses a Flow for a person with @human_feedback. Give it a provider that sends the step to Impri, then resume the saved flow once someone decides.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Adding Human Approval to CrewAI Agents — Impri Docs">
-<meta property="og:description" content="CrewAI agents call tools on their own to get work done. This guide shows how to put a human approval step in front of any CrewAI tool so it proposes an action…">
+<meta property="og:title" content="CrewAI Human-in-the-Loop with an Approval Inbox — Impri Docs">
+<meta property="og:description" content="CrewAI pauses a Flow for a person with @human_feedback. Give it a provider that sends the step to Impri, then resume the saved flow once someone decides.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-approval-for-crewai-agents">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-for-crewai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Adding Human Approval to CrewAI Agents","description":"CrewAI agents call tools on their own to get work done. This guide shows how to put a human approval step in front of any CrewAI tool so it proposes an action…","url":"https://impri.dev/docs/human-approval-for-crewai-agents","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-07-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Adding Human Approval to CrewAI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"CrewAI Human-in-the-Loop with an Approval Inbox","description":"CrewAI pauses a Flow for a person with @human_feedback. Give it a provider that sends the step to Impri, then resume the saved flow once someone decides.","url":"https://impri.dev/docs/human-approval-for-crewai-agents","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-12-02","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"CrewAI Human-in-the-Loop with an Approval Inbox"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,81 +151,258 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Adding Human Approval to CrewAI Agents</span>
+      <span>CrewAI Human-in-the-Loop with an Approval Inbox</span>
     </nav>
-    <h1>Adding Human Approval to CrewAI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-07-14">2026-07-14</time></p>
-<p>CrewAI agents call tools on their own to get work done. This guide shows how to put a human approval step in front of any CrewAI tool so it proposes an action and only runs once you approve it.</p>
+    <h1>CrewAI Human-in-the-Loop with an Approval Inbox</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-02">2026-12-02</time></p>
+<p>CrewAI pauses a Flow for a person with <code>@human_feedback</code>. Give it a provider that sends the step to Impri, then resume the saved flow once someone decides.</p>
 <hr>
-<h2 id="the-problem-with-autonomous-crews">The problem with autonomous crews</h2>
-<p>CrewAI is built around agents that pick and call tools by themselves. That autonomy is the point, but it also means a tool with a real side effect — sending an email, posting to a channel, hitting a paid API — fires the moment the agent decides to call it. There is no natural pause.</p>
-<p>Telling the agent &quot;ask me first&quot; in the task description does not hold. The model can reason past it, and a crew running unattended has nobody to ask. What you need is a tool that structurally cannot execute its side effect until a human has said yes.</p>
-<hr>
-<h2 id="wrap-the-tool-not-the-crew">Wrap the tool, not the crew</h2>
-<p>The clean place for the gate is the tool itself. Impri provides the gate: your tool proposes the action, blocks until a human decides, and only then runs. Everything else in the crew stays the same.</p>
-<p>Here is a CrewAI custom tool that sends an email, wrapped so the send is unreachable without an approved Impri decision:</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os, time, requests
+<h2 id="how-crewai-stops-for-a-human">How CrewAI stops for a human</h2>
+<p>The pause that fits an approval inbox is <code>@human_feedback</code> with your own provider: the provider raises <code>HumanFeedbackPending</code>, <code>kickoff()</code> returns, CrewAI saves the flow to SQLite, and <code>Flow.from_pending(flow_id).resume(&quot;approved&quot;)</code> carries on later, in any process. CrewAI has three ways to stop for a person, and they differ in what they stop and where they wait:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it stops</th>
+<th>Where it waits</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Task(human_input=True)</code></td>
+<td>Nothing the agent did: its tools have already run, a person reviews the final answer</td>
+<td><code>input()</code> on the console, by default</td>
+</tr>
+<tr>
+<td><code>@human_feedback</code> on a Flow method, default provider</td>
+<td>The next Flow step</td>
+<td><code>input()</code> on the console</td>
+</tr>
+<tr>
+<td><code>@human_feedback</code> with a provider that raises <code>HumanFeedbackPending</code></td>
+<td>The next Flow step</td>
+<td>Nowhere in memory: the paused flow is a row in a database until something resumes it</td>
+</tr>
+</tbody></table>
+</div>
+<p>Only the third survives a reviewer who answers from a phone an hour later, after your worker restarted. <a href="https://docs.crewai.com/en/learn/human-feedback-in-flows" target="_blank" rel="noopener">CrewAI's human feedback docs</a> show that provider with a Slack placeholder. Below, the pause becomes an Impri card with an editable draft, and the flow resumes when the card is decided. CrewAI&#39;s docs say <code>@human_feedback</code> needs 1.8.0 or later; we ran 1.15.47.</p>
+<p>When the side effect is a tool that an agent calls in the middle of a task, a pause between Flow steps can&#39;t reach it: gate the tool instead (last section).</p>
+<h2 id="the-flow-and-the-provider">The flow and the provider</h2>
+<p>Requirements: <code>pip install crewai httpx</code>, an Impri API key in <code>IMPRI_API_KEY</code>.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> sqlite3
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">from</span> pydantic <span class="hljs-keyword">import</span> BaseModel
+<span class="hljs-keyword">from</span> crewai.flow <span class="hljs-keyword">import</span> (Flow, HumanFeedbackPending, HumanFeedbackProvider,
+                         human_feedback, listen, start)
+<span class="hljs-keyword">from</span> crewai.flow.persistence <span class="hljs-keyword">import</span> SQLiteFlowPersistence
+
+<span class="hljs-keyword">from</span> drafting <span class="hljs-keyword">import</span> write_draft  <span class="hljs-comment"># your crew or LLM call; returns the email text</span>
+<span class="hljs-keyword">from</span> mailer <span class="hljs-keyword">import</span> send_email  <span class="hljs-comment"># your email provider; returns a message id</span>
+
+impri = httpx.Client(
+    base_url=os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>),
+    headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>},
+    timeout=<span class="hljs-number">10</span>,
+)
+<span class="hljs-comment"># One absolute path for kickoff and resume: the default depends on the working directory.</span>
+FLOWS = SQLiteFlowPersistence(os.environ.get(<span class="hljs-string">&quot;FLOWS_DB&quot;</span>, <span class="hljs-string">&quot;/var/lib/outreach/flows.db&quot;</span>))
+claims = sqlite3.connect(os.environ.get(<span class="hljs-string">&quot;CLAIMS_DB&quot;</span>, <span class="hljs-string">&quot;/var/lib/outreach/claims.db&quot;</span>),
+                         isolation_level=<span class="hljs-literal">None</span>, timeout=<span class="hljs-number">10</span>)
+claims.execute(<span class="hljs-string">&quot;CREATE TABLE IF NOT EXISTS resumed (action_id TEXT PRIMARY KEY)&quot;</span>)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">ImpriProvider</span>(<span class="hljs-title class_ inherited__">HumanFeedbackProvider</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Sends the step&#x27;s output to Impri instead of asking on the console.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">request_feedback</span>(<span class="hljs-params">self, context, flow</span>):
+        r = impri.post(<span class="hljs-string">&quot;/v1/actions&quot;</span>, json={
+            <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;email.send&quot;</span>,
+            <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Email to <span class="hljs-subst">{flow.state.to}</span>: <span class="hljs-subst">{flow.state.subject}</span>&quot;</span>,
+            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-built_in">str</span>(context.method_output)},
+            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
+            <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;crewai_flow_id&quot;</span>: context.flow_id},
+            <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;crewai-<span class="hljs-subst">{context.flow_id}</span>-<span class="hljs-subst">{context.method_name}</span>&quot;</span>,
+            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">86400</span>,
+        })
+        r.raise_for_status()
+        flow.state.impri_action_id = r.json()[<span class="hljs-string">&quot;id&quot;</span>]  <span class="hljs-comment"># saved with the paused state</span>
+        <span class="hljs-keyword">raise</span> HumanFeedbackPending(context=context,
+                                   callback_info={<span class="hljs-string">&quot;impri_action_id&quot;</span>: r.json()[<span class="hljs-string">&quot;id&quot;</span>]})
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OutreachState</span>(<span class="hljs-title class_ inherited__">BaseModel</span>):
+    to: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;&quot;</span>
+    subject: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;&quot;</span>
+    body: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;&quot;</span>
+    impri_action_id: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OutreachFlow</span>(Flow[OutreachState]):
+<span class="hljs-meta">    @start()</span>
+<span class="hljs-meta">    @human_feedback(<span class="hljs-params">
+        message=<span class="hljs-string">&quot;Send this email?&quot;</span>,
+        emit=[<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>],
+        default_outcome=<span class="hljs-string">&quot;rejected&quot;</span>,
+        provider=ImpriProvider(<span class="hljs-params"></span>),
+    </span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">draft</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-variable language_">self</span>.state.body = write_draft(<span class="hljs-variable language_">self</span>.state.to, <span class="hljs-variable language_">self</span>.state.subject)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.state.body
+
+<span class="hljs-meta">    @listen(<span class="hljs-params"><span class="hljs-string">&quot;approved&quot;</span></span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">send</span>(<span class="hljs-params">self</span>):
+        message_id = send_email(<span class="hljs-variable language_">self</span>.state.to, <span class="hljs-variable language_">self</span>.state.subject, <span class="hljs-variable language_">self</span>.state.body)
+        impri.post(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{self.state.impri_action_id}</span>/result&quot;</span>,
+                   json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;detail&quot;</span>: <span class="hljs-string">f&quot;message <span class="hljs-subst">{message_id}</span>&quot;</span>})
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;sent <span class="hljs-subst">{message_id}</span>&quot;</span>
+
+<span class="hljs-meta">    @listen(<span class="hljs-params"><span class="hljs-string">&quot;rejected&quot;</span></span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">stop</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;not sent&quot;</span></code></pre></div>
+<p><code>kickoff()</code> doesn&#39;t raise: it returns the <code>HumanFeedbackPending</code> the provider raised, after CrewAI saved the flow state and the pause (tables <code>flow_states</code> and <code>pending_feedback</code> in <code>flows.db</code>). Whatever the provider sets on <code>flow.state</code> is saved too, which is how <code>send()</code> knows the card&#39;s id after a restart.</p>
+<p>The card&#39;s <code>preview.body</code> is the email the customer will get, and <code>editable: [&quot;preview.body&quot;]</code> lets the reviewer rewrite it before approving. <code>payload.crewai_flow_id</code> takes the resume from the card back to the flow, and the <code>idempotency_key</code> makes a repeated provider call for the same pause return the same card instead of a second one.</p>
+<h2 id="resume-when-the-card-is-decided">Resume when the card is decided</h2>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">def</span> <span class="hljs-title function_">kickoff</span>(<span class="hljs-params">to: <span class="hljs-built_in">str</span>, subject: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    result = OutreachFlow(persistence=FLOWS).kickoff(inputs={<span class="hljs-string">&quot;to&quot;</span>: to, <span class="hljs-string">&quot;subject&quot;</span>: subject})
+    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(result, HumanFeedbackPending):
+        <span class="hljs-keyword">return</span> result.callback_info[<span class="hljs-string">&quot;impri_action_id&quot;</span>]  <span class="hljs-comment"># waiting for a person</span>
+    <span class="hljs-keyword">return</span> result
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">resume</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span></span>):
+    action = impri.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>).json()
+    <span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>, <span class="hljs-string">&quot;expired&quot;</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>  <span class="hljs-comment"># still pending, or already executed</span>
+    <span class="hljs-keyword">try</span>:  <span class="hljs-comment"># resume once: a webhook retry or a second worker stops here</span>
+        claims.execute(<span class="hljs-string">&quot;INSERT INTO resumed VALUES (?)&quot;</span>, (action_id,))
+    <span class="hljs-keyword">except</span> sqlite3.IntegrityError:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+    flow = OutreachFlow.from_pending(action[<span class="hljs-string">&quot;payload&quot;</span>][<span class="hljs-string">&quot;crewai_flow_id&quot;</span>], FLOWS)
+    <span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;approved&quot;</span>:
+        flow.state.body = action[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>]
+        <span class="hljs-keyword">return</span> flow.resume(<span class="hljs-string">&quot;approved&quot;</span>)
+    <span class="hljs-keyword">return</span> flow.resume(<span class="hljs-string">&quot;rejected&quot;</span>)  <span class="hljs-comment"># rejected, or expired with nobody deciding</span></code></pre></div>
+<p>Call <code>resume(action_id)</code> from a webhook handler or a cron. If you set a <code>callback_url</code> on the card, Impri posts the <code>action_id</code> when it is decided or expires, and once at creation while it is still pending, which <code>resume()</code> ignores. See <a href="webhooks">Webhooks</a> for the signature check.</p>
+<p>What this code relies on:</p>
+<ul>
+<li><strong>The verdict comes from <code>GET /v1/actions/:id</code></strong>: <code>status</code>, and the reviewer&#39;s text in <code>decision.final_preview.body</code>. The webhook only says when to look.</li>
+<li><strong>Resume with the exact outcome string.</strong> <code>&quot;approved&quot;</code> and <code>&quot;rejected&quot;</code> match <code>emit</code> exactly (case-sensitive, after trimming), so CrewAI routes them without a model. Any other text goes to an LLM to classify; with none configured we got <code>HumanFeedbackCollapseError</code>.</li>
+<li><strong>Set <code>default_outcome=&quot;rejected&quot;</code>.</strong> An empty <code>resume(&quot;&quot;)</code> takes <code>default_outcome</code>, and without one it takes the first <code>emit</code> option. In our run, a flow without <code>default_outcome</code> sent the email on an empty resume.</li>
+<li><strong>Give both sides the same persistence.</strong> CrewAI&#39;s default database is <code>flow_states.db</code> in a per-user data directory named after the current working directory (<code>~/.local/share/&lt;dir&gt;/</code> on Linux). A resume started from another directory got <code>ValueError: No pending feedback found</code>.</li>
+<li><strong>Resume once.</strong> <code>from_pending()</code> doesn&#39;t claim the paused flow: two resumes running at the same time on one approved card both sent the email. The <code>INSERT</code> into <code>resumed</code> lets only one through. After a finished resume CrewAI deletes the pending row, so a later <code>from_pending()</code> raises <code>ValueError</code>. A crash after the claim leaves the flow paused in CrewAI: delete that <code>action_id</code> from <code>resumed</code> to retry.</li>
+<li><strong>An expired card has no decision.</strong> Resume it as rejected so the flow ends instead of staying paused.</li>
+</ul>
+<h2 id="inside-a-crew-gate-the-tool">Inside a crew: gate the tool</h2>
+<p>An agent in a crew decides on its own when to call a tool, so the gate goes in the tool. It holds the agent&#39;s turn until someone decides:</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> time
+
+<span class="hljs-keyword">import</span> httpx
 <span class="hljs-keyword">from</span> crewai.tools <span class="hljs-keyword">import</span> BaseTool
 
-IMPRI = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
-H = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>,
-     <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>}
+<span class="hljs-keyword">from</span> mailer <span class="hljs-keyword">import</span> send_email  <span class="hljs-comment"># your email provider; returns a message id</span>
+
+impri = httpx.Client(
+    base_url=os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>),
+    headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>},
+    timeout=<span class="hljs-number">10</span>,
+)
+
 
 <span class="hljs-keyword">class</span> <span class="hljs-title class_">ApprovedEmailTool</span>(<span class="hljs-title class_ inherited__">BaseTool</span>):
     name: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;send_email&quot;</span>
-    description: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;Send an email. A human reviews the draft before it goes out.&quot;</span>
+    description: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;Send an email. A person approves the text in Impri before it goes out.&quot;</span>
 
     <span class="hljs-keyword">def</span> <span class="hljs-title function_">_run</span>(<span class="hljs-params">self, to: <span class="hljs-built_in">str</span>, subject: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
-        <span class="hljs-comment"># 1. Propose the action — nothing is sent yet.</span>
-        action = requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions&quot;</span>, headers=H, json={
+        action = impri.post(<span class="hljs-string">&quot;/v1/actions&quot;</span>, json={
             <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;email.send&quot;</span>,
             <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Email to <span class="hljs-subst">{to}</span>: <span class="hljs-subst">{subject}</span>&quot;</span>,
-            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: body},
-            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],   <span class="hljs-comment"># human may edit the text first</span>
-            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">86400</span>,
-        }).json()
+            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: body},
+            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
+            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">3600</span>,  <span class="hljs-comment"># the agent waits at most an hour</span>
+        }).raise_for_status().json()
 
-        <span class="hljs-comment"># 2. Poll until a human decides.</span>
-        <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+        <span class="hljs-keyword">while</span> action[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;pending&quot;</span>:  <span class="hljs-comment"># holds this agent&#x27;s turn</span>
             time.sleep(<span class="hljs-number">10</span>)
-            state = requests.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>&quot;</span>, headers=H).json()
-            <span class="hljs-keyword">if</span> state[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
-                <span class="hljs-keyword">break</span>
+            action = impri.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>&quot;</span>).raise_for_status().json()
 
-        <span class="hljs-keyword">if</span> state[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
-            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Not sent — human <span class="hljs-subst">{state[<span class="hljs-string">&#x27;status&#x27;</span>]}</span> the draft.&quot;</span>
-
-        <span class="hljs-comment"># 3. Execute with the approved (possibly edited) content.</span>
-        final = state[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>]
-        send_via_your_provider(to, subject, final)   <span class="hljs-comment"># your real send</span>
-        requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>/result&quot;</span>,
-                      headers=H, json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>})
-        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Sent after human approval.&quot;</span></code></pre></div>
-<p>Give this tool to your agent in place of a raw sender:</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">from</span> crewai <span class="hljs-keyword">import</span> Agent
-
-outreach = Agent(
-    role=<span class="hljs-string">&quot;Outreach assistant&quot;</span>,
-    goal=<span class="hljs-string">&quot;Draft and send partnership emails&quot;</span>,
-    tools=[ApprovedEmailTool()],
-)</code></pre></div>
-<p>The agent still decides <em>what</em> to send and <em>when</em> to call the tool. It just cannot complete the send without you.</p>
-<hr>
-<h2 id="why-the-block-belongs-in-the-tool">Why the block belongs in the tool</h2>
-<p>CrewAI&#39;s <code>_run</code> is synchronous, so the polling loop holds the tool call open until the decision arrives. The gate is real because <code>send_via_your_provider(...)</code> is only reachable after <code>status == &quot;approved&quot;</code>. If you leave the raw send available elsewhere in the crew, the agent can route around the gate — Impri is a chokepoint you confine the tool to, not a network-level interceptor of every egress.</p>
-<p>A few practical notes:</p>
+        <span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Not sent: the reviewer <span class="hljs-subst">{action[<span class="hljs-string">&#x27;status&#x27;</span>]}</span> this email. Do not resend it.&quot;</span>
+        message_id = send_email(to, subject, action[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>])
+        impri.post(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>/result&quot;</span>,
+                   json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;detail&quot;</span>: <span class="hljs-string">f&quot;message <span class="hljs-subst">{message_id}</span>&quot;</span>})
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Sent to <span class="hljs-subst">{to}</span> (message <span class="hljs-subst">{message_id}</span>).&quot;</span></code></pre></div>
+<p>Give <code>ApprovedEmailTool()</code> to the agent in place of a raw sender. Three things we saw running it in a crew:</p>
 <ul>
-<li><strong>Edits win.</strong> Send <code>decision.final_preview.body</code>, never the original <code>preview.body</code>. When you mark a field in <code>editable</code>, the human can fix the draft in the inbox and your tool executes their version.</li>
-<li><strong>Expiry is a feature.</strong> <code>expires_in</code> (seconds; min 300, max 30 days) auto-expires a stale proposal. Treat <code>expired</code> the same as <code>rejected</code>.</li>
-<li><strong>Fully unattended crews.</strong> A 10-second poll is fine for a crew you are watching. For one that runs for hours, prefer the <a href="mcp">MCP server</a> or a webhook so you are not holding a thread open the whole time.</li>
+<li><strong>The return value is what the agent reads.</strong> After a rejection it got <code>Not sent: the reviewer rejected this email. Do not resend it.</code>, so write that sentence as an instruction.</li>
+<li><strong>CrewAI blocks a repeat in the same run.</strong> When our scripted model called <code>send_email</code> a second time with the same input, CrewAI answered <code>I tried reusing the same input, I must stop using this action input.</code> without running the tool: no second card. A changed body is a new call and a new card.</li>
+<li><strong>The wait lives in the process.</strong> If the worker restarts, the crew is gone and the card stays in the inbox. Keep <code>expires_in</code> close to how long you can hold a crew; for longer waits, move the step into a Flow with <code>@human_feedback</code> as above.</li>
 </ul>
-<hr>
-<h2 id="what-impri-does-and-does-not-do">What Impri does and does not do</h2>
-<p>Impri is only the approval gate. It stores the proposed action, notifies you, and holds the decision — it does not run your crew, interpret the email, or send anything itself. That keeps the integration to a single tool wrapper.</p>
-<p>If you need branching, multi-step orchestration, that is CrewAI&#39;s job (or a workflow engine); Impri is one gated step inside it.</p>
-<hr>
+<h2 id="what-we-ran">What we ran</h2>
+<p>On 2026-12-02, with crewai 1.15.47 and httpx 0.28 against a local Impri server built from the repository. No LLM API key: <code>write_draft</code> returned a fixed email, the crew used a scripted <code>BaseLLM</code> that calls <code>send_email</code>, and every flow step (kickoff, each resume) ran in its own process.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>What happened</th>
+<th>Emails sent</th>
+<th>Card</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Flow, approved with an edited body</td>
+<td><code>send</code> ran with the reviewer&#39;s text</td>
+<td>1</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Flow, <code>resume()</code> before any decision</td>
+<td>returned <code>None</code>, the flow stayed paused</td>
+<td>0</td>
+<td><code>pending</code></td>
+</tr>
+<tr>
+<td>Flow, <code>resume()</code> again after the send</td>
+<td>returned <code>None</code></td>
+<td>no second</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Flow, rejected</td>
+<td><code>stop</code> ran</td>
+<td>0</td>
+<td><code>rejected</code></td>
+</tr>
+<tr>
+<td>Flow, expired (expiry forced on the test server)</td>
+<td><code>stop</code> ran</td>
+<td>0</td>
+<td><code>expired</code></td>
+</tr>
+<tr>
+<td>Flow, three resumes at once on an approved card</td>
+<td>one sent, two returned <code>None</code> (two parallel resumes without the claim: two emails)</td>
+<td>1</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Crew, approved with an edited body</td>
+<td>the agent read <code>Sent to dana@example.com (message …)</code></td>
+<td>1</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Crew, rejected</td>
+<td>the agent read <code>Not sent: the reviewer rejected this email. Do not resend it.</code></td>
+<td>0</td>
+<td><code>rejected</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>Impri makes sure a person approved this email, in the exact text your code then sends. It doesn&#39;t run the flow or send anything itself: CrewAI runs the steps, your code sends, and the gate only holds if nothing else in the flow or crew can send mail.</p>
 <h2 id="next-step">Next step</h2>
-<p>Start with the <a href="quickstart">quickstart</a> to get an API key with the <code>actions</code> scope, then read the <a href="how-to-add-human-approval-to-an-ai-agent">human approval pattern</a> for the full propose → approve → execute contract. For a ready-made wrapper and other frameworks, see <a href="integrations">integrations</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>kickoff()</code> on a test address: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-in-the-loop-llamaindex-agents">LlamaIndex</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -239,10 +416,10 @@ outreach = Agent(
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
-<li><a href="../docs/how-to-add-a-review-step-to-an-mcp-tool">Add a Human Approval Step to Any MCP Tool</a></li>
-<li><a href="../docs/human-in-the-loop-for-autonomous-agents">Human-in-the-Loop for Autonomous AI Agents</a></li>
-<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
+<li><a href="../docs/approval-inbox-for-ai-agents">One Approval Inbox for All Your AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-temporal-workflows-for-ai-agents">Temporal Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/human-in-the-loop-openai-agents-sdk">Human-in-the-Loop for the OpenAI Agents SDK</a></li>
+<li><a href="../docs/human-in-the-loop-langchain-deep-agents">Human-in-the-Loop for LangChain Deep Agents</a></li>
   </ul>
 </nav>
   </main>
@@ -314,10 +491,11 @@ outreach = Agent(
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-problem-with-autonomous-crews">The problem with autonomous crews</a></li>
-<li class="ptoc-h2"><a href="#wrap-the-tool-not-the-crew">Wrap the tool, not the crew</a></li>
-<li class="ptoc-h2"><a href="#why-the-block-belongs-in-the-tool">Why the block belongs in the tool</a></li>
-<li class="ptoc-h2"><a href="#what-impri-does-and-does-not-do">What Impri does and does not do</a></li>
+<ul><li class="ptoc-h2"><a href="#how-crewai-stops-for-a-human">How CrewAI stops for a human</a></li>
+<li class="ptoc-h2"><a href="#the-flow-and-the-provider">The flow and the provider</a></li>
+<li class="ptoc-h2"><a href="#resume-when-the-card-is-decided">Resume when the card is decided</a></li>
+<li class="ptoc-h2"><a href="#inside-a-crew-gate-the-tool">Inside a crew: gate the tool</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran">What we ran</a></li>
 <li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
