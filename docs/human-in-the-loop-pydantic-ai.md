@@ -155,4 +155,4 @@ Impri makes sure a person approved this email, in the exact text the tool then s
 
 ## Next step
 
-[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key and run `start()` on a test ticket: the card appears in your inbox. To keep everything on your own machine, follow [Self-hosting](self-hosting.md) and set `IMPRI_BASE_URL=http://localhost:8484`. The same pattern for other frameworks: [OpenAI Agents SDK](human-in-the-loop-openai-agents-sdk.md), [LangChain Deep Agents](human-in-the-loop-langchain-deep-agents.md).
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key and run `start()` on a test ticket: the card appears in your inbox. To keep everything on your own machine, follow [Self-hosting](self-hosting.md) and set `IMPRI_BASE_URL=http://localhost:8484`. The same pattern for other frameworks: [OpenAI Agents SDK](human-in-the-loop-openai-agents-sdk.md), [LangChain Deep Agents](human-in-the-loop-langchain-deep-agents.md), [CrewAI](human-approval-for-crewai-agents.md).
