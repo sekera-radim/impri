@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/hitl-tools-for-llm-agents-compared">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"4 Types of Human-in-the-Loop Tools, Compared","description":"Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-03","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"4 Types of Human-in-the-Loop Tools, Compared"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"4 Types of Human-in-the-Loop Tools, Compared","description":"Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-04","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"4 Types of Human-in-the-Loop Tools, Compared"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>4 Types of Human-in-the-Loop Tools, Compared</span>
     </nav>
     <h1>4 Types of Human-in-the-Loop Tools, Compared</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-03">2026-12-03</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-04">2026-12-04</time></p>
 <p>Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.</p>
 <hr>
 <h2 id="the-four-categories">The four categories</h2>
@@ -196,7 +196,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </div>
 <hr>
 <h2 id="framework-native-interrupts">Framework-native interrupts</h2>
-<p>If you&#39;re building on LangGraph, CrewAI (<a href="human-approval-for-crewai-agents">`@human_feedback` on a Flow step</a>), the OpenAI Agents SDK (<a href="human-in-the-loop-openai-agents-sdk">tools marked `needs_approval`</a>), Pydantic AI (<a href="human-in-the-loop-pydantic-ai">tools marked `requires_approval`</a>), LlamaIndex (<a href="human-in-the-loop-llamaindex-agents">`ctx.wait_for_event` inside a tool</a>), AutoGen (<a href="human-approval-autogen-agents">`approval_func` on the code executor</a>), or a similar framework, there&#39;s often a built-in way to pause a run and wait for external input. LangGraph&#39;s <code>interrupt()</code> is the clearest example: it suspends graph execution at a node and resumes when you feed a value back in.</p>
+<p>If you&#39;re building on LangGraph, CrewAI (<a href="human-approval-for-crewai-agents">`@human_feedback` on a Flow step</a>), the OpenAI Agents SDK (<a href="human-in-the-loop-openai-agents-sdk">tools marked `needs_approval`</a>), Pydantic AI (<a href="human-in-the-loop-pydantic-ai">tools marked `requires_approval`</a>), LlamaIndex (<a href="human-in-the-loop-llamaindex-agents">`ctx.wait_for_event` inside a tool</a>), AutoGen (<a href="human-approval-autogen-agents">`approval_func` on the code executor</a>), Strands Agents on Bedrock AgentCore (<a href="human-approval-amazon-bedrock-agentcore">`event.interrupt()` in a tool hook, resumed by a webhook</a>), or a similar framework, there&#39;s often a built-in way to pause a run and wait for external input. LangGraph&#39;s <code>interrupt()</code> is the clearest example: it suspends graph execution at a node and resumes when you feed a value back in.</p>
 <div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// LangGraph-style interrupt, illustrative</span>
 <span class="hljs-keyword">import</span> { interrupt } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@langchain/langgraph&quot;</span>;
 

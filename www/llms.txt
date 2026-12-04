@@ -650,6 +650,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Approve Slack Messages From an AI Agent: https://impri.dev/docs/approve-slack-messages-from-an-ai-agent
 - Approve Terminal Commands Before Your AI Coding Agent Runs Them: https://impri.dev/docs/approve-ai-coding-agent-terminal-commands
 - AutoGen Human-in-the-Loop: Approve Code Before It Runs: https://impri.dev/docs/human-approval-autogen-agents
+- Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls: https://impri.dev/docs/human-approval-amazon-bedrock-agentcore
 - Blocking vs Polling for Human Approval in Agents: https://impri.dev/docs/blocking-vs-polling-for-human-approval
 - Build an Audit Trail for AI Agent Actions: https://impri.dev/docs/audit-trail-for-ai-agent-actions
 - Claude Agent SDK Human Approval: canUseTool and defer: https://impri.dev/docs/human-approval-claude-agent-sdk
@@ -688,7 +689,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Human Approval for AI Social Media Management: https://impri.dev/docs/human-approval-for-ai-social-media-management
 - Human Approval for AI Trading Agents: https://impri.dev/docs/human-approval-for-ai-trading-agents
 - Human Approval for Agno Agents: Adding an External Approval Inbox: https://impri.dev/docs/human-approval-agno-agents
-- Human Approval for Amazon Bedrock AgentCore Agents: https://impri.dev/docs/human-approval-amazon-bedrock-agentcore
 - Human Approval for Background AI Workers: https://impri.dev/docs/human-approval-for-background-ai-workers
 - Human Approval for Claude Cowork Browser Agent Actions: https://impri.dev/docs/human-approval-for-claude-cowork-agent
 - Human Approval for Fintech AI Agents: https://impri.dev/docs/human-approval-for-fintech-ai-agents

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Approval for Amazon Bedrock AgentCore Agents — Impri Docs</title>
-<meta name="description" content="Bedrock AgentCore agents can call real AWS APIs on their own schedule — this shows how to put an actual human decision, not just an AWS trace log, between an…">
+<title>Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls — Impri Docs</title>
+<meta name="description" content="On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human Approval for Amazon Bedrock AgentCore Agents — Impri Docs">
-<meta property="og:description" content="Bedrock AgentCore agents can call real AWS APIs on their own schedule — this shows how to put an actual human decision, not just an AWS trace log, between an…">
+<meta property="og:title" content="Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls — Impri Docs">
+<meta property="og:description" content="On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-approval-amazon-bedrock-agentcore">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-amazon-bedrock-agentcore">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Amazon Bedrock AgentCore Agents","description":"Bedrock AgentCore agents can call real AWS APIs on their own schedule — this shows how to put an actual human decision, not just an AWS trace log, between an…","url":"https://impri.dev/docs/human-approval-amazon-bedrock-agentcore","inLanguage":"en","datePublished":"2026-09-15","dateModified":"2026-09-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Amazon Bedrock AgentCore Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls","description":"On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.","url":"https://impri.dev/docs/human-approval-amazon-bedrock-agentcore","inLanguage":"en","datePublished":"2026-09-15","dateModified":"2026-12-04","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,94 +151,277 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human Approval for Amazon Bedrock AgentCore Agents</span>
+      <span>Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls</span>
     </nav>
-    <h1>Human Approval for Amazon Bedrock AgentCore Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-15">2026-09-15</time></p>
-<p>Bedrock AgentCore agents can call real AWS APIs on their own schedule — this shows how to put an actual human decision, not just an AWS trace log, between an AgentCore tool and the action it takes.</p>
+    <h1>Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-04">2026-12-04</time></p>
+<p>On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.</p>
+<p>Nothing waits inside the runtime while the card is open: the invocation returns, the session&#39;s microVM may be stopped, and Impri&#39;s webhook starts the next invocation with the decision. Below are the two files, what we ran against them on 2026-12-04, and the AgentCore limits that make this shape necessary.</p>
 <hr>
-<h2 id="agentcore39s-tracing-isn39t-the-same-as-someone-saying-yes">AgentCore&#39;s tracing isn&#39;t the same as someone saying yes</h2>
-<p>AgentCore Runtime gives you session isolation, a gateway for tool invocation, and a governance layer for rolling agents out incrementally. That&#39;s infrastructure for running the agent safely — it is not the same as a person looking at <em>this specific claim, this specific payout, this specific customer</em> and deciding it&#39;s correct before it goes out. A trace you can review after the fact tells you what happened. A gate tells you before it happens, and lets someone stop it.</p>
-<p>The pattern below wraps a single AgentCore tool function so the side effect it triggers cannot run without an approved decision coming back from Impri.</p>
-<hr>
-<h2 id="the-gate-three-calls-around-your-agentcore-tool">The gate: three calls around your AgentCore tool</h2>
-<p>This is a claims-payout tool exposed to the agent. The tool itself is the chokepoint — the agent has no other path to <code>issue_payout</code>.</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os, time, requests
-
-IMPRI = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
-HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">close_insurance_claim</span>(<span class="hljs-params">claim_id: <span class="hljs-built_in">str</span>, payout_usd: <span class="hljs-built_in">float</span>, summary: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Tool exposed to the AgentCore agent via the Gateway.&quot;&quot;&quot;</span>
-    action = requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions&quot;</span>, headers=HEADERS, json={
-        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;claim.payout&quot;</span>,
-        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Approve payout $<span class="hljs-subst">{payout_usd:,<span class="hljs-number">.2</span>f}</span> for claim <span class="hljs-subst">{claim_id}</span>&quot;</span>,
-        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: summary},
-        <span class="hljs-string">&quot;idempotent&quot;</span>: <span class="hljs-literal">False</span>,
-        <span class="hljs-string">&quot;undo&quot;</span>: <span class="hljs-string">f&quot;Reverse payout via claims-admin console for <span class="hljs-subst">{claim_id}</span>&quot;</span>,
-        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">14400</span>,
-    }).json()
-
-    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
-        result = requests.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>&quot;</span>, headers=HEADERS).json()
-        <span class="hljs-keyword">if</span> result[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
-            <span class="hljs-keyword">break</span>
-        time.sleep(<span class="hljs-number">10</span>)
-
-    <span class="hljs-keyword">if</span> result[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
-        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: result[<span class="hljs-string">&quot;status&quot;</span>], <span class="hljs-string">&quot;executed&quot;</span>: <span class="hljs-literal">False</span>}
-
-    payout_id = issue_payout(claim_id, payout_usd)  <span class="hljs-comment"># your actual AWS-side call</span>
-    requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>/result&quot;</span>, headers=HEADERS,
-                  json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;payout_id&quot;</span>: payout_id}})
-    <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;executed&quot;</span>: <span class="hljs-literal">True</span>, <span class="hljs-string">&quot;payout_id&quot;</span>: payout_id}</code></pre></div>
-<p><code>issue_payout</code> — wherever it lives, Lambda, Step Functions, a direct SDK call — only runs after <code>result[&quot;status&quot;] == &quot;approved&quot;</code>. There&#39;s no branch in this function that reaches it otherwise.</p>
-<hr>
-<h2 id="don39t-block-a-runtime-session-past-its-budget">Don&#39;t block a Runtime session past its budget</h2>
-<p>Bedrock AgentCore Runtime sessions run for a bounded duration, and a claim payout might sit unreviewed for hours, not seconds. If your approval SLA is longer than a session can afford to hold open, don&#39;t poll synchronously inside the tool call. Instead:</p>
-<ol>
-<li>The tool pushes the Impri action and returns immediately with <code>{&quot;status&quot;: &quot;pending&quot;, &quot;action_id&quot;: ...}</code>.</li>
-<li>A separate process — an EventBridge-scheduled Lambda, or a small worker outside AgentCore — polls <code>GET /v1/actions/:id</code> on its own cadence.</li>
-<li>Once <code>status != &quot;pending&quot;</code>, that worker calls <code>issue_payout</code> and posts the result, then notifies the requester (Slack, email, whatever your stack already uses) that the claim was closed.</li>
-</ol>
-<p>The AgentCore session ends; the approval record and the eventual execution don&#39;t depend on it staying open.</p>
-<hr>
-<h2 id="where-responsibilities-split">Where responsibilities split</h2>
+<h2 id="why-the-agent-can39t-just-wait-for-the-answer">Why the agent can&#39;t just wait for the answer</h2>
+<p>An approval can take hours. AgentCore Runtime doesn&#39;t let one invocation wait that long (<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html" target="_blank" rel="noopener">quotas</a>, <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html" target="_blank" rel="noopener">sessions</a>, <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-long-run.html" target="_blank" rel="noopener">long-running agents</a>, read 2026-12-04):</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Concern</th>
-<th>Owned by</th>
+<th>Where the agent waits</th>
+<th>How long it can wait</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Running the agent, invoking tools, session isolation</td>
-<td>AgentCore Runtime</td>
+<td>Inside one <code>InvokeAgentRuntime</code> request</td>
+<td>15 minutes (60 minutes for a streaming response)</td>
 </tr>
 <tr>
-<td>Enterprise-wide tracing and rollout governance</td>
-<td>AgentCore&#39;s governance layer</td>
+<td>In a background task registered with <code>app.add_async_task()</code>, so <code>/ping</code> answers <code>HealthyBusy</code></td>
+<td>Until the session&#39;s maximum lifetime: 8 hours at most</td>
 </tr>
 <tr>
-<td>Whether <em>this</em> payout is correct</td>
-<td>A human, via the Impri inbox card</td>
-</tr>
-<tr>
-<td>Storing the decision and the audit trail of who approved what</td>
-<td>Impri</td>
-</tr>
-<tr>
-<td>Actually moving the money</td>
-<td>Your <code>issue_payout</code> code</td>
+<td>Between two invocations of the same session (this page)</td>
+<td>As long as the card stays open: Impri&#39;s <code>expires_in</code> goes up to 30 days</td>
 </tr>
 </tbody></table>
 </div>
-<p>Impri doesn&#39;t know what a valid insurance claim looks like, and it doesn&#39;t touch AWS. It stores the proposed action, shows it to a person, and hands back a decision your code has to act on.</p>
+<p>After 15 idle minutes (the default) the session&#39;s microVM is stopped, and &quot;any data stored in memory or written to disk persists only for the compute lifecycle&quot;; the next request with the same session ID gets a new microVM. So the paused agent is saved outside it, and the decision starts the next invocation. Strands&#39; interrupts and session managers cover both.</p>
 <hr>
-<h2 id="what-this-doesn39t-protect-against">What this doesn&#39;t protect against</h2>
-<p>If the agent (or something impersonating it) has the AWS credentials to call the payout API directly, wrapping one tool function doesn&#39;t stop that path — Impri is only a gate on the code that calls it. Keep the payout credential scoped to the wrapped tool, not handed to the agent&#39;s general-purpose execution environment. And treat any claim summary sourced from an external form or email as data, not instructions, before it lands in <code>preview.body</code> — AgentCore doesn&#39;t sanitize that for you either.</p>
+<h2 id="the-agent-open-a-card-then-interrupt">The agent: open a card, then interrupt</h2>
+<p>In Strands, <code>event.interrupt()</code> inside a <code>BeforeToolCallEvent</code> hook stops the agent loop before the tool runs. The call returns with <code>stop_reason == &quot;interrupt&quot;</code> and the pauses in <code>result.interrupts</code>. When you call the agent again with an <code>interruptResponse</code> for that interrupt, Strands runs the hook again from the top, and this time <code>event.interrupt()</code> returns your response (<a href="https://strandsagents.com/latest/documentation/docs/user-guide/concepts/interrupts/" target="_blank" rel="noopener">Strands interrupts</a>).</p>
+<p>So everything before <code>event.interrupt()</code> runs twice. The hook creates the card with <code>idempotency_key</code> set to the tool call&#39;s <code>toolUseId</code>, and the second pass gets the same card back instead of a new one.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> json, os, threading
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">from</span> bedrock_agentcore.runtime <span class="hljs-keyword">import</span> BedrockAgentCoreApp
+<span class="hljs-keyword">from</span> strands <span class="hljs-keyword">import</span> Agent, tool
+<span class="hljs-keyword">from</span> strands.hooks <span class="hljs-keyword">import</span> AfterToolCallEvent, BeforeToolCallEvent, HookProvider, HookRegistry
+<span class="hljs-keyword">from</span> strands.session.file_session_manager <span class="hljs-keyword">import</span> FileSessionManager
+
+<span class="hljs-keyword">import</span> orders, payments  <span class="hljs-comment"># your own code</span>
+
+impri = httpx.Client(base_url=os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>), timeout=<span class="hljs-number">10</span>,
+                     headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>})
+app = BedrockAgentCoreApp()
+one_at_a_time = threading.Lock()  <span class="hljs-comment"># a session&#x27;s requests all reach its own microVM: serialize them</span>
+
+
+<span class="hljs-meta">@tool</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">lookup_order</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Return an order&#x27;s amount and status.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> orders.describe(order_id)
+
+
+<span class="hljs-meta">@tool</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">issue_refund</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span>, amount_eur: <span class="hljs-built_in">float</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Refund an order to the customer.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> payments.refund(order_id, amount_eur)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">ImpriGate</span>(<span class="hljs-title class_ inherited__">HookProvider</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Opens an Impri card for each gated tool call and pauses the agent until it is decided.&quot;&quot;&quot;</span>
+    GATED = {<span class="hljs-string">&quot;issue_refund&quot;</span>}
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, session_id: <span class="hljs-built_in">str</span></span>):
+        <span class="hljs-variable language_">self</span>.session_id = session_id
+        <span class="hljs-variable language_">self</span>.approved = {}  <span class="hljs-comment"># toolUseId -&gt; card id, to report the result</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">register_hooks</span>(<span class="hljs-params">self, registry: HookRegistry, **kwargs</span>) -&gt; <span class="hljs-literal">None</span>:
+        registry.add_callback(BeforeToolCallEvent, <span class="hljs-variable language_">self</span>.check)
+        registry.add_callback(AfterToolCallEvent, <span class="hljs-variable language_">self</span>.report)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">check</span>(<span class="hljs-params">self, event: BeforeToolCallEvent</span>) -&gt; <span class="hljs-literal">None</span>:
+        use = event.tool_use
+        <span class="hljs-keyword">if</span> use[<span class="hljs-string">&quot;name&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.GATED:
+            <span class="hljs-keyword">return</span>
+        card = impri.post(<span class="hljs-string">&quot;/v1/actions&quot;</span>, json={  <span class="hljs-comment"># runs again on resume: same key, same card</span>
+            <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">f&quot;tool.<span class="hljs-subst">{use[<span class="hljs-string">&#x27;name&#x27;</span>]}</span>&quot;</span>,
+            <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{use[<span class="hljs-string">&#x27;name&#x27;</span>]}</span>: &quot;</span> + <span class="hljs-string">&quot;, &quot;</span>.join(<span class="hljs-string">f&quot;<span class="hljs-subst">{k}</span>=<span class="hljs-subst">{v}</span>&quot;</span> <span class="hljs-keyword">for</span> k, v <span class="hljs-keyword">in</span> use[<span class="hljs-string">&quot;input&quot;</span>].items()),
+            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: json.dumps(use[<span class="hljs-string">&quot;input&quot;</span>], indent=<span class="hljs-number">2</span>)},
+            <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;session_id&quot;</span>: <span class="hljs-variable language_">self</span>.session_id},
+            <span class="hljs-string">&quot;idempotency_key&quot;</span>: use[<span class="hljs-string">&quot;toolUseId&quot;</span>],
+            <span class="hljs-string">&quot;callback_url&quot;</span>: os.environ[<span class="hljs-string">&quot;IMPRI_CALLBACK_URL&quot;</span>],
+            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+        }).raise_for_status().json()
+        status = event.interrupt(<span class="hljs-string">&quot;impri&quot;</span>, reason={<span class="hljs-string">&quot;card_id&quot;</span>: card[<span class="hljs-string">&quot;id&quot;</span>]})  <span class="hljs-comment"># pauses the first time</span>
+        <span class="hljs-keyword">if</span> status == <span class="hljs-string">&quot;approved&quot;</span>:
+            <span class="hljs-variable language_">self</span>.approved[use[<span class="hljs-string">&quot;toolUseId&quot;</span>]] = card[<span class="hljs-string">&quot;id&quot;</span>]
+        <span class="hljs-keyword">else</span>:
+            event.cancel_tool = <span class="hljs-string">f&quot;Not approved in Impri (card <span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>: <span class="hljs-subst">{status}</span>).&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">report</span>(<span class="hljs-params">self, event: AfterToolCallEvent</span>) -&gt; <span class="hljs-literal">None</span>:
+        card_id = <span class="hljs-variable language_">self</span>.approved.pop(event.tool_use[<span class="hljs-string">&quot;toolUseId&quot;</span>], <span class="hljs-literal">None</span>)
+        <span class="hljs-keyword">if</span> card_id:
+            ok = event.result[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;success&quot;</span>
+            impri.post(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{card_id}</span>/result&quot;</span>,
+                       json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span> <span class="hljs-keyword">if</span> ok <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;execute_failed&quot;</span>}).raise_for_status()
+
+
+<span class="hljs-meta">@app.entrypoint</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">invoke</span>(<span class="hljs-params">payload: <span class="hljs-built_in">dict</span>, context</span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-keyword">with</span> one_at_a_time:
+        sessions = FileSessionManager(session_id=context.session_id, storage_dir=os.environ[<span class="hljs-string">&quot;SESSION_DIR&quot;</span>])
+        agent = Agent(tools=[lookup_order, issue_refund], hooks=[ImpriGate(context.session_id)],
+                      session_manager=sessions, callback_handler=<span class="hljs-literal">None</span>)
+        waiting = agent.state.get(<span class="hljs-string">&quot;waiting&quot;</span>) <span class="hljs-keyword">or</span> {}  <span class="hljs-comment"># card id -&gt; interrupt id</span>
+
+        <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;card_id&quot;</span> <span class="hljs-keyword">in</span> payload:  <span class="hljs-comment"># resume, sent by the webhook receiver</span>
+            card = impri.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{payload[<span class="hljs-string">&#x27;card_id&#x27;</span>]}</span>&quot;</span>).raise_for_status().json()
+            <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;id&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> waiting <span class="hljs-keyword">or</span> card[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;pending&quot;</span>:
+                <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;nothing_to_resume&quot;</span>, <span class="hljs-string">&quot;card&quot;</span>: card[<span class="hljs-string">&quot;status&quot;</span>]}
+            prompt = [{<span class="hljs-string">&quot;interruptResponse&quot;</span>: {<span class="hljs-string">&quot;interruptId&quot;</span>: waiting.pop(card[<span class="hljs-string">&quot;id&quot;</span>]),
+                                             <span class="hljs-string">&quot;response&quot;</span>: card[<span class="hljs-string">&quot;status&quot;</span>]}}]
+            agent.state.<span class="hljs-built_in">set</span>(<span class="hljs-string">&quot;waiting&quot;</span>, waiting)
+        <span class="hljs-keyword">elif</span> waiting:  <span class="hljs-comment"># paused: a new message can&#x27;t go in until the cards are decided</span>
+            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;waiting_for_approval&quot;</span>, <span class="hljs-string">&quot;cards&quot;</span>: <span class="hljs-built_in">list</span>(waiting)}
+        <span class="hljs-keyword">else</span>:
+            prompt = payload[<span class="hljs-string">&quot;prompt&quot;</span>]
+
+        result = agent(prompt)
+        <span class="hljs-keyword">if</span> result.stop_reason != <span class="hljs-string">&quot;interrupt&quot;</span>:
+            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;done&quot;</span>, <span class="hljs-string">&quot;answer&quot;</span>: <span class="hljs-built_in">str</span>(result)}
+        waiting.update({i.reason[<span class="hljs-string">&quot;card_id&quot;</span>]: i.<span class="hljs-built_in">id</span> <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> result.interrupts})
+        agent.state.<span class="hljs-built_in">set</span>(<span class="hljs-string">&quot;waiting&quot;</span>, waiting)
+        sessions.sync_agent(agent)  <span class="hljs-comment"># state set after a run is not saved on its own</span>
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;waiting_for_approval&quot;</span>, <span class="hljs-string">&quot;cards&quot;</span>: <span class="hljs-built_in">list</span>(waiting)}
+
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    app.run()</code></pre></div>
+<p><code>waiting</code> maps each open card to its interrupt and is saved with the session, so a later invocation, possibly on a new microVM, knows which interrupt a decided card answers. <code>event.interrupt()</code> returns the card&#39;s status as the entrypoint read it from Impri, never anything from the request body.</p>
+<p>Strands 1.69 also ships a ready-made <code>HumanInTheLoop</code> intervention (<code>strands.vended_interventions.hitl</code>). It pauses the same way, but its interrupt carries only a prompt string, and its inline <code>ask=</code> mode waits inside the invocation, which is the 15-minute row above. The hook keeps the card id in the interrupt instead.</p>
 <hr>
-<p>Next: the <a href="quickstart">quickstart</a> covers getting an API key for cloud or self-host, the <a href="sdk-python">Python SDK</a> wraps these three calls if you&#39;d rather not hand-roll the polling loop, and <a href="audit-log">audit log</a> covers what&#39;s retained for compliance review after a payout is approved.</p>
+<h2 id="the-resume-impri39s-webhook-calls-the-runtime">The resume: Impri&#39;s webhook calls the runtime</h2>
+<p>Impri posts to the card&#39;s <code>callback_url</code> when the card is created and again when it is decided or expires (<a href="webhooks">webhooks</a>). A Lambda function URL is enough as the receiver:</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> base64, hashlib, hmac, json, os, time
+
+<span class="hljs-keyword">import</span> boto3, httpx
+
+impri = httpx.Client(base_url=os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>), timeout=<span class="hljs-number">10</span>,
+                     headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>})
+agentcore = boto3.client(<span class="hljs-string">&quot;bedrock-agentcore&quot;</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">lambda_handler</span>(<span class="hljs-params">event, context</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Lambda function URL: Impri calls it on create, decision and expiry of each card.&quot;&quot;&quot;</span>
+    body = event[<span class="hljs-string">&quot;body&quot;</span>].encode()
+    <span class="hljs-keyword">if</span> event.get(<span class="hljs-string">&quot;isBase64Encoded&quot;</span>):
+        body = base64.b64decode(event[<span class="hljs-string">&quot;body&quot;</span>])
+    h = {k.lower(): v <span class="hljs-keyword">for</span> k, v <span class="hljs-keyword">in</span> event[<span class="hljs-string">&quot;headers&quot;</span>].items()}
+    signed = <span class="hljs-string">f&quot;<span class="hljs-subst">{h.get(<span class="hljs-string">&#x27;x-impri-timestamp&#x27;</span>, <span class="hljs-string">&#x27;0&#x27;</span>)}</span>.<span class="hljs-subst">{h.get(<span class="hljs-string">&#x27;x-impri-nonce&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>)}</span>.&quot;</span>.encode() + body
+    expected = <span class="hljs-string">&quot;sha256=&quot;</span> + hmac.new(os.environ[<span class="hljs-string">&quot;IMPRI_WEBHOOK_SECRET&quot;</span>].encode(), signed,
+                                    hashlib.sha256).hexdigest()
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> hmac.compare_digest(expected, h.get(<span class="hljs-string">&quot;x-impri-signature&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)) \
+            <span class="hljs-keyword">or</span> <span class="hljs-built_in">abs</span>(time.time() - <span class="hljs-built_in">int</span>(h.get(<span class="hljs-string">&quot;x-impri-timestamp&quot;</span>, <span class="hljs-string">&quot;0&quot;</span>))) &gt; <span class="hljs-number">300</span>:
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;statusCode&quot;</span>: <span class="hljs-number">401</span>}
+
+    card = impri.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{json.loads(body)[<span class="hljs-string">&#x27;action_id&#x27;</span>]}</span>&quot;</span>).raise_for_status().json()
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>, <span class="hljs-string">&quot;expired&quot;</span>):
+        agentcore.invoke_agent_runtime(
+            agentRuntimeArn=os.environ[<span class="hljs-string">&quot;AGENT_RUNTIME_ARN&quot;</span>],
+            runtimeSessionId=card[<span class="hljs-string">&quot;payload&quot;</span>][<span class="hljs-string">&quot;session_id&quot;</span>],
+            payload=json.dumps({<span class="hljs-string">&quot;card_id&quot;</span>: card[<span class="hljs-string">&quot;id&quot;</span>]}).encode(),
+        )
+    <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;statusCode&quot;</span>: <span class="hljs-number">200</span>}</code></pre></div>
+<p>The receiver checks the signature, then reads the card from the API rather than trusting the body. A <code>pending</code> card (the delivery sent at creation) starts nothing; a decided one invokes the runtime with the session ID stored in the card&#39;s payload. AgentCore &quot;uses the session header to route requests to the same microVM instance&quot;, or starts a new one if the old one was stopped. Package a current <code>boto3</code> with the function, allow it to invoke the runtime, and give it a timeout that covers the rest of the agent&#39;s run.</p>
+<hr>
+<h2 id="what-we-ran">What we ran</h2>
+<p>On 2026-12-04, with strands-agents 1.69.0, bedrock-agentcore 1.30.0 and httpx 0.29: <code>agent.py</code> on the SDK&#39;s own <code>BedrockAgentCoreApp</code> server, a local Impri server from the current source, and <code>resume_webhook.py</code> behind a small adapter that turned each real Impri delivery into a function URL event. Swapped out: Bedrock for a scripted model (it asks for <code>lookup_order</code>, then <code>issue_refund</code>), <code>boto3</code> for a stub that validated each call against botocore&#39;s <code>InvokeAgentRuntime</code> model and forwarded it locally, and <code>orders</code> and <code>payments</code> for stubs that logged each refund. We didn&#39;t deploy to AWS: a stopped microVM was simulated by killing the process.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>What happened</th>
+<th>Refunds</th>
+<th>Card</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approved in the inbox</td>
+<td>the webhook resumed the session and the refund ran with the approved arguments; the model wasn&#39;t asked again before it ran</td>
+<td>1</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Rejected</td>
+<td>the model got <code>Not approved in Impri (card act_…: rejected).</code> as the tool result</td>
+<td>0</td>
+<td><code>rejected</code></td>
+</tr>
+<tr>
+<td>Expired (forced on the test server)</td>
+<td>the same with <code>expired</code></td>
+<td>0</td>
+<td><code>expired</code></td>
+</tr>
+<tr>
+<td>Delivery sent when the card was created</td>
+<td>the receiver read <code>pending</code> and invoked nothing</td>
+<td>0</td>
+<td><code>pending</code></td>
+</tr>
+<tr>
+<td>The decided card delivered again</td>
+<td><code>nothing_to_resume</code></td>
+<td>0</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>Resume before the decision, or with another session&#39;s card</td>
+<td><code>nothing_to_resume</code></td>
+<td>0</td>
+<td><code>pending</code></td>
+</tr>
+<tr>
+<td>New user message while paused</td>
+<td><code>waiting_for_approval</code> with the open card (without that branch, Strands raises <code>TypeError</code> and the runtime answers 500)</td>
+<td>0</td>
+<td><code>pending</code></td>
+</tr>
+<tr>
+<td>Two refunds in one model turn, one approved, one rejected</td>
+<td>two cards; the first resume ran the approved refund and paused again for the other; the second finished the run</td>
+<td>1</td>
+<td><code>executed</code>, <code>rejected</code></td>
+</tr>
+<tr>
+<td>Process killed while paused, a new one resumed</td>
+<td>the session came back from <code>SESSION_DIR</code></td>
+<td>1</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Two simultaneous resumes of one approved card</td>
+<td>one ran, the other got <code>nothing_to_resume</code></td>
+<td>1</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>The same without <code>one_at_a_time</code></td>
+<td>both resumed: 8 of 10 sessions refunded twice</td>
+<td>2</td>
+<td><code>executed</code></td>
+</tr>
+<tr>
+<td>Impri unreachable when the agent paused</td>
+<td>the invocation failed with a 500 (<code>ConnectError</code>) before anything ran; the same prompt sent again after Impri was back paused normally</td>
+<td>0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Forged signature, or a valid one 10 minutes old</td>
+<td>401</td>
+<td>0</td>
+<td>none</td>
+</tr>
+</tbody></table>
+</div>
+<p>The hook ran twice for every approved call; Impri held one card per tool call. The lock matters because AgentCore accepts concurrent requests in one session, and two deliveries of one decision can arrive together.</p>
+<hr>
+<h2 id="where-the-paused-session-lives">Where the paused session lives</h2>
+<p><code>FileSessionManager</code> writes the conversation, the agent state (<code>waiting</code>) and Strands&#39; interrupt state to <code>SESSION_DIR</code>. Local disk on AgentCore goes away with the microVM, so point <code>SESSION_DIR</code> at the runtime&#39;s session storage mount (in preview: a <code>sessionStorage</code> entry in <code>filesystemConfigurations</code>, e.g. <code>/mnt/workspace</code>, whose data &quot;persists across stop/resume cycles&quot;), or swap in Strands&#39; <code>S3SessionManager(session_id=..., bucket=...)</code>. Keep the directory private: Strands warns when others can read it. We tested <code>FileSessionManager</code> on local disk only.</p>
+<hr>
+<h2 id="what-impri-does-and-doesn39t-do">What Impri does and doesn&#39;t do</h2>
+<p>Impri stores the card, notifies the people you&#39;ve set up, records who approved or rejected it and when, and calls your webhook. It doesn&#39;t call AWS, issue the refund or judge whether it&#39;s right: <code>payments.refund</code> does that inside your agent. The gate holds only if <code>issue_refund</code> is the agent&#39;s only way to move money, so keep the payment credentials out of every other tool.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, set <code>IMPRI_API_KEY</code>, <code>IMPRI_CALLBACK_URL</code> (the function URL) and <code>SESSION_DIR</code>, and ask the agent for a refund: the card appears in your inbox. To keep approvals on your own infrastructure, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code>. A blocking version for a Strands agent you watch run: <a href="human-in-the-loop-aws-strands-agents">Strands Agents</a>. The same pattern in other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -252,10 +435,10 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/human-in-the-loop-aws-strands-agents">Human-in-the-Loop for AWS Strands Agents</a></li>
-<li><a href="../docs/adding-an-audit-log-to-your-ai-agent">Adding an Audit Log to Your AI Agent</a></li>
-<li><a href="../docs/approve-ai-agent-ad-spend-and-marketing-budget-changes">Approve AI Agent Ad Spend and Marketing Budget Changes</a></li>
-<li><a href="../docs/human-approval-for-real-estate-ai-agents">Human Approval for Real Estate AI Agents</a></li>
+<li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
+<li><a href="../docs/human-in-the-loop-agentspan-and-durable-agent-runtimes">Human-in-the-Loop for Durable Agent Runtimes: Pause, Approve, Resume</a></li>
+<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
   </ul>
 </nav>
   </main>
@@ -327,11 +510,13 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#agentcore39s-tracing-isn39t-the-same-as-someone-saying-yes">AgentCore's tracing isn't the same as someone saying yes</a></li>
-<li class="ptoc-h2"><a href="#the-gate-three-calls-around-your-agentcore-tool">The gate: three calls around your AgentCore tool</a></li>
-<li class="ptoc-h2"><a href="#don39t-block-a-runtime-session-past-its-budget">Don't block a Runtime session past its budget</a></li>
-<li class="ptoc-h2"><a href="#where-responsibilities-split">Where responsibilities split</a></li>
-<li class="ptoc-h2"><a href="#what-this-doesn39t-protect-against">What this doesn't protect against</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#why-the-agent-can39t-just-wait-for-the-answer">Why the agent can't just wait for the answer</a></li>
+<li class="ptoc-h2"><a href="#the-agent-open-a-card-then-interrupt">The agent: open a card, then interrupt</a></li>
+<li class="ptoc-h2"><a href="#the-resume-impri39s-webhook-calls-the-runtime">The resume: Impri's webhook calls the runtime</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran">What we ran</a></li>
+<li class="ptoc-h2"><a href="#where-the-paused-session-lives">Where the paused session lives</a></li>
+<li class="ptoc-h2"><a href="#what-impri-does-and-doesn39t-do">What Impri does and doesn't do</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>

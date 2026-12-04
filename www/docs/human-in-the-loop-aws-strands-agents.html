@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-aws-strands-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for AWS Strands Agents","description":"AWS Strands Agents call a @tool the moment the model decides to — this shows how to gate one with Impri so it pauses for a human before touching real AWS…","url":"https://impri.dev/docs/human-in-the-loop-aws-strands-agents","inLanguage":"en","datePublished":"2026-09-21","dateModified":"2026-09-21","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for AWS Strands Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for AWS Strands Agents","description":"AWS Strands Agents call a @tool the moment the model decides to — this shows how to gate one with Impri so it pauses for a human before touching real AWS…","url":"https://impri.dev/docs/human-in-the-loop-aws-strands-agents","inLanguage":"en","datePublished":"2026-09-21","dateModified":"2026-12-04","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for AWS Strands Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop for AWS Strands Agents</span>
     </nav>
     <h1>Human-in-the-Loop for AWS Strands Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-21">2026-09-21</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-04">2026-12-04</time></p>
 <p>AWS Strands Agents call a <code>@tool</code> the moment the model decides to — this shows how to gate one with Impri so it pauses for a human before touching real AWS resources.</p>
 <hr>
 <h2 id="strands-agents-call-tools-directly">Strands agents call tools directly</h2>
@@ -216,7 +216,7 @@ agent = Agent(tools=[apply_lifecycle_rule])</code></pre></div>
 <p>This only works if <code>apply_lifecycle_rule</code> is the agent&#39;s <em>only</em> route to that AWS call. If the agent (or another tool in the same <code>Agent</code>) also has raw <code>boto3</code> access, it can route around the gate entirely.</p>
 <hr>
 <h2 id="unattended-agents-don39t-hold-the-thread-open">Unattended agents: don&#39;t hold the thread open</h2>
-<p>The <code>time.sleep(10)</code> loop above is fine for a Strands agent you&#39;re actively watching run. For a Strands agent triggered by EventBridge or running as a long-lived Lambda-backed process, polling ties up billed compute time for however long the approval takes. Prefer the <a href="mcp">MCP server</a> if the agent runs inside an MCP client, or have a separate Lambda resume the workflow once Impri&#39;s decision lands via a webhook instead of polling.</p>
+<p>The <code>time.sleep(10)</code> loop above is fine for a Strands agent you&#39;re actively watching run. For a Strands agent triggered by EventBridge or running as a long-lived Lambda-backed process, polling ties up billed compute time for however long the approval takes. Prefer the <a href="mcp">MCP server</a> if the agent runs inside an MCP client, or pause the agent with a Strands interrupt and let Impri&#39;s webhook start the next run: <a href="human-approval-amazon-bedrock-agentcore">the Bedrock AgentCore version</a> shows the whole loop, run end to end.</p>
 <hr>
 <h2 id="what-impri-does-and-doesn39t-do-here">What Impri does and doesn&#39;t do here</h2>
 <p>Impri stores the proposed lifecycle change, notifies you, and holds the decision — it has no idea what S3 is, doesn&#39;t validate the rule, and doesn&#39;t call AWS on your behalf. <code>apply_lifecycle_rule</code> still owns the AWS call; Impri only owns the yes/no. For the general propose → approve → execute contract this builds on, see <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>.</p>
@@ -236,10 +236,10 @@ agent = Agent(tools=[apply_lifecycle_rule])</code></pre></div>
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/human-approval-amazon-bedrock-agentcore">Human Approval for Amazon Bedrock AgentCore Agents</a></li>
 <li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
 <li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
 <li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
+<li><a href="../docs/how-to-add-a-review-step-to-an-mcp-tool">Add a Human Approval Step to Any MCP Tool</a></li>
   </ul>
 </nav>
   </main>
