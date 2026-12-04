@@ -78,7 +78,7 @@ This only works if `apply_lifecycle_rule` is the agent's *only* route to that AW
 
 ## Unattended agents: don't hold the thread open
 
-The `time.sleep(10)` loop above is fine for a Strands agent you're actively watching run. For a Strands agent triggered by EventBridge or running as a long-lived Lambda-backed process, polling ties up billed compute time for however long the approval takes. Prefer the [MCP server](mcp.md) if the agent runs inside an MCP client, or have a separate Lambda resume the workflow once Impri's decision lands via a webhook instead of polling.
+The `time.sleep(10)` loop above is fine for a Strands agent you're actively watching run. For a Strands agent triggered by EventBridge or running as a long-lived Lambda-backed process, polling ties up billed compute time for however long the approval takes. Prefer the [MCP server](mcp.md) if the agent runs inside an MCP client, or pause the agent with a Strands interrupt and let Impri's webhook start the next run: [the Bedrock AgentCore version](human-approval-amazon-bedrock-agentcore.md) shows the whole loop, run end to end.
 
 ---
 
