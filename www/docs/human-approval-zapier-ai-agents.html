@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Approval for Zapier AI Agents — Impri Docs</title>
-<meta name="description" content="Zapier's AI Actions let a Zap decide what to send, post, or update on its own — add one Code step and Impri holds a human approval gate before anything…">
+<title>Human Approval for Zapier AI Steps, Agents and MCP — Impri Docs</title>
+<meta name="description" content="Zapier's own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human Approval for Zapier AI Agents — Impri Docs">
-<meta property="og:description" content="Zapier's AI Actions let a Zap decide what to send, post, or update on its own — add one Code step and Impri holds a human approval gate before anything…">
+<meta property="og:title" content="Human Approval for Zapier AI Steps, Agents and MCP — Impri Docs">
+<meta property="og:description" content="Zapier's own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-approval-zapier-ai-agents">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-zapier-ai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Zapier AI Agents","description":"Zapier's AI Actions let a Zap decide what to send, post, or update on its own — add one Code step and Impri holds a human approval gate before anything…","url":"https://impri.dev/docs/human-approval-zapier-ai-agents","inLanguage":"en","datePublished":"2026-09-23","dateModified":"2026-09-23","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Zapier AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Zapier AI Steps, Agents and MCP","description":"Zapier's own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.","url":"https://impri.dev/docs/human-approval-zapier-ai-agents","inLanguage":"en","datePublished":"2026-09-23","dateModified":"2026-12-05","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Zapier AI Steps, Agents and MCP"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,81 +151,138 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human Approval for Zapier AI Agents</span>
+      <span>Human Approval for Zapier AI Steps, Agents and MCP</span>
     </nav>
-    <h1>Human Approval for Zapier AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-23">2026-09-23</time></p>
-<p>Zapier&#39;s AI Actions let a Zap decide what to send, post, or update on its own — add one Code step and Impri holds a human approval gate before anything irreversible runs.</p>
+    <h1>Human Approval for Zapier AI Steps, Agents and MCP</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-05">2026-12-05</time></p>
+<p>Zapier&#39;s own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.</p>
+<p>If one Zap needs a yes before it acts and your reviewers work in Zapier, use Zapier&#39;s built-in <strong>Request Approval</strong> step: no code. If the same people also approve actions from agents outside Zapier, or the AI must not be able to skip the check, put the action behind an approval inbox. Below: what each Zapier option holds, and two Zaps we ran on 2026-12-05.</p>
 <hr>
-<h2 id="why-zaps-with-ai-actions-need-a-gate">Why Zaps with AI Actions need a gate</h2>
-<p>A Zap that uses an AI Action to draft a customer email, post a Slack update, or write a CRM record is not the same as a Zap that moves a spreadsheet row. The AI step is non-deterministic: the same trigger can produce a different email body or a different field value each run. Once that step feeds directly into an &quot;Send Email&quot; or &quot;Create Record&quot; action, a bad draft goes out with the same reliability as a good one. Zapier has no built-in &quot;pause until a person says yes&quot; step for AI-generated content — Delay and Filter steps work on fixed conditions, not on human judgment.</p>
-<p>The fix is the same pattern used outside Zapier: the Zap proposes the action to Impri instead of executing it directly, and only continues past a human decision.</p>
-<h2 id="pushing-the-action-from-a-code-step">Pushing the action from a Code step</h2>
-<p>Add a <strong>Code by Zapier (Run JavaScript)</strong> step right after your AI Action step, with the AI&#39;s output passed in as an input field (call it <code>draft</code>):</p>
-<div class="code-block"><span class="code-lang">javascript</span><pre><code class="hljs"><span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&#x27;https://api.impri.dev/v1/actions&#x27;</span>, {
-  <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-  <span class="hljs-attr">headers</span>: {
-    <span class="hljs-string">&#x27;Authorization&#x27;</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>,
-    <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span>
-  },
-  <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-    <span class="hljs-attr">kind</span>: <span class="hljs-string">&#x27;email.send&#x27;</span>,
-    <span class="hljs-attr">title</span>: <span class="hljs-string">`Outreach: <span class="hljs-subst">${inputData.company_name}</span>`</span>,
-    <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&#x27;markdown&#x27;</span>, <span class="hljs-attr">body</span>: inputData.<span class="hljs-property">draft</span> },
-    <span class="hljs-attr">target_url</span>: inputData.<span class="hljs-property">gmail_draft_url</span>,
-    <span class="hljs-attr">expires_in</span>: <span class="hljs-number">21600</span>, <span class="hljs-comment">// 6 hours — matches how fast leads go cold</span>
-    <span class="hljs-attr">editable</span>: [<span class="hljs-string">&#x27;preview.body&#x27;</span>]
-  })
-});
-
-<span class="hljs-keyword">const</span> action = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-output = { <span class="hljs-attr">action_id</span>: action.<span class="hljs-property">id</span>, <span class="hljs-attr">inbox_url</span>: action.<span class="hljs-property">inbox_url</span> };</code></pre></div>
-<p>This step returns immediately with a <code>pending</code> action and an <code>inbox_url</code> — it does not block the Zap waiting for a decision. Zapier runs are short-lived, so polling in a loop inside one execution is the wrong shape here.</p>
-<h2 id="resolving-the-decision-without-blocking-the-run">Resolving the decision without blocking the run</h2>
-<p>Two workable patterns, depending on how fast you need the answer:</p>
-<ol>
-<li><strong>Separate polling Zap.</strong> A second Zap on a Schedule trigger (every 10–15 minutes) calls <code>GET /v1/actions/:id</code> for any action IDs you stored (a Zapier Table or your own database works), and only continues to the send/post/write step once <code>status</code> is no longer <code>pending</code>.</li>
-<li><strong>Webhook callback.</strong> If your Impri deployment has <a href="webhooks">webhooks</a> configured, point the webhook at a <strong>Catch Hook</strong> trigger in a second Zap. That Zap fires the moment a human decides, with the decision already in the payload — no polling step needed.</li>
-</ol>
-<p>Either way, the execution Zap step must read <code>decision.final_preview.body</code> (not the original AI draft) and check <code>status === &quot;approved&quot;</code> before it runs the real send/post/write action:</p>
-<div class="code-block"><span class="code-lang">javascript</span><pre><code class="hljs"><span class="hljs-keyword">if</span> (inputData.<span class="hljs-property">status</span> !== <span class="hljs-string">&#x27;approved&#x27;</span>) {
-  <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Not sending — action <span class="hljs-subst">${inputData.status}</span>`</span>);
-}
-output = { <span class="hljs-attr">body</span>: inputData.<span class="hljs-property">final_preview_body</span> };</code></pre></div>
-<h2 id="what-kind-of-zap-steps-this-fits">What kind of Zap steps this fits</h2>
+<h2 id="what-zapier-itself-offers">What Zapier itself offers</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>AI Action feeds into...</th>
-<th><code>kind</code> value</th>
-<th>Why gate it</th>
+<th>Where the AI acts</th>
+<th>Zapier&#39;s check</th>
+<th>Who enforces it</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Send Email / Gmail / Outlook</td>
-<td><code>email.send</code></td>
-<td>Irreversible once sent</td>
+<td>A step in a Zap</td>
+<td><a href="https://help.zapier.com/hc/en-us/articles/38731463206029" target="_blank" rel="noopener">Human in the Loop</a> → Request Approval pauses a Classic Zap run and notifies by email, Slack or another Zap; the reviewer can approve, decline or change the data</td>
+<td>Zapier. Paid plans; reviewers log in with a Zapier account</td>
 </tr>
 <tr>
-<td>Post Message (Slack/Discord)</td>
-<td><code>chat.post</code></td>
-<td>Visible to a whole channel immediately</td>
+<td>AI by Zapier with tools</td>
+<td>&quot;Require approval before running&quot; per tool, with an email link to review (<a href="https://zapier.com/blog/safe-trustworthy-ai-agents/" target="_blank" rel="noopener">Zapier blog</a>)</td>
+<td>Zapier</td>
 </tr>
 <tr>
-<td>Create/Update Record (CRM, Sheets, Airtable)</td>
-<td><code>record.create</code> / <code>record.update</code></td>
-<td>Bad data is hard to trace back later</td>
+<td>Zapier Agents</td>
+<td>An instruction in the agent&#39;s prompt to ask for confirmation before continuing (<a href="https://help.zapier.com/hc/en-us/articles/41776074420493" target="_blank" rel="noopener">help</a>)</td>
+<td>The model following its prompt</td>
 </tr>
 <tr>
-<td>Publish (CMS, social)</td>
-<td><code>content.publish</code></td>
-<td>Public and hard to fully retract</td>
+<td>Zapier MCP</td>
+<td>Your MCP client asks you to approve a tool run; Zapier&#39;s guide suggests approving for the whole session (<a href="https://docs.zapier.com/mcp/get-started/your-first-mcp-workflow" target="_blank" rel="noopener">docs</a>)</td>
+<td>Your MCP client</td>
 </tr>
 </tbody></table>
 </div>
-<h2 id="what-impri-does-not-replace-in-your-zap">What Impri does not replace in your Zap</h2>
-<p>Impri is the approval gate, not a Zapier replacement. It does not branch on conditions, retry failed steps, or coordinate multiple Zaps — that logic still lives in Zapier itself (Paths, Filters, Delay). Impri&#39;s only job inside this flow is to hold the human decision and hand back <code>final_preview</code> so the rest of your Zap can trust it.</p>
-<p>Next: set up an API key with the <a href="quickstart">quickstart</a>, or read the full <a href="how-to-add-human-approval-to-an-ai-agent">REST/MCP integration guide</a> for the non-Zapier version of this same pattern.</p>
+<p>One setting decides whether Request Approval is a gate: its timeout. With <strong>Skip and continue</strong>, &quot;if the user does not review in time, the Classic Zap will continue running without a response&quot; (<a href="https://help.zapier.com/hc/en-us/articles/38731463206029" target="_blank" rel="noopener">Request Approval</a>). For a step that sends or writes, pick <strong>End run</strong>.</p>
+<p>Can Zapier MCP enforce an approval before an agent updates CRM records? Not by itself. Its Human in the Loop actions are available as MCP tools too, but the model decides whether to call them. A check the agent can&#39;t skip sits where the agent can&#39;t reach: leave the CRM write out of its Zapier MCP actions, let the agent only propose the change (an agent that makes HTTP calls can open a card the way Zap 1 does) and let a Zap like Zap 2 do the write.</p>
+<h2 id="when-an-inbox-outside-zapier-fits">When an inbox outside Zapier fits</h2>
+<ul>
+<li>The same people approve actions from Claude Code, a Python agent or a cron job, and want one queue and one <a href="audit-log">audit log</a> for all of them, Zaps included.</li>
+<li>Reviewers decide from the inbox or from Slack, Telegram or Discord buttons (<a href="notifications">notifications</a>).</li>
+<li>The step that sends must not run at all unless a person said yes, and must not run twice.</li>
+</ul>
+<h2 id="the-two-zaps">The two Zaps</h2>
+<p><strong>Zap 1</strong> (proposes): your trigger → the AI step that writes the draft → <strong>Code by Zapier (Run JavaScript)</strong> with Input Data <code>lead_id</code>, <code>company</code>, <code>to</code>, <code>subject</code>, <code>draft</code>, <code>callback_url</code> (Zap 2&#39;s hook URL) and <code>impri_key</code>. It opens a card and ends; nothing waits.</p>
+<div class="code-block"><span class="code-lang">javascript</span><pre><code class="hljs"><span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&#x27;https://api.impri.dev/v1/actions&#x27;</span>, {
+  <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+  <span class="hljs-attr">headers</span>: {
+    <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${inputData.impri_key}</span>`</span>,
+    <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span>,
+  },
+  <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
+    <span class="hljs-attr">kind</span>: <span class="hljs-string">&#x27;email.send&#x27;</span>,
+    <span class="hljs-attr">title</span>: <span class="hljs-string">`Outreach email to <span class="hljs-subst">${inputData.company}</span>`</span>,
+    <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&#x27;markdown&#x27;</span>, <span class="hljs-attr">body</span>: inputData.<span class="hljs-property">draft</span> },
+    <span class="hljs-attr">payload</span>: { <span class="hljs-attr">to</span>: inputData.<span class="hljs-property">to</span>, <span class="hljs-attr">subject</span>: inputData.<span class="hljs-property">subject</span> },
+    <span class="hljs-attr">editable</span>: [<span class="hljs-string">&#x27;preview.body&#x27;</span>],
+    <span class="hljs-attr">idempotency_key</span>: <span class="hljs-string">`zap-outreach-<span class="hljs-subst">${inputData.lead_id}</span>`</span>,
+    <span class="hljs-attr">callback_url</span>: inputData.<span class="hljs-property">callback_url</span>,
+    <span class="hljs-attr">expires_in</span>: <span class="hljs-number">6</span> * <span class="hljs-number">3600</span>,
+  }),
+});
+<span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri answered <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${<span class="hljs-keyword">await</span> res.text()}</span>`</span>);
+<span class="hljs-keyword">const</span> card = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+<span class="hljs-keyword">return</span> { <span class="hljs-attr">action_id</span>: card.<span class="hljs-property">id</span>, <span class="hljs-attr">status</span>: card.<span class="hljs-property">status</span>, <span class="hljs-attr">inbox_url</span>: card.<span class="hljs-property">inbox_url</span> };</code></pre></div>
+<p><code>idempotency_key</code> comes from the trigger, so a replayed run gets the same card back instead of a second one. Only <code>preview.body</code> is editable; recipient and subject travel in <code>payload</code>, which the reviewer can&#39;t change.</p>
+<p><strong>Zap 2</strong> (executes): <strong>Webhooks by Zapier → Catch Raw Hook</strong> (it keeps the raw body and the headers, which the signature check needs) → <strong>Code by Zapier</strong> → <strong>Filter</strong> (continue only if <code>proceed</code> is <code>yes</code>) → <strong>Gmail → Send Email</strong> with <code>to</code>, <code>subject</code> and <code>body</code> from the Code step. Input Data: <code>raw_body</code>, the <code>X-Impri-Signature</code>, <code>X-Impri-Timestamp</code> and <code>X-Impri-Nonce</code> headers as <code>signature</code>, <code>timestamp</code> and <code>nonce</code>, <code>webhook_secret</code> (the project&#39;s signing secret, see <a href="webhooks">Webhooks</a>) and <code>impri_key</code>.</p>
+<div class="code-block"><span class="code-lang">javascript</span><pre><code class="hljs"><span class="hljs-keyword">const</span> crypto = <span class="hljs-built_in">require</span>(<span class="hljs-string">&#x27;crypto&#x27;</span>);
+
+<span class="hljs-comment">// 1. Is this delivery from Impri? Same check as in Impri&#x27;s webhook docs.</span>
+<span class="hljs-keyword">const</span> expected = <span class="hljs-string">&#x27;sha256=&#x27;</span> + crypto
+  .<span class="hljs-title function_">createHmac</span>(<span class="hljs-string">&#x27;sha256&#x27;</span>, inputData.<span class="hljs-property">webhook_secret</span>)
+  .<span class="hljs-title function_">update</span>(<span class="hljs-string">`<span class="hljs-subst">${inputData.timestamp}</span>.<span class="hljs-subst">${inputData.nonce}</span>.<span class="hljs-subst">${inputData.raw_body}</span>`</span>)
+  .<span class="hljs-title function_">digest</span>(<span class="hljs-string">&#x27;hex&#x27;</span>);
+<span class="hljs-keyword">const</span> received = <span class="hljs-title class_">Buffer</span>.<span class="hljs-title function_">from</span>(<span class="hljs-title class_">String</span>(inputData.<span class="hljs-property">signature</span> || <span class="hljs-string">&#x27;&#x27;</span>));
+<span class="hljs-keyword">const</span> fresh = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">abs</span>(<span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() / <span class="hljs-number">1000</span> - <span class="hljs-title class_">Number</span>(inputData.<span class="hljs-property">timestamp</span>)) &lt;= <span class="hljs-number">300</span>;
+<span class="hljs-keyword">if</span> (!fresh || received.<span class="hljs-property">length</span> !== expected.<span class="hljs-property">length</span> ||
+    !crypto.<span class="hljs-title function_">timingSafeEqual</span>(received, <span class="hljs-title class_">Buffer</span>.<span class="hljs-title function_">from</span>(expected))) {
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">proceed</span>: <span class="hljs-string">&#x27;no&#x27;</span>, <span class="hljs-attr">reason</span>: <span class="hljs-string">&#x27;signature check failed&#x27;</span> };
+}
+
+<span class="hljs-comment">// 2. Only an approved card goes further. Pending, rejected, expired and</span>
+<span class="hljs-comment">//    executed deliveries end here.</span>
+<span class="hljs-keyword">const</span> event = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(inputData.<span class="hljs-property">raw_body</span>);
+<span class="hljs-keyword">if</span> (event.<span class="hljs-property">status</span> !== <span class="hljs-string">&#x27;approved&#x27;</span>) <span class="hljs-keyword">return</span> { <span class="hljs-attr">proceed</span>: <span class="hljs-string">&#x27;no&#x27;</span>, <span class="hljs-attr">reason</span>: <span class="hljs-string">`card is <span class="hljs-subst">${event.status}</span>`</span> };
+
+<span class="hljs-comment">// 3. Read the card itself: recipient, subject and the reviewer&#x27;s final text.</span>
+<span class="hljs-keyword">const</span> url = <span class="hljs-string">`https://api.impri.dev/v1/actions/<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(event.action_id)}</span>`</span>;
+<span class="hljs-keyword">const</span> headers = {
+  <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${inputData.impri_key}</span>`</span>,
+  <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span>,
+};
+<span class="hljs-keyword">const</span> card = <span class="hljs-title function_">await</span> (<span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(url, { headers })).<span class="hljs-title function_">json</span>();
+<span class="hljs-keyword">if</span> (card.<span class="hljs-property">status</span> !== <span class="hljs-string">&#x27;approved&#x27;</span>) <span class="hljs-keyword">return</span> { <span class="hljs-attr">proceed</span>: <span class="hljs-string">&#x27;no&#x27;</span>, <span class="hljs-attr">reason</span>: <span class="hljs-string">`card is <span class="hljs-subst">${card.status}</span>`</span> };
+
+<span class="hljs-comment">// 4. Claim it. Impri accepts a result only while the card is approved, so a</span>
+<span class="hljs-comment">//    second delivery of the same decision gets 409 and sends nothing.</span>
+<span class="hljs-keyword">const</span> claim = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${url}</span>/result`</span>, {
+  <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+  headers,
+  <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: <span class="hljs-string">&#x27;executed&#x27;</span>, <span class="hljs-attr">detail</span>: <span class="hljs-string">&#x27;claimed by Zapier, sending&#x27;</span> }),
+});
+<span class="hljs-keyword">if</span> (claim.<span class="hljs-property">status</span> === <span class="hljs-number">409</span>) <span class="hljs-keyword">return</span> { <span class="hljs-attr">proceed</span>: <span class="hljs-string">&#x27;no&#x27;</span>, <span class="hljs-attr">reason</span>: <span class="hljs-string">&#x27;already claimed&#x27;</span> };
+<span class="hljs-keyword">if</span> (!claim.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri answered <span class="hljs-subst">${claim.status}</span> to the claim`</span>);
+
+<span class="hljs-keyword">return</span> {
+  <span class="hljs-attr">proceed</span>: <span class="hljs-string">&#x27;yes&#x27;</span>,
+  <span class="hljs-attr">to</span>: card.<span class="hljs-property">payload</span>.<span class="hljs-property">to</span>,
+  <span class="hljs-attr">subject</span>: card.<span class="hljs-property">payload</span>.<span class="hljs-property">subject</span>,
+  <span class="hljs-attr">body</span>: card.<span class="hljs-property">decision</span>.<span class="hljs-property">final_preview</span>.<span class="hljs-property">body</span>,
+};</code></pre></div>
+<p>Zapier &quot;advises against inputting sensitive information such as api_key in Code or Webhook steps as plain text&quot; and suggests a private app on its Developer Platform instead (<a href="https://help.zapier.com/hc/en-us/articles/8496197098253" target="_blank" rel="noopener">Code examples</a>). The Input Data fields above are plain text, so use a key with only the <code>actions</code> scope; it can also decide cards through the API, so guard it like the Gmail connection. Webhooks by Zapier needs a paid plan, and a Code step gets 1 second on the Free plan.</p>
+<h2 id="what-we-ran-and-what-it-showed">What we ran, and what it showed</h2>
+<p>We did not run this inside Zapier. We ran both Code steps as printed (only the API host changed) on Node 22, the version <a href="https://help.zapier.com/hc/en-us/articles/8496310939021" target="_blank" rel="noopener">Zapier names</a> for Code steps, with <code>inputData</code> and <code>return</code> as Zapier documents them, against a local Impri server. A small receiver stood in for Catch Raw Hook (200 at once, raw body and headers passed to Zap 2&#39;s code); the Filter and the send were a log line. Ten cards in two runs, twenty deliveries:</p>
+<ul>
+<li><strong>Zap 2 runs before anyone decides.</strong> Impri posts to <code>callback_url</code> when the card is created, with status <code>pending</code>. Step 2 ends that run.</li>
+<li><strong>A quick approval arrives twice.</strong> Deliveries go out once a minute and carry the card&#39;s status at send time, so a card approved within the first minute got a second delivery in the same batch. A copy of Zap 2 without step 4 sent the same email twice. With step 4, one email went out and the second run ended with <code>already claimed</code>, or with <code>card is executed</code> when the claim landed before that delivery was sent.</li>
+<li><strong>The reviewer&#39;s edit is what went out.</strong> The approved text came from <code>decision.final_preview.body</code>; without an edit, that is the original draft.</li>
+<li><strong>Rejected and expired cards</strong> got one delivery each and sent nothing.</li>
+<li><strong>Re-running Zap 1 for the same lead</strong> returned the same card, also after the email had gone out.</li>
+<li><strong>Forged deliveries stopped at step 1:</strong> a wrong secret, a valid signature 10 minutes old, missing headers. A replayed <code>approved</code> body for a card already sent stopped at step 3.</li>
+<li>Reporting the result triggers no further delivery.</li>
+</ul>
+<p>The claim comes before the send. If the Gmail step fails, the card already says <code>executed</code> and a replay of that run stops at step 3: resend that one by hand. A failed run shows up in your Zap history; a duplicate email can&#39;t be taken back.</p>
+<h2 id="what-impri-does-here-and-what-it-doesn39t">What Impri does here, and what it doesn&#39;t</h2>
+<p>Impri holds the card, notifies your reviewers, records who decided and when, and posts the webhook. It doesn&#39;t run Zaps, send the email or judge the draft: Gmail sends, from Zap 2. The gate holds only while Zap 2 is the one Zap that can send these emails.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, put Zap 2&#39;s hook URL into Zap 1&#39;s <code>callback_url</code>, and run Zap 1 once: the card appears in your inbox. A self-hosted Impri works too if Zapier can reach it over the internet (<a href="self-hosting">Self-hosting</a>). For the same pattern without Zapier, see <a href="how-to-add-human-approval-to-an-ai-agent">How to add human approval to an AI agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -239,10 +296,10 @@ output = { <span class="hljs-attr">body</span>: inputData.<span class="hljs-prop
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
+<li><a href="../docs/mcp-approval-server-for-ai-agents">An MCP Approval Server for AI Agents</a></li>
+<li><a href="../docs/rest-api-vs-mcp-for-human-approval">REST API vs MCP for Human-in-the-Loop Approval</a></li>
+<li><a href="../docs/how-to-add-a-review-step-to-an-mcp-tool">Add a Human Approval Step to Any MCP Tool</a></li>
 <li><a href="../docs/approval-workflow-for-ai-marketing-automation">An Approval Workflow for AI Marketing Automation</a></li>
-<li><a href="../docs/human-approval-autogen-agents">AutoGen Human-in-the-Loop: Approve Code Before It Runs</a></li>
-<li><a href="../docs/approve-ai-agent-salesforce-updates">Approve AI Agent Salesforce Updates Before They Save</a></li>
-<li><a href="../docs/human-approval-before-an-agent-posts-to-social-media">Human Approval Before an Agent Posts to Social Media</a></li>
   </ul>
 </nav>
   </main>
@@ -314,11 +371,12 @@ output = { <span class="hljs-attr">body</span>: inputData.<span class="hljs-prop
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#why-zaps-with-ai-actions-need-a-gate">Why Zaps with AI Actions need a gate</a></li>
-<li class="ptoc-h2"><a href="#pushing-the-action-from-a-code-step">Pushing the action from a Code step</a></li>
-<li class="ptoc-h2"><a href="#resolving-the-decision-without-blocking-the-run">Resolving the decision without blocking the run</a></li>
-<li class="ptoc-h2"><a href="#what-kind-of-zap-steps-this-fits">What kind of Zap steps this fits</a></li>
-<li class="ptoc-h2"><a href="#what-impri-does-not-replace-in-your-zap">What Impri does not replace in your Zap</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#what-zapier-itself-offers">What Zapier itself offers</a></li>
+<li class="ptoc-h2"><a href="#when-an-inbox-outside-zapier-fits">When an inbox outside Zapier fits</a></li>
+<li class="ptoc-h2"><a href="#the-two-zaps">The two Zaps</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran-and-what-it-showed">What we ran, and what it showed</a></li>
+<li class="ptoc-h2"><a href="#what-impri-does-here-and-what-it-doesn39t">What Impri does here, and what it doesn't</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>

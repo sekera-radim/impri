@@ -701,7 +701,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Human Approval for Scheduled AI Scripts: https://impri.dev/docs/human-approval-for-scheduled-ai-scripts
 - Human Approval for Solo-Founder AI Automations: https://impri.dev/docs/human-approval-for-solo-founder-automations
 - Human Approval for Unattended AI Agents: https://impri.dev/docs/human-approval-for-unattended-ai-agents
-- Human Approval for Zapier AI Agents: https://impri.dev/docs/human-approval-zapier-ai-agents
+- Human Approval for Zapier AI Steps, Agents and MCP: https://impri.dev/docs/human-approval-zapier-ai-agents
 - Human Approval for n8n AI Agent Workflows: https://impri.dev/docs/human-approval-n8n-ai-agent
 - Human Approval for the Vercel AI SDK: https://impri.dev/docs/human-approval-vercel-ai-sdk
 - Human Approval in Multi-Agent Systems: https://impri.dev/docs/human-approval-for-multi-agent-systems
