@@ -75,7 +75,7 @@ Route on `status`: only the `approved` path reaches the Zendesk "post reply" nod
 
 ## Skipping the loop with a webhook
 
-Polling every 10 seconds is fine for low-volume ticket queues, but if your n8n instance has a public URL, set `callback_url` in the Code node's JSON to an n8n Webhook node's URL instead. Impri POSTs the decision there the moment a human decides, and you can replace the whole Wait/GET/IF loop with a single Webhook trigger that starts a second workflow. Signature verification for that payload is documented in [webhooks.md](webhooks.md).
+Polling every 10 seconds is fine for low-volume ticket queues, but if your n8n instance has a public URL, set `callback_url` in the Code node's JSON to an n8n Webhook node's URL instead. You can then replace the whole Wait/GET/IF loop with a single Webhook trigger that starts a second workflow. Impri posts to it when the card is created (status `pending`) and again within about a minute of the decision or expiry, and a card decided in its first minute can arrive approved twice: the second workflow must ignore `pending` and act on one decision only once. The [Zapier version](human-approval-zapier-ai-agents.md) of this setup shows both checks; signature verification is documented in [webhooks.md](webhooks.md).
 
 ## What this doesn't replace
 
