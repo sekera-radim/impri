@@ -415,11 +415,11 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
         ).run(newStatus, now, action.id);
         db.prepare(
           'INSERT INTO audit_log (project_id, action_id, event, actor, channel, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        ).run(key.projectId, action.id, `action.${body.verdict}d`, key.keyId, channel, now);
+        ).run(key.projectId, action.id, `action.${newStatus}`, key.keyId, channel, now);
         // PII (request IP) in separate erasable table — identical to single-decision.
         db.prepare(
           'INSERT INTO pii_log (project_id, action_id, event, ip, created_at) VALUES (?, ?, ?, ?, ?)',
-        ).run(key.projectId, action.id, `action.${body.verdict}d`, request.ip ?? null, now);
+        ).run(key.projectId, action.id, `action.${newStatus}`, request.ip ?? null, now);
       });
 
       try {
@@ -611,11 +611,11 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
       }
       db.prepare(
         "INSERT INTO audit_log (project_id, action_id, event, actor, channel, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).run(key.projectId, action.id, `action.${body.decision}d`, key.keyId, body.channel ?? 'api', now);
+      ).run(key.projectId, action.id, `action.${newStatus}`, key.keyId, body.channel ?? 'api', now);
       // Request IP is PII → separate, erasable table (not the immutable audit).
       db.prepare(
         "INSERT INTO pii_log (project_id, action_id, event, ip, created_at) VALUES (?, ?, ?, ?, ?)",
-      ).run(key.projectId, action.id, `action.${body.decision}d`, request.ip ?? null, now);
+      ).run(key.projectId, action.id, `action.${newStatus}`, request.ip ?? null, now);
     });
 
     try {
