@@ -118,7 +118,7 @@ It's tempting to summarize: `title: "Update invoice statuses"`. Don't drop the r
 
 ## Scopes and keys
 
-Use a key scoped to `actions` only for this flow — it doesn't need `watch` or `admin`. If the same service also runs Impri watchers for something unrelated, use a separate key for that; see [API keys](api-keys.md).
+Use a key scoped to `actions` only for this flow — it doesn't need `watch` or `admin`. If the same service also runs Impri watchers for something unrelated, use a separate key for that; see [API keys](api-keys.md). If the agent shouldn't hold write credentials at all, give its database login `SELECT` grants only and let a separate executor apply the approved writes: [read-only AI agents with human approval for writes](read-only-ai-agents-with-human-write-approval.md).
 
 ---
 
