@@ -72,7 +72,7 @@ def propose_and_send_reply(customer_email: str, draft_body: str, ticket_id: str)
     )
 ```
 
-The database-read tool the agent uses to pull order history is a separate boundary again — usually one you enforce with read-only DB credentials and row-level scoping rather than an approval gate, since blocking every read for human sign-off would make the agent unusable. Gates are for the actions with a blast radius outside your own system; scoped, read-only credentials are for the lookups that stay inside it.
+The database-read tool the agent uses to pull order history is a separate boundary again — usually one you enforce with read-only DB credentials and row-level scoping rather than an approval gate, since blocking every read for human sign-off would make the agent unusable. Gates are for the actions with a blast radius outside your own system; scoped, read-only credentials are for the lookups that stay inside it. In PostgreSQL that means grants, not the `default_transaction_read_only` setting a session can switch off; [read-only AI agents with human approval for writes](read-only-ai-agents-with-human-write-approval.md) shows both, and how the agent's writes still reach the database after a person approves them.
 
 ---
 
