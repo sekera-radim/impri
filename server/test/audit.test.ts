@@ -307,6 +307,61 @@ describe('Recording: action.created has actor', () => {
   });
 });
 
+describe('Recording: action.approved / action.rejected event names', () => {
+  // The decision routes used to build the event as `action.${verdict}d`,
+  // which recorded every API, inbox and bulk rejection as "action.rejectd".
+  async function eventsFor(db: Db, projectId: string, actionId: string) {
+    const auditRows = db.prepare(
+      "SELECT event FROM audit_log WHERE project_id = ? AND action_id = ? AND event != 'action.created'",
+    ).all(projectId, actionId) as Array<{ event: string }>;
+    const piiRows = db.prepare(
+      'SELECT event FROM pii_log WHERE project_id = ? AND action_id = ?',
+    ).all(projectId, actionId) as Array<{ event: string }>;
+    return { audit: auditRows.map(r => r.event), pii: piiRows.map(r => r.event) };
+  }
+
+  it.each([
+    ['approve', 'action.approved'],
+    ['reject', 'action.rejected'],
+  ])('single decision "%s" records %s', async (decision, expected) => {
+    const { db, app, adminKey: key, projectId } = await setup();
+    const actionId = (await createAction(app, key)).json().id as string;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/v1/actions/${actionId}/decision`,
+      headers: { Authorization: `Bearer ${key}` },
+      payload: { decision },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(await eventsFor(db, projectId, actionId)).toEqual({ audit: [expected], pii: [expected] });
+
+    const filtered = await app.inject({
+      method: 'GET',
+      url: `/v1/audit?type=${expected}&entity_id=${actionId}`,
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    expect((filtered.json() as { items: unknown[] }).items).toHaveLength(1);
+  });
+
+  it.each([
+    ['approve', 'action.approved'],
+    ['reject', 'action.rejected'],
+  ])('bulk decision "%s" records %s', async (verdict, expected) => {
+    const { db, app, adminKey: key, projectId } = await setup();
+    const actionId = (await createAction(app, key)).json().id as string;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/actions/bulk-decision',
+      headers: { Authorization: `Bearer ${key}` },
+      payload: { ids: [actionId], verdict },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(await eventsFor(db, projectId, actionId)).toEqual({ audit: [expected], pii: [expected] });
+  });
+});
+
 describe('Recording: project.updated', () => {
   it('project.updated records fields_changed when name is patched', async () => {
     const { db, app, adminKey: key, projectId } = await setup();

@@ -240,6 +240,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useInboxStore } from '../stores/inbox'
 import { useKeyboardNav, isFormFieldFocused } from '../composables/useKeyboardNav'
 import type { Action, ActionStatus } from '../types'
+import { bulkSuccessMessage } from '../utils/bulkResult'
 import ActionCard from './ActionCard.vue'
 import ActionDetail from './ActionDetail.vue'
 import InboxSearchBar from './InboxSearchBar.vue'
@@ -361,7 +362,7 @@ async function executeBulk(verdict: 'approve' | 'reject'): Promise<void> {
     deselectAll()
 
     if (res.failed === 0) {
-      bulkResultMessage.value = `${res.succeeded} action${res.succeeded !== 1 ? 's' : ''} ${verdict}d successfully.`
+      bulkResultMessage.value = bulkSuccessMessage(res.succeeded, verdict)
       bulkResultColor.value = 'success'
     } else {
       bulkResultMessage.value = `${res.succeeded} succeeded, ${res.failed} failed (already decided or not found).`
