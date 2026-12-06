@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-database-writes-from-an-ai-agent">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Gate Database Writes From an AI Agent","description":"A text-to-SQL agent's query is a guess. Gate database writes from an AI agent — INSERT, UPDATE, DELETE — behind human approval before they touch production.","url":"https://impri.dev/docs/approve-database-writes-from-an-ai-agent","inLanguage":"en","datePublished":"2026-07-19","dateModified":"2026-11-19","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Gate Database Writes From an AI Agent"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Gate Database Writes From an AI Agent","description":"A text-to-SQL agent's query is a guess. Gate database writes from an AI agent — INSERT, UPDATE, DELETE — behind human approval before they touch production.","url":"https://impri.dev/docs/approve-database-writes-from-an-ai-agent","inLanguage":"en","datePublished":"2026-07-19","dateModified":"2026-12-06","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Gate Database Writes From an AI Agent"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Gate Database Writes From an AI Agent</span>
     </nav>
     <h1>Gate Database Writes From an AI Agent</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-19">2026-11-19</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-06">2026-12-06</time></p>
 <p>A text-to-SQL agent&#39;s query is a guess. Gate database writes from an AI agent — INSERT, UPDATE, DELETE — behind human approval before they touch production.</p>
 <hr>
 <h2 id="the-shape-of-the-problem">The shape of the problem</h2>
@@ -269,7 +269,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>It&#39;s tempting to summarize: <code>title: &quot;Update invoice statuses&quot;</code>. Don&#39;t drop the raw SQL from the body. The whole value of gating a text-to-SQL agent is that the human reviewing the action can catch exactly the kind of subtle bug — wrong column, wrong comparison operator, unquoted string — that a paraphrased summary would hide. Show the query, the bound parameters separately (never interpolated into the SQL string), and the estimated row count. That&#39;s the minimum a reviewer needs to make the call in a few seconds instead of having to go dig through logs.</p>
 <hr>
 <h2 id="scopes-and-keys">Scopes and keys</h2>
-<p>Use a key scoped to <code>actions</code> only for this flow — it doesn&#39;t need <code>watch</code> or <code>admin</code>. If the same service also runs Impri watchers for something unrelated, use a separate key for that; see <a href="api-keys">API keys</a>.</p>
+<p>Use a key scoped to <code>actions</code> only for this flow — it doesn&#39;t need <code>watch</code> or <code>admin</code>. If the same service also runs Impri watchers for something unrelated, use a separate key for that; see <a href="api-keys">API keys</a>. If the agent shouldn&#39;t hold write credentials at all, give its database login <code>SELECT</code> grants only and let a separate executor apply the approved writes: <a href="read-only-ai-agents-with-human-write-approval">read-only AI agents with human approval for writes</a>.</p>
 <hr>
 <h2 id="rejected-expired-and-retried-writes">Rejected, expired, and retried writes</h2>
 <p>Same rule as any gated action: <code>rejected</code> and <code>expired</code> both mean the write does not happen, no exceptions. Don&#39;t have the agent silently retry a rejected write with a narrower <code>WHERE</code> clause — if the query needs revision, that&#39;s a new action with a new preview the reviewer sees, not a retry that reuses the old approval.</p>

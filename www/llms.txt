@@ -749,6 +749,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Prevent Prompt Injection From Executing Real Actions: https://impri.dev/docs/prevent-prompt-injection-from-executing-actions
 - Pydantic AI Human-in-the-Loop with an Approval Inbox: https://impri.dev/docs/human-in-the-loop-pydantic-ai
 - REST API vs MCP for Human-in-the-Loop Approval: https://impri.dev/docs/rest-api-vs-mcp-for-human-approval
+- Read-Only AI Agents With Human Approval for Writes: https://impri.dev/docs/read-only-ai-agents-with-human-write-approval
 - Require Human Approval Before an Agent Deletes Data: https://impri.dev/docs/human-approval-before-an-agent-deletes-data
 - Reversible vs Irreversible AI Agent Actions: What to Gate: https://impri.dev/docs/approve-reversible-vs-irreversible-ai-agent-actions
 - Review AI Agent Decisions Before They Happen: https://impri.dev/docs/review-ai-agent-decisions-before-they-happen

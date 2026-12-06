@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read-Only AI Agents With Human Approval for Writes — Impri Docs</title>
+<meta name="description" content="Run a read-only AI agent whose writes need human approval: database grants it can't undo, a propose tool, and an executor that applies each approved write once.">
+<meta name="theme-color" content="#06070d">
+<meta property="og:title" content="Read-Only AI Agents With Human Approval for Writes — Impri Docs">
+<meta property="og:description" content="Run a read-only AI agent whose writes need human approval: database grants it can't undo, a propose tool, and an executor that applies each approved write once.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://impri.dev/docs/read-only-ai-agents-with-human-write-approval">
+<meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Impri — human-in-the-loop approval inbox for AI agents">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
+<link rel="canonical" href="https://impri.dev/docs/read-only-ai-agents-with-human-write-approval">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Read-Only AI Agents With Human Approval for Writes","description":"Run a read-only AI agent whose writes need human approval: database grants it can't undo, a propose tool, and an executor that applies each approved write once.","url":"https://impri.dev/docs/read-only-ai-agents-with-human-write-approval","inLanguage":"en","datePublished":"2026-12-06","dateModified":"2026-12-06","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Read-Only AI Agents With Human Approval for Writes"}]}]</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="../styles.css">
+<style>
+pre code.hljs{display:block;overflow-x:auto}
+.hljs{color:#cdd3e1;background:transparent}
+.hljs-comment,.hljs-quote{color:#5a6170;font-style:italic}
+.hljs-keyword,.hljs-selector-tag,.hljs-meta.hljs-keyword{color:#a78bfa}
+.hljs-string,.hljs-addition,.hljs-meta .hljs-string,.hljs-regexp{color:#86efac}
+.hljs-literal{color:#fbbf24}
+.hljs-number,.hljs-attr,.hljs-template-variable,.hljs-variable,.hljs-selector-class{color:#fbbf24}
+.hljs-built_in,.hljs-class .hljs-title,.hljs-title.class_{color:#22d3ee}
+.hljs-title,.hljs-section,.hljs-selector-id{color:#818cf8}
+.hljs-name,.hljs-deletion{color:#f87171}
+.hljs-attribute,.hljs-link{color:#a5b4fc}
+.hljs-meta{color:#a78bfa}
+.hljs-symbol,.hljs-bullet{color:#22d3ee}
+.hljs-strong{font-weight:700}
+.hljs-emphasis{font-style:italic}
+.hljs-link{text-decoration:underline}
+/* ── docs layout ── */
+.docs-shell{display:grid;grid-template-columns:220px 1fr 180px;gap:0;max-width:1280px;margin:0 auto;padding:84px 0 120px}
+/* The article comes first in the HTML so crawlers and AI fetchers that read top-down reach it before ~50 nav links; the grid puts the nav back on the left. */
+.doc-main{grid-column:2;grid-row:1}.docs-sidebar{grid-column:1;grid-row:1}.docs-toc{grid-column:3;grid-row:1}
+.docs-sidebar{padding:24px 20px 40px 24px;position:sticky;top:68px;align-self:start;max-height:calc(100vh - 80px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+.docs-sidebar::-webkit-scrollbar{width:4px}
+.docs-sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:2px}
+.sg{margin-bottom:22px}
+.sg-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:0 8px;margin-bottom:6px}
+.sl{display:block;font-size:13.5px;color:var(--muted);text-decoration:none;padding:5px 8px;border-radius:7px;transition:color .15s,background .15s;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.sl.active{color:#c7cbff;background:rgba(99,102,241,.14);font-weight:500}
+.sl.active::before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--indigo);margin-right:5px;vertical-align:middle}
+/* ── doc content ── */
+.doc-main{padding:24px 36px 40px;min-width:0}
+.breadcrumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--faint);margin-bottom:32px;flex-wrap:wrap}
+.breadcrumb a{color:var(--muted);text-decoration:none}
+.breadcrumb a:hover{color:var(--text)}
+.breadcrumb .bc-sep{opacity:.4}
+.doc-main h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
+.doc-main .doc-updated{font-size:13px;color:var(--faint);margin:0 0 18px}
+.doc-main .doc-lede{font-size:17px;color:#aeb7c6;margin:0 0 40px;line-height:1.7;max-width:42em}
+.doc-main h2{font-size:22px;font-weight:700;margin:52px 0 12px;scroll-margin-top:84px;letter-spacing:-.02em;text-wrap:balance}
+.doc-main h3{font-size:17px;font-weight:700;margin:32px 0 8px;scroll-margin-top:84px;letter-spacing:-.01em}
+.doc-main h4{font-size:14px;font-weight:700;margin:24px 0 6px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.doc-main p,.doc-main li{color:#c4ccd8;line-height:1.75;font-size:15px}
+.doc-main p{margin:0 0 14px}
+.doc-main a{color:#a5b4fc;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.doc-main a:hover{color:#c7cbff}
+.doc-main ul,.doc-main ol{padding-left:22px;margin:6px 0 14px}
+.doc-main li{margin:4px 0}
+.doc-main hr{border:none;border-top:1px solid var(--border);margin:40px 0}
+.doc-main strong{color:var(--text);font-weight:600}
+.doc-main blockquote{border-left:3px solid rgba(99,102,241,.5);padding:2px 16px;margin:0 0 14px;color:var(--muted)}
+/* next step into the product, under unlisted articles */
+.doc-cta{margin:48px 0 0;padding:22px 24px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.doc-main .doc-cta-title{font-size:16px;font-weight:700;color:var(--text);margin:0 0 6px}
+.doc-cta-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.doc-main .doc-cta a.btn{text-decoration:none}
+.doc-main .doc-cta a.btn-primary{color:#0a0715}
+.doc-main .doc-cta a.btn-ghost{color:var(--text)}
+/* related guides, under unlisted articles */
+.doc-related{margin:32px 0 0}
+.doc-main .doc-related-title{font-size:16px;font-weight:700;color:var(--text);margin:0 0 6px}
+/* code */
+.code-block{position:relative;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.08);border-radius:12px;margin:14px 0;overflow:hidden}
+.code-block pre{margin:0;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;font-family:var(--mono)}
+.code-lang{position:absolute;top:10px;right:13px;font-size:11px;font-family:var(--mono);color:var(--faint);letter-spacing:.04em;pointer-events:none;user-select:none}
+.doc-main :not(pre)>code{background:rgba(124,140,255,.14);padding:2px 6px;border-radius:5px;font-size:.875em;font-family:var(--mono);color:#c7cbff}
+/* tables */
+.table-wrap{overflow-x:auto;margin:14px 0}
+.doc-main table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+.doc-main th,.doc-main td{text-align:left;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.doc-main th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);background:rgba(255,255,255,.02)}
+.doc-main tr:hover td{background:rgba(255,255,255,.02)}
+/* page toc (right column) */
+.ptoc{position:sticky;top:84px;align-self:start;padding:24px 16px 24px 0}
+.ptoc-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.ptoc ul{list-style:none;padding:0;margin:0}
+.ptoc li{margin:0}
+.ptoc a{display:block;font-size:12.5px;color:var(--faint);text-decoration:none;padding:4px 0 4px 8px;border-left:1px solid rgba(255,255,255,.07);transition:color .15s,border-color .15s;line-height:1.4}
+.ptoc a:hover{color:var(--muted);border-color:rgba(99,102,241,.5)}
+.ptoc-h3 a{padding-left:18px;font-size:12px}
+/* ── hub page ── */
+.docs-hub{max-width:1080px;margin:0 auto;padding:100px 24px 120px}
+.hub-hero{margin-bottom:60px}
+.hub-hero h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.035em;margin:0 0 12px}
+.hub-hero p{font-size:17px;color:var(--muted);max-width:36em;line-height:1.7}
+.hub-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.hub-card{border:1px solid var(--border);border-radius:16px;padding:24px 26px;background:var(--surface);transition:border-color .25s,transform .25s;display:block;text-decoration:none;color:inherit}
+.hub-card:hover{border-color:rgba(129,140,248,.4);transform:translateY(-2px)}
+.hub-card-title{font-size:16px;font-weight:700;margin:0 0 14px;color:var(--text)}
+.hub-card-pages{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.hub-card-pages li a{font-size:13.5px;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:6px;padding:3px 0;transition:color .15s}
+.hub-card-pages li a:hover{color:#c7cbff}
+.hub-card-pages li a::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:rgba(129,140,248,.5);flex-shrink:0}
+/* ── responsive ── */
+@media(max-width:1100px){.docs-shell{grid-template-columns:200px 1fr;}.ptoc,.docs-toc{display:none}}
+@media(max-width:800px){.docs-shell{grid-template-columns:1fr;padding-top:72px}.docs-sidebar{display:none}.doc-main{grid-column:1}.doc-main{padding:16px 18px 40px}}
+@media(max-width:560px){.hub-sections{grid-template-columns:1fr}}
+.nav-links .active-nav{color:var(--text)!important}
+</style>
+</head>
+<body>
+<div class="bg-aurora"></div>
+<div class="bg-grid"></div>
+<div class="bg-vignette"></div>
+
+<nav class="nav scrolled" id="nav">
+<div class="wrap nav-inner">
+  <a class="brand" href="/">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    Impri
+  </a>
+  <div class="nav-links">
+    <a class="link" href="/#how">How it works</a>
+    <a class="link" href="/#pricing">Pricing</a>
+    <a class="link active-nav" href="../docs">Docs</a>
+    <a class="btn btn-primary btn-sm" href="https://gitlab.com/sekera.radim/impri">GitLab</a>
+  </div>
+</div>
+</nav>
+
+<div class="docs-shell">
+  <main class="doc-main" id="main-content">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../docs">Docs</a>
+      <span class="bc-sep">/</span>
+      <span>Reference</span>
+      <span class="bc-sep">/</span>
+      <span>Read-Only AI Agents With Human Approval for Writes</span>
+    </nav>
+    <h1>Read-Only AI Agents With Human Approval for Writes</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-06">2026-12-06</time></p>
+<p>Run a read-only AI agent whose writes need human approval: database grants it can&#39;t undo, a propose tool, and an executor that applies each approved write once.</p>
+<p>A read-only agent with human write approval holds read credentials only. Every write it wants becomes a card a person approves, and a separate executor, which holds the write credentials and no model, applies each approved card exactly once. The boundary is the credential: a prompt rule or a read-only session setting can be talked or <code>SET</code> around.</p>
+<hr>
+<h2 id="read-only-is-a-grant-not-a-setting">Read-only is a grant, not a setting</h2>
+<p>In PostgreSQL that means a login that has <code>SELECT</code> on the columns the agent needs and nothing else. The shortcut people reach for, <code>ALTER ROLE … SET default_transaction_read_only = on</code>, is a session default: in our run a plain <code>UPDATE</code> from such a login was refused, but the same login wrote three times, after <code>SET default_transaction_read_only = off</code> as its own statement, inside <code>BEGIN READ WRITE</code>, and after <code>SET TRANSACTION READ WRITE</code>. A <code>statement_timeout</code> set on the role went the same way (<code>SET statement_timeout = 0</code>). The <a href="https://www.postgresql.org/docs/current/sql-set-transaction.html" target="_blank" rel="noopener">Postgres docs</a> describe read-only as a transaction mode, and <code>default_transaction_read_only</code> as the session&#39;s default for it.</p>
+<div class="code-block"><span class="code-lang">sql</span><pre><code class="hljs"><span class="hljs-comment">-- The agent&#x27;s login reads four columns of orders and nothing else.</span>
+<span class="hljs-keyword">CREATE</span> ROLE agent_ro LOGIN PASSWORD <span class="hljs-string">&#x27;change-me&#x27;</span>;
+<span class="hljs-keyword">GRANT</span> USAGE <span class="hljs-keyword">ON</span> SCHEMA public <span class="hljs-keyword">TO</span> agent_ro;
+<span class="hljs-keyword">GRANT</span> <span class="hljs-keyword">SELECT</span> (id, status, total_cents, created_at) <span class="hljs-keyword">ON</span> orders <span class="hljs-keyword">TO</span> agent_ro;
+
+<span class="hljs-comment">-- One row per executed card, written in the same transaction as the change.</span>
+<span class="hljs-keyword">CREATE TABLE</span> applied_actions (
+  action_id  text <span class="hljs-keyword">PRIMARY KEY</span>,
+  applied_at timestamptz <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> now()
+);
+
+<span class="hljs-comment">-- The executor&#x27;s login is the only one that can change an order&#x27;s status.</span>
+<span class="hljs-keyword">CREATE</span> ROLE executor_rw LOGIN PASSWORD <span class="hljs-string">&#x27;change-me&#x27;</span>;
+<span class="hljs-keyword">GRANT</span> USAGE <span class="hljs-keyword">ON</span> SCHEMA public <span class="hljs-keyword">TO</span> executor_rw;
+<span class="hljs-keyword">GRANT</span> <span class="hljs-keyword">SELECT</span> (id, status), <span class="hljs-keyword">UPDATE</span> (status) <span class="hljs-keyword">ON</span> orders <span class="hljs-keyword">TO</span> executor_rw;
+<span class="hljs-keyword">GRANT</span> <span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">ON</span> applied_actions <span class="hljs-keyword">TO</span> executor_rw;</code></pre></div>
+<p>With these grants, <code>agent_ro</code> got &quot;permission denied for table orders&quot; for <code>SELECT *</code>, for the ungranted <code>customer_email</code> column and for <code>UPDATE</code>, also after switching the read-only default off. <code>CREATE TABLE</code> failed with &quot;permission denied for schema public&quot;, and <code>SET ROLE executor_rw</code> was refused.</p>
+<hr>
+<h2 id="writes-become-cards-and-an-executor-applies-them">Writes become cards, and an executor applies them</h2>
+<p>The agent gets one write tool, <code>propose_cancel</code>. It reads the order with the read-only login and opens an <a href="how-to-add-human-approval-to-an-ai-agent">Impri</a> card. The executor runs outside the agent, picks up approved cards and runs one fixed statement per kind, so no SQL the model wrote ever runs with write rights. Impri never touches the database: it stores the card, notifies the reviewer and records who decided.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">import</span> psycopg
+
+IMPRI = os.environ.get(<span class="hljs-string">&quot;IMPRI_BASE_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+KIND = <span class="hljs-string">&quot;orders.cancel&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">call_impri</span>(<span class="hljs-params">key: <span class="hljs-built_in">str</span>, path: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">dict</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span></span>) -&gt; httpx.Response:
+    <span class="hljs-keyword">return</span> httpx.request(<span class="hljs-string">&quot;POST&quot;</span> <span class="hljs-keyword">if</span> body <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;GET&quot;</span>, IMPRI + path, json=body,
+                         headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{key}</span>&quot;</span>}, timeout=<span class="hljs-number">15</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">describe</span>(<span class="hljs-params">p: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]:
+    <span class="hljs-comment"># Built from the payload alone, so the executor can rebuild and compare it.</span>
+    title = <span class="hljs-string">f&quot;Cancel order #<span class="hljs-subst">{p[<span class="hljs-string">&#x27;order_id&#x27;</span>]}</span> (<span class="hljs-subst">{p[<span class="hljs-string">&#x27;total_cents&#x27;</span>] / <span class="hljs-number">100</span>:<span class="hljs-number">.2</span>f}</span> EUR)&quot;</span>
+    body = (<span class="hljs-string">f&quot;Order #<span class="hljs-subst">{p[<span class="hljs-string">&#x27;order_id&#x27;</span>]}</span>: &#x27;<span class="hljs-subst">{p[<span class="hljs-string">&#x27;expected_status&#x27;</span>]}</span>&#x27; -&gt; &#x27;cancelled&#x27;\n&quot;</span>
+            <span class="hljs-string">f&quot;Agent&#x27;s reason: <span class="hljs-subst">{p[<span class="hljs-string">&#x27;reason&#x27;</span>]}</span>&quot;</span>)
+    <span class="hljs-keyword">return</span> title, body
+
+
+<span class="hljs-comment"># Agent side: the agent_ro login and an Impri key with the `actions` scope.</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_cancel</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">int</span>, reason: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">with</span> psycopg.connect(os.environ[<span class="hljs-string">&quot;AGENT_RO_DSN&quot;</span>]) <span class="hljs-keyword">as</span> db:
+        row = db.execute(<span class="hljs-string">&quot;SELECT status, total_cents FROM orders WHERE id = %s&quot;</span>,
+                         (order_id,)).fetchone()
+    <span class="hljs-keyword">if</span> row <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;There is no order <span class="hljs-subst">{order_id}</span>.&quot;</span>
+    p = {<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;expected_status&quot;</span>: row[<span class="hljs-number">0</span>], <span class="hljs-string">&quot;total_cents&quot;</span>: row[<span class="hljs-number">1</span>],
+         <span class="hljs-string">&quot;reason&quot;</span>: reason}
+    title, body = describe(p)
+    r = call_impri(os.environ[<span class="hljs-string">&quot;IMPRI_AGENT_KEY&quot;</span>], <span class="hljs-string">&quot;/v1/actions&quot;</span>, {
+        <span class="hljs-string">&quot;kind&quot;</span>: KIND, <span class="hljs-string">&quot;title&quot;</span>: title, <span class="hljs-string">&quot;payload&quot;</span>: p,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: body},
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{KIND}</span>:<span class="hljs-subst">{order_id}</span>&quot;</span>,
+    })
+    r.raise_for_status()
+    card = r.json()
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Cancelling order <span class="hljs-subst">{order_id}</span> was already <span class="hljs-subst">{card[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>.&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Proposed (<span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>). Nothing changes until a person approves it.&quot;</span>
+
+
+<span class="hljs-comment"># Executor: no model. The executor_rw login and an admin key (it reads the audit log).</span>
+CANCEL = (<span class="hljs-string">&quot;UPDATE orders SET status = &#x27;cancelled&#x27; &quot;</span>
+          <span class="hljs-string">&quot;WHERE id = %(order_id)s AND status = %(expected_status)s&quot;</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">run_one</span>(<span class="hljs-params">admin: <span class="hljs-built_in">str</span>, agent_key_id: <span class="hljs-built_in">str</span>, card: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]:
+    r = call_impri(admin, <span class="hljs-string">f&quot;/v1/audit?entity_id=<span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>&amp;type=action.approved&quot;</span>)
+    r.raise_for_status()
+    approvals = r.json()[<span class="hljs-string">&quot;items&quot;</span>]
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> approvals <span class="hljs-keyword">or</span> approvals[<span class="hljs-number">0</span>][<span class="hljs-string">&quot;actor&quot;</span>] == agent_key_id:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;not approved by a reviewer&quot;</span>
+    <span class="hljs-keyword">if</span> describe(card[<span class="hljs-string">&quot;payload&quot;</span>]) != (card[<span class="hljs-string">&quot;title&quot;</span>], card[<span class="hljs-string">&quot;preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>]):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;the preview doesn&#x27;t match the payload&quot;</span>
+    <span class="hljs-keyword">try</span>:
+        <span class="hljs-keyword">with</span> psycopg.connect(os.environ[<span class="hljs-string">&quot;EXECUTOR_RW_DSN&quot;</span>]) <span class="hljs-keyword">as</span> db:
+            db.execute(<span class="hljs-string">&quot;INSERT INTO applied_actions (action_id) VALUES (%s)&quot;</span>, (card[<span class="hljs-string">&quot;id&quot;</span>],))
+            <span class="hljs-keyword">if</span> db.execute(CANCEL, card[<span class="hljs-string">&quot;payload&quot;</span>]).rowcount != <span class="hljs-number">1</span>:
+                <span class="hljs-keyword">raise</span> LookupError(<span class="hljs-string">&quot;the order changed after the proposal&quot;</span>)
+    <span class="hljs-keyword">except</span> psycopg.errors.UniqueViolation:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;applied by an earlier pass&quot;</span>
+    <span class="hljs-keyword">except</span> LookupError <span class="hljs-keyword">as</span> err:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-built_in">str</span>(err)
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;order cancelled&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">execute_approved</span>(<span class="hljs-params">agent_key_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    admin = os.environ[<span class="hljs-string">&quot;IMPRI_EXECUTOR_KEY&quot;</span>]
+    r = call_impri(admin, <span class="hljs-string">f&quot;/v1/actions?status=approved&amp;kind=<span class="hljs-subst">{KIND}</span>&amp;limit=100&quot;</span>)
+    r.raise_for_status()
+    <span class="hljs-keyword">for</span> card <span class="hljs-keyword">in</span> r.json()[<span class="hljs-string">&quot;items&quot;</span>]:
+        status, detail = run_one(admin, agent_key_id, card)
+        r = call_impri(admin, <span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>/result&quot;</span>,
+                       {<span class="hljs-string">&quot;status&quot;</span>: status, <span class="hljs-string">&quot;detail&quot;</span>: detail})
+        <span class="hljs-keyword">if</span> r.status_code != <span class="hljs-number">409</span>:  <span class="hljs-comment"># 409: another executor reported this card first</span>
+            r.raise_for_status()</code></pre></div>
+<p><code>agent_key_id</code> is the <code>id</code> that <code>POST /v1/keys</code> returned for the agent&#39;s key (<a href="api-keys">API keys</a>).</p>
+<hr>
+<h2 id="what-each-check-stopped-in-our-run">What each check stopped in our run</h2>
+<ul>
+<li><strong>Its own approval.</strong> An <code>actions</code> key can decide cards too: the agent&#39;s key approved its own card (200). The executor read the <a href="audit-log">audit log</a>, saw the agent&#39;s key as the approver and reported <code>execute_failed</code>; the order stayed paid. Stricter still: accept only your reviewers&#39; key ids. More on this in <a href="prevent-prompt-injection-from-executing-actions">stopping prompt injection from executing actions</a>.</li>
+<li><strong>A preview that lies.</strong> Anything holding the agent&#39;s key can open a card whose preview says order #3 while its payload says #4. A reviewer approved one; the executor rebuilt the preview from the payload, found a mismatch and changed nothing.</li>
+<li><strong>A stale approval.</strong> The order shipped between proposal and approval: <code>rowcount</code> was 0, the transaction rolled back, and the card became <code>execute_failed</code>.</li>
+<li><strong>Writing twice.</strong> We cut the connection after the commit, before the report: the card stayed <code>approved</code>, the next pass hit the <code>applied_actions</code> key and reported <code>executed</code>. Two executors started on the same card at the same moment: one cancelled the order, the other hit the key and got 409 on its report. One write each time.</li>
+<li><strong>Asking again.</strong> The idempotency key gives one card per order: after a rejection, <code>propose_cancel</code> returned &quot;already rejected&quot; instead of opening a new card.</li>
+</ul>
+<hr>
+<h2 id="read-only-credentials-beyond-the-database">Read-only credentials beyond the database</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Read-only credential</th>
+<th>Watch out</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PostgreSQL</td>
+<td><code>GRANT SELECT</code> on tables or columns (<a href="https://www.postgresql.org/docs/current/sql-grant.html" target="_blank" rel="noopener">docs</a>)</td>
+<td><code>pg_read_all_data</code> reads every table, view and sequence</td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>Fine-grained token, Contents: Read-only (<a href="https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens" target="_blank" rel="noopener">docs</a>)</td>
+<td>Opening a pull request needs Pull requests: write</td>
+</tr>
+<tr>
+<td>Google Sheets</td>
+<td>Scope <code>spreadsheets.readonly</code> (<a href="https://developers.google.com/workspace/sheets/api/scopes" target="_blank" rel="noopener">docs</a>)</td>
+<td>Reads all of the user&#39;s spreadsheets</td>
+</tr>
+<tr>
+<td>Stripe</td>
+<td>Restricted key with Read per resource (<a href="https://docs.stripe.com/keys/restricted-api-keys" target="_blank" rel="noopener">docs</a>)</td>
+<td>Every resource starts at None</td>
+</tr>
+<tr>
+<td>AWS</td>
+<td>Managed policy <code>ViewOnlyAccess</code> (<a href="https://docs.aws.amazon.com/aws-managed-policy/latest/reference/ViewOnlyAccess.html" target="_blank" rel="noopener">docs</a>)</td>
+<td><code>ReadOnlyAccess</code> can read data, e.g. <code>s3:Get*</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>Vendor pages checked on 2026-12-06. The write side of each lives only in the executor.</p>
+<hr>
+<h2 id="what-we-ran">What we ran</h2>
+<p>On 2026-12-06: PostgreSQL 18.6 in Docker, Python 3.12 with psycopg 3.3.9 and httpx 0.29.0, and a local Impri server built from the repository. A script called the two functions above in place of a model (the agent&#39;s side is the same with any framework), and a reviewer key made the decisions through the API the inbox uses. Nine cards and 19 permission probes; every result above is what we observed.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="self-hosting">Self-host Impri</a> next to your database (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">start free on Impri Cloud</a>. Create an <code>actions</code> key for the agent and an admin key for the executor, call <code>propose_cancel</code> once, and the card appears in your inbox. The pattern behind it: <a href="the-propose-approve-execute-pattern">propose, approve, execute</a>; when the agent writes SQL itself, see <a href="approve-database-writes-from-an-ai-agent">gating database writes from an AI agent</a>.</p>
+
+    <aside class="doc-cta" aria-label="Try Impri">
+  <p class="doc-cta-title">Add an approval step to your own agent</p>
+  <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
+  <div class="doc-cta-actions">
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
+    <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
+  </div>
+</aside>
+    <nav class="doc-related" aria-label="Related guides">
+  <p class="doc-related-title">Related guides</p>
+  <ul>
+<li><a href="../docs/human-approval-for-ai-agent-file-writes">Human Approval Before an AI Agent Writes to Your Filesystem</a></li>
+<li><a href="../docs/human-in-the-loop-for-devops-ai-agents">Human-in-the-Loop for DevOps AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-for-ai-agent-database-migrations">Human-in-the-Loop for AI Agent Database Migrations</a></li>
+<li><a href="../docs/approve-ai-agent-access-permission-grants">Approve AI Agent IAM and Access Permission Grants</a></li>
+  </ul>
+</nav>
+  </main>
+
+  <aside class="docs-sidebar" aria-label="Documentation navigation">
+    <div class="sg">
+<div class="sg-label">Getting started</div>
+<a href="../docs/what-is-an-approval-inbox" class="sl">What is an approval inbox?</a>
+<a href="../docs/what-is-human-in-the-loop-for-ai-agents" class="sl">What is human-in-the-loop?</a>
+<a href="../docs/what-is-an-mcp-approval-server" class="sl">What is an MCP approval server?</a>
+<a href="../docs/quickstart" class="sl">Quickstart</a>
+<a href="../docs/ai-agent-approval-workflow" class="sl">Approval workflow overview</a>
+<a href="../docs/how-to-add-human-approval-to-an-ai-agent" class="sl">Human approval pattern</a>
+<a href="../docs/self-hosting" class="sl">Self-hosting</a>
+<a href="../docs/observability" class="sl">Observability</a>
+</div>
+<div class="sg">
+<div class="sg-label">Install</div>
+<a href="../docs/how-to-get-human-approval-into-your-coding-agent" class="sl">Overview</a>
+<a href="../docs/claude-code-human-approval" class="sl">Claude Code</a>
+<a href="../docs/codex-human-approval" class="sl">OpenAI Codex</a>
+<a href="../docs/cursor-human-approval" class="sl">Cursor</a>
+<a href="../docs/windsurf-human-approval" class="sl">Windsurf</a>
+</div>
+<div class="sg">
+<div class="sg-label">API reference</div>
+<a href="../docs/api-keys" class="sl">API keys &amp; scopes</a>
+<a href="../docs/rules" class="sl">Rules engine</a>
+<a href="../docs/watcher-presets" class="sl">Watcher presets</a>
+<a href="../docs/notifications" class="sl">Notification channels</a>
+<a href="../docs/telegram-approval" class="sl">Telegram approval</a>
+<a href="../docs/slack-approval" class="sl">Slack approval</a>
+<a href="../docs/discord-approval" class="sl">Discord approval</a>
+<a href="../docs/audit-log" class="sl">Audit log</a>
+<a href="../docs/billing" class="sl">Billing &amp; tiers</a>
+<a href="../docs/gdpr" class="sl">GDPR &amp; data export</a>
+<a href="../docs/privacy" class="sl">Privacy policy</a>
+<a href="../docs/terms" class="sl">Terms of service</a>
+<a href="../docs/operator" class="sl">Operator / admin</a>
+<a href="../docs/account-recovery" class="sl">Account recovery</a>
+</div>
+<div class="sg">
+<div class="sg-label">SDKs</div>
+<a href="../docs/sdk-python" class="sl">Python SDK</a>
+<a href="../docs/sdk-typescript" class="sl">TypeScript SDK</a>
+</div>
+<div class="sg">
+<div class="sg-label">Integrations</div>
+<a href="../docs/mcp" class="sl">MCP server</a>
+<a href="../docs/integrations" class="sl">LangChain / CrewAI / n8n</a>
+<a href="../docs/claude-agent-sdk" class="sl">Claude tool use (Anthropic SDK)</a>
+</div>
+<div class="sg">
+<div class="sg-label">Inbox &amp; webhooks</div>
+<a href="../docs/inbox" class="sl">Inbox UX &amp; bulk decisions</a>
+<a href="../docs/webhooks" class="sl">Webhooks</a>
+<a href="../docs/web-push" class="sl">Web push</a>
+</div>
+<div class="sg">
+<div class="sg-label">CLI</div>
+<a href="../docs/cli" class="sl">CLI reference</a>
+</div>
+<div class="sg">
+<div class="sg-label">Cookbook</div>
+<a href="../docs/cookbook" class="sl">Cookbook</a>
+</div>
+  </aside>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <nav class="ptoc" aria-label="On this page">
+<div class="ptoc-label">On this page</div>
+<ul><li class="ptoc-h2"><a href="#read-only-is-a-grant-not-a-setting">Read-only is a grant, not a setting</a></li>
+<li class="ptoc-h2"><a href="#writes-become-cards-and-an-executor-applies-them">Writes become cards, and an executor applies them</a></li>
+<li class="ptoc-h2"><a href="#what-each-check-stopped-in-our-run">What each check stopped in our run</a></li>
+<li class="ptoc-h2"><a href="#read-only-credentials-beyond-the-database">Read-only credentials beyond the database</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran">What we ran</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
+</nav>
+  </aside>
+</div>
+
+<footer class="footer">
+<div class="wrap footer-inner">
+  <a class="brand" href="/">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Impri
+  </a>
+  <div>
+    <a href="https://gitlab.com/sekera.radim/impri">GitLab</a>
+    <a href="/docs">Docs</a>
+    <a href="https://gitlab.com/sekera.radim/impri/-/blob/main/LICENSE">MIT License</a>
+    <a href="https://www.npmjs.com/package/@impri/mcp">@impri/mcp</a>
+    <a href="/docs/privacy">Privacy</a>
+    <a href="/docs/terms">Terms</a>
+    <a href="https://sekera.dev">Contact</a>
+  </div>
+</div>
+<div class="wrap" style="margin-top:18px"><span class="muted">© 2026 Impri · The imprimatur for your AI agents · Built by <a href="https://sekera.dev" style="color:inherit">Radim Sekera</a>. Also by the same maker: <a href="https://briefgate.dev/?utm_source=impri.dev&amp;utm_medium=referral" style="color:inherit">BriefGate</a> — client intake for agencies and AI agents.</span></div>
+</footer>
+</body>
+</html>
