@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human-in-the-Loop Approvals With Auth0 for AI Agents — Impri Docs</title>
+<meta name="description" content="Auth0 for AI Agents asks the user to approve an agent's action on their phone (CIBA, Guardian push). What it covers, its limits, and when a team approval fits.">
+<meta name="theme-color" content="#06070d">
+<meta property="og:title" content="Human-in-the-Loop Approvals With Auth0 for AI Agents — Impri Docs">
+<meta property="og:description" content="Auth0 for AI Agents asks the user to approve an agent's action on their phone (CIBA, Guardian push). What it covers, its limits, and when a team approval fits.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-approvals-with-auth0">
+<meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Impri — human-in-the-loop approval inbox for AI agents">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
+<link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-approvals-with-auth0">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Approvals With Auth0 for AI Agents","description":"Auth0 for AI Agents asks the user to approve an agent's action on their phone (CIBA, Guardian push). What it covers, its limits, and when a team approval fits.","url":"https://impri.dev/docs/human-in-the-loop-approvals-with-auth0","inLanguage":"en","datePublished":"2026-12-07","dateModified":"2026-12-07","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Approvals With Auth0 for AI Agents"}]}]</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="../styles.css">
+<style>
+pre code.hljs{display:block;overflow-x:auto}
+.hljs{color:#cdd3e1;background:transparent}
+.hljs-comment,.hljs-quote{color:#5a6170;font-style:italic}
+.hljs-keyword,.hljs-selector-tag,.hljs-meta.hljs-keyword{color:#a78bfa}
+.hljs-string,.hljs-addition,.hljs-meta .hljs-string,.hljs-regexp{color:#86efac}
+.hljs-literal{color:#fbbf24}
+.hljs-number,.hljs-attr,.hljs-template-variable,.hljs-variable,.hljs-selector-class{color:#fbbf24}
+.hljs-built_in,.hljs-class .hljs-title,.hljs-title.class_{color:#22d3ee}
+.hljs-title,.hljs-section,.hljs-selector-id{color:#818cf8}
+.hljs-name,.hljs-deletion{color:#f87171}
+.hljs-attribute,.hljs-link{color:#a5b4fc}
+.hljs-meta{color:#a78bfa}
+.hljs-symbol,.hljs-bullet{color:#22d3ee}
+.hljs-strong{font-weight:700}
+.hljs-emphasis{font-style:italic}
+.hljs-link{text-decoration:underline}
+/* ── docs layout ── */
+.docs-shell{display:grid;grid-template-columns:220px 1fr 180px;gap:0;max-width:1280px;margin:0 auto;padding:84px 0 120px}
+/* The article comes first in the HTML so crawlers and AI fetchers that read top-down reach it before ~50 nav links; the grid puts the nav back on the left. */
+.doc-main{grid-column:2;grid-row:1}.docs-sidebar{grid-column:1;grid-row:1}.docs-toc{grid-column:3;grid-row:1}
+.docs-sidebar{padding:24px 20px 40px 24px;position:sticky;top:68px;align-self:start;max-height:calc(100vh - 80px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+.docs-sidebar::-webkit-scrollbar{width:4px}
+.docs-sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:2px}
+.sg{margin-bottom:22px}
+.sg-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:0 8px;margin-bottom:6px}
+.sl{display:block;font-size:13.5px;color:var(--muted);text-decoration:none;padding:5px 8px;border-radius:7px;transition:color .15s,background .15s;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.sl.active{color:#c7cbff;background:rgba(99,102,241,.14);font-weight:500}
+.sl.active::before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--indigo);margin-right:5px;vertical-align:middle}
+/* ── doc content ── */
+.doc-main{padding:24px 36px 40px;min-width:0}
+.breadcrumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--faint);margin-bottom:32px;flex-wrap:wrap}
+.breadcrumb a{color:var(--muted);text-decoration:none}
+.breadcrumb a:hover{color:var(--text)}
+.breadcrumb .bc-sep{opacity:.4}
+.doc-main h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
+.doc-main .doc-updated{font-size:13px;color:var(--faint);margin:0 0 18px}
+.doc-main .doc-lede{font-size:17px;color:#aeb7c6;margin:0 0 40px;line-height:1.7;max-width:42em}
+.doc-main h2{font-size:22px;font-weight:700;margin:52px 0 12px;scroll-margin-top:84px;letter-spacing:-.02em;text-wrap:balance}
+.doc-main h3{font-size:17px;font-weight:700;margin:32px 0 8px;scroll-margin-top:84px;letter-spacing:-.01em}
+.doc-main h4{font-size:14px;font-weight:700;margin:24px 0 6px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.doc-main p,.doc-main li{color:#c4ccd8;line-height:1.75;font-size:15px}
+.doc-main p{margin:0 0 14px}
+.doc-main a{color:#a5b4fc;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.doc-main a:hover{color:#c7cbff}
+.doc-main ul,.doc-main ol{padding-left:22px;margin:6px 0 14px}
+.doc-main li{margin:4px 0}
+.doc-main hr{border:none;border-top:1px solid var(--border);margin:40px 0}
+.doc-main strong{color:var(--text);font-weight:600}
+.doc-main blockquote{border-left:3px solid rgba(99,102,241,.5);padding:2px 16px;margin:0 0 14px;color:var(--muted)}
+/* next step into the product, under unlisted articles */
+.doc-cta{margin:48px 0 0;padding:22px 24px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.doc-main .doc-cta-title{font-size:16px;font-weight:700;color:var(--text);margin:0 0 6px}
+.doc-cta-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.doc-main .doc-cta a.btn{text-decoration:none}
+.doc-main .doc-cta a.btn-primary{color:#0a0715}
+.doc-main .doc-cta a.btn-ghost{color:var(--text)}
+/* related guides, under unlisted articles */
+.doc-related{margin:32px 0 0}
+.doc-main .doc-related-title{font-size:16px;font-weight:700;color:var(--text);margin:0 0 6px}
+/* code */
+.code-block{position:relative;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.08);border-radius:12px;margin:14px 0;overflow:hidden}
+.code-block pre{margin:0;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;font-family:var(--mono)}
+.code-lang{position:absolute;top:10px;right:13px;font-size:11px;font-family:var(--mono);color:var(--faint);letter-spacing:.04em;pointer-events:none;user-select:none}
+.doc-main :not(pre)>code{background:rgba(124,140,255,.14);padding:2px 6px;border-radius:5px;font-size:.875em;font-family:var(--mono);color:#c7cbff}
+/* tables */
+.table-wrap{overflow-x:auto;margin:14px 0}
+.doc-main table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+.doc-main th,.doc-main td{text-align:left;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.doc-main th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);background:rgba(255,255,255,.02)}
+.doc-main tr:hover td{background:rgba(255,255,255,.02)}
+/* page toc (right column) */
+.ptoc{position:sticky;top:84px;align-self:start;padding:24px 16px 24px 0}
+.ptoc-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.ptoc ul{list-style:none;padding:0;margin:0}
+.ptoc li{margin:0}
+.ptoc a{display:block;font-size:12.5px;color:var(--faint);text-decoration:none;padding:4px 0 4px 8px;border-left:1px solid rgba(255,255,255,.07);transition:color .15s,border-color .15s;line-height:1.4}
+.ptoc a:hover{color:var(--muted);border-color:rgba(99,102,241,.5)}
+.ptoc-h3 a{padding-left:18px;font-size:12px}
+/* ── hub page ── */
+.docs-hub{max-width:1080px;margin:0 auto;padding:100px 24px 120px}
+.hub-hero{margin-bottom:60px}
+.hub-hero h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.035em;margin:0 0 12px}
+.hub-hero p{font-size:17px;color:var(--muted);max-width:36em;line-height:1.7}
+.hub-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.hub-card{border:1px solid var(--border);border-radius:16px;padding:24px 26px;background:var(--surface);transition:border-color .25s,transform .25s;display:block;text-decoration:none;color:inherit}
+.hub-card:hover{border-color:rgba(129,140,248,.4);transform:translateY(-2px)}
+.hub-card-title{font-size:16px;font-weight:700;margin:0 0 14px;color:var(--text)}
+.hub-card-pages{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.hub-card-pages li a{font-size:13.5px;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:6px;padding:3px 0;transition:color .15s}
+.hub-card-pages li a:hover{color:#c7cbff}
+.hub-card-pages li a::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:rgba(129,140,248,.5);flex-shrink:0}
+/* ── responsive ── */
+@media(max-width:1100px){.docs-shell{grid-template-columns:200px 1fr;}.ptoc,.docs-toc{display:none}}
+@media(max-width:800px){.docs-shell{grid-template-columns:1fr;padding-top:72px}.docs-sidebar{display:none}.doc-main{grid-column:1}.doc-main{padding:16px 18px 40px}}
+@media(max-width:560px){.hub-sections{grid-template-columns:1fr}}
+.nav-links .active-nav{color:var(--text)!important}
+</style>
+</head>
+<body>
+<div class="bg-aurora"></div>
+<div class="bg-grid"></div>
+<div class="bg-vignette"></div>
+
+<nav class="nav scrolled" id="nav">
+<div class="wrap nav-inner">
+  <a class="brand" href="/">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    Impri
+  </a>
+  <div class="nav-links">
+    <a class="link" href="/#how">How it works</a>
+    <a class="link" href="/#pricing">Pricing</a>
+    <a class="link active-nav" href="../docs">Docs</a>
+    <a class="btn btn-primary btn-sm" href="https://gitlab.com/sekera.radim/impri">GitLab</a>
+  </div>
+</div>
+</nav>
+
+<div class="docs-shell">
+  <main class="doc-main" id="main-content">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../docs">Docs</a>
+      <span class="bc-sep">/</span>
+      <span>Reference</span>
+      <span class="bc-sep">/</span>
+      <span>Human-in-the-Loop Approvals With Auth0 for AI Agents</span>
+    </nav>
+    <h1>Human-in-the-Loop Approvals With Auth0 for AI Agents</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-07">2026-12-07</time></p>
+<p>Auth0 for AI Agents asks the user to approve an agent&#39;s action on their phone (CIBA, Guardian push). What it covers, its limits, and when a team approval fits.</p>
+<p>Yes, Auth0 has a human-in-the-loop step, for one kind of approval. Auth0 for AI Agents, generally available since November 2025, includes <strong>Asynchronous Authorization</strong>, which Auth0 builds on CIBA (OpenID Client-Initiated Backchannel Authentication). The agent asks Auth0 for a token, Auth0 asks the one user named in the request to approve, and the agent gets access and ID tokens if that user says yes. It answers &quot;may this agent act on my account?&quot;, asked of the account holder. When someone else has to decide (a teammate, the on-call engineer, a manager), you need a different tool.</p>
+<hr>
+<h2 id="what-auth039s-asynchronous-authorization-does">What Auth0&#39;s asynchronous authorization does</h2>
+<p>Read on auth0.com on 2026-12-07 (<a href="https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-initiated-backchannel-authentication-flow" target="_blank" rel="noopener">CIBA flow</a>, <a href="https://auth0.com/docs/api/authentication/login/start-back-channel-login" target="_blank" rel="noopener">API reference</a>, <a href="https://auth0.com/docs/get-started/applications/configure-client-initiated-backchannel-authentication" target="_blank" rel="noopener">channels</a>, <a href="https://auth0.com/pricing" target="_blank" rel="noopener">pricing</a>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Auth0 asynchronous authorization</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Who approves</td>
+<td>The user named in <code>login_hint</code> (<code>iss_sub</code> format: issuer plus user ID). Every request needs a fresh approve or decline; earlier grants are not reused.</td>
+</tr>
+<tr>
+<td>What they see</td>
+<td><code>binding_message</code>: required, up to 64 characters, letters, digits and <code>+-_.,:#</code> only. Optionally a Rich Authorization Request (<code>authorization_details</code>).</td>
+</tr>
+<tr>
+<td>Channel</td>
+<td>Guardian push when <code>requested_expiry</code> is 300 s or less (the user needs an enrolled device, and the request fails without MFA set up on the tenant). Email for 301–259,200 s (72 h): a paid add-on you switch on. The API reference itself still lists <code>requested_expiry</code> as 1–300.</td>
+</tr>
+<tr>
+<td>What the agent gets</td>
+<td>It polls <code>/oauth/token</code> with <code>grant_type=urn:openid:params:grant-type:ciba</code>, about every five seconds: <code>authorization_pending</code>, <code>slow_down</code>, then tokens, or <code>access_denied</code>, which covers both &quot;declined&quot; and &quot;expired&quot;.</td>
+</tr>
+<tr>
+<td>Record</td>
+<td>Tenant log events <code>ciba_start_succeeded</code>, <code>ciba_start_failed</code>, <code>ciba_exchange_succeeded</code>, <code>ciba_exchange_failed</code>.</td>
+</tr>
+<tr>
+<td>Limits and plan</td>
+<td>500 requests a minute and 5,000 pending per tenant. CIBA is not on the Free plan: an add-on on Essentials and Professional, included on Enterprise.</td>
+</tr>
+</tbody></table>
+</div>
+<p>You rarely call those endpoints by hand. Auth0&#39;s SDKs wrap a tool: <code>withAsyncAuthorization({ userID, bindingMessage, scopes, audience, … })</code> in <code>@auth0/ai-langchain</code> and <code>@auth0/ai-vercel</code>, <code>with_async_authorization</code> in the Python <code>auth0-ai-langchain</code>. By default the wrapper interrupts the agent run while the user decides; the <code>&#39;block&#39;</code> mode waits inline, which Auth0&#39;s guide calls &quot;only useful during development&quot;.</p>
+<hr>
+<h2 id="where-it-stops">Where it stops</h2>
+<p>Guardian fits when the person approving owns the account the agent touches: book on my calendar, pay from my card. It does not fit when:</p>
+<ul>
+<li><strong>Someone else decides.</strong> A refund comes out of your company&#39;s balance, not the customer&#39;s. A deploy, a bulk email or a database write belongs to your team. CIBA sends the request only to the user it names, and asking a customer to approve their own refund isn&#39;t an approval.</li>
+<li><strong>The reviewer needs to read or change what will happen.</strong> 64 characters fits &quot;Refund 49.00 EUR on INV-1042&quot;. It does not fit an email draft, and the user can approve or decline, not edit.</li>
+<li><strong>The decision can wait longer than 72 hours, or belongs in Slack</strong> next to the people who make it.</li>
+<li><strong>You don&#39;t run Auth0,</strong> or you are on its Free plan.</li>
+</ul>
+<p>That second kind of approval is what <a href="how-to-add-human-approval-to-an-ai-agent">Impri</a> does: the agent opens a card, a person on your team decides in the inbox or from <a href="slack-approval">Slack</a> (an allow-list of up to 50 approvers); in the inbox they can also edit the fields you mark as editable. The card can wait from 5 minutes to 30 days. Impri never runs the action itself.</p>
+<hr>
+<h2 id="using-both-the-auth0-user-goes-on-the-team39s-card">Using both: the Auth0 user goes on the team&#39;s card</h2>
+<p>A support agent in your app talks to a customer who signed in with Auth0 and asks for a refund. Auth0 says who the customer is; your support team decides. The tool takes the customer from the access token your API already verified, never from the model&#39;s arguments, so a prompt can&#39;t open a card in another customer&#39;s name.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">from</span> decimal <span class="hljs-keyword">import</span> Decimal, InvalidOperation
+
+<span class="hljs-keyword">import</span> httpx
+
+IMPRI = os.environ.get(<span class="hljs-string">&quot;IMPRI_BASE_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_refund</span>(<span class="hljs-params">claims: <span class="hljs-built_in">dict</span>, invoice_id: <span class="hljs-built_in">str</span>, amount_eur: <span class="hljs-built_in">str</span>, reason: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The agent&#x27;s refund tool. `claims` is the Auth0 access token your API verified.&quot;&quot;&quot;</span>
+    customer = claims[<span class="hljs-string">&quot;sub&quot;</span>]  <span class="hljs-comment"># e.g. &quot;auth0|6571f0c2a1b9&quot;</span>
+    r = httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>, json={
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;billing.refund&quot;</span>,
+        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Refund <span class="hljs-subst">{amount_eur}</span> EUR on <span class="hljs-subst">{invoice_id}</span>&quot;</span>,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>,
+                    <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">f&quot;Customer `<span class="hljs-subst">{customer}</span>`, invoice <span class="hljs-subst">{invoice_id}</span>\n\nAgent&#x27;s reason: <span class="hljs-subst">{reason}</span>&quot;</span>},
+        <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;customer_sub&quot;</span>: customer, <span class="hljs-string">&quot;invoice_id&quot;</span>: invoice_id, <span class="hljs-string">&quot;amount_eur&quot;</span>: amount_eur},
+        <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;payload.amount_eur&quot;</span>],
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;refund:<span class="hljs-subst">{customer}</span>:<span class="hljs-subst">{invoice_id}</span>&quot;</span>,
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+    })
+    r.raise_for_status()
+    card = r.json()
+    <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;card&quot;</span>: card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;status&quot;</span>: card[<span class="hljs-string">&quot;status&quot;</span>]}
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">apply_refund</span>(<span class="hljs-params">card_id: <span class="hljs-built_in">str</span>, invoices: <span class="hljs-built_in">dict</span>, refund</span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Runs outside the agent: from the decision webhook or a cron.&quot;&quot;&quot;</span>
+    r = httpx.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{card_id}</span>&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>)
+    r.raise_for_status()
+    card = r.json()
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
+        <span class="hljs-keyword">return</span> card[<span class="hljs-string">&quot;status&quot;</span>]
+    p = card[<span class="hljs-string">&quot;payload&quot;</span>]  <span class="hljs-comment"># carries the reviewer&#x27;s edit</span>
+    invoice = invoices.get(p[<span class="hljs-string">&quot;invoice_id&quot;</span>])
+    <span class="hljs-keyword">try</span>:
+        amount = Decimal(p[<span class="hljs-string">&quot;amount_eur&quot;</span>])
+    <span class="hljs-keyword">except</span> InvalidOperation:
+        amount = Decimal(<span class="hljs-string">&quot;NaN&quot;</span>)
+    <span class="hljs-keyword">if</span> (invoice <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">or</span> invoice[<span class="hljs-string">&quot;customer_sub&quot;</span>] != p[<span class="hljs-string">&quot;customer_sub&quot;</span>]
+            <span class="hljs-keyword">or</span> <span class="hljs-keyword">not</span> amount.is_finite() <span class="hljs-keyword">or</span> <span class="hljs-keyword">not</span> <span class="hljs-number">0</span> &lt; amount &lt;= invoice[<span class="hljs-string">&quot;paid_eur&quot;</span>]):
+        result = {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;detail&quot;</span>: <span class="hljs-string">&quot;owner or amount check failed&quot;</span>}
+    <span class="hljs-keyword">else</span>:
+        refund_id = refund(invoice, amount, idempotency_key=card_id)
+        result = {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;refund_id&quot;</span>: refund_id}}
+    r = httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{card_id}</span>/result&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>, json=result)
+    <span class="hljs-keyword">if</span> r.status_code == <span class="hljs-number">409</span>:  <span class="hljs-comment"># another executor reported first</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;already &quot;</span> + r.json()[<span class="hljs-string">&quot;current_status&quot;</span>]
+    r.raise_for_status()
+    <span class="hljs-keyword">return</span> result[<span class="hljs-string">&quot;status&quot;</span>]</code></pre></div>
+<p>What the run showed:</p>
+<ul>
+<li><strong>The same request twice opens one card.</strong> The idempotency key ties it to the customer and invoice, so a retry or a second model turn gets the existing card back.</li>
+<li><strong>The reviewer&#39;s edit is what runs.</strong> Cutting the amount from 49.00 to 20.00 in the inbox changed <code>payload.amount_eur</code>, and the executor refunded 20.00. The inbox edits fields as text, so the executor parses and bounds-checks the amount: edits of <code>ten</code> and of <code>500.00</code> on a 10.00 invoice ended as <code>execute_failed</code>.</li>
+<li><strong>The ownership check holds after approval.</strong> An approved card for an invoice that belongs to another customer ended as <code>execute_failed</code> with no refund.</li>
+<li><strong>Two executors, one refund.</strong> Both saw the card approved. The card ID is the idempotency key of the refund call, so the payment side made one refund, and the second report got <code>409</code> (&quot;already executed&quot;).</li>
+<li><strong>A rejected card does nothing.</strong> The executor returned <code>rejected</code> and made no call.</li>
+</ul>
+<p>Keep the Impri key inside the tool. A key with the <code>actions</code> scope can also decide cards, so the model gets <code>propose_refund</code>, never the key or a generic HTTP tool. More on where that line sits: <a href="trust-boundaries-for-ai-agents">trust boundaries for AI agents</a>.</p>
+<hr>
+<h2 id="what-we-ran">What we ran</h2>
+<p>On 2026-12-07: Python 3.12 with httpx and a local Impri server built from the repository. A script called the two functions in place of a model and used a stand-in payment function that returns the same refund for the same idempotency key, as payment APIs such as <a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">Stripe's</a> do. A reviewer key made the decisions through the API the inbox uses. We did not run the Auth0 side: no Auth0 tenant was used, and everything about Auth0 above comes from its documentation on the date given.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a> or <a href="self-hosting">self-host it</a>, create an <code>actions</code> key for the tool, and call <code>propose_refund</code> once: the card shows up in your inbox. Point the <a href="webhooks">decision webhook</a> at the executor, and keep Auth0 for the approvals that belong to the account holder.</p>
+
+    <aside class="doc-cta" aria-label="Try Impri">
+  <p class="doc-cta-title">Add an approval step to your own agent</p>
+  <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
+  <div class="doc-cta-actions">
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
+    <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
+  </div>
+</aside>
+    <nav class="doc-related" aria-label="Related guides">
+  <p class="doc-related-title">Related guides</p>
+  <ul>
+<li><a href="../docs/approve-ai-agent-actions-from-your-phone">Approve AI Agent Actions From Your Phone</a></li>
+<li><a href="../docs/human-approval-for-unattended-ai-agents">Human Approval for Unattended AI Agents</a></li>
+<li><a href="../docs/web-push-notifications-for-agent-approvals">Web Push Notifications for Agent Approvals</a></li>
+<li><a href="../docs/how-to-build-a-human-in-the-loop-ai-agent">How to Build a Human-in-the-Loop AI Agent</a></li>
+  </ul>
+</nav>
+  </main>
+
+  <aside class="docs-sidebar" aria-label="Documentation navigation">
+    <div class="sg">
+<div class="sg-label">Getting started</div>
+<a href="../docs/what-is-an-approval-inbox" class="sl">What is an approval inbox?</a>
+<a href="../docs/what-is-human-in-the-loop-for-ai-agents" class="sl">What is human-in-the-loop?</a>
+<a href="../docs/what-is-an-mcp-approval-server" class="sl">What is an MCP approval server?</a>
+<a href="../docs/quickstart" class="sl">Quickstart</a>
+<a href="../docs/ai-agent-approval-workflow" class="sl">Approval workflow overview</a>
+<a href="../docs/how-to-add-human-approval-to-an-ai-agent" class="sl">Human approval pattern</a>
+<a href="../docs/self-hosting" class="sl">Self-hosting</a>
+<a href="../docs/observability" class="sl">Observability</a>
+</div>
+<div class="sg">
+<div class="sg-label">Install</div>
+<a href="../docs/how-to-get-human-approval-into-your-coding-agent" class="sl">Overview</a>
+<a href="../docs/claude-code-human-approval" class="sl">Claude Code</a>
+<a href="../docs/codex-human-approval" class="sl">OpenAI Codex</a>
+<a href="../docs/cursor-human-approval" class="sl">Cursor</a>
+<a href="../docs/windsurf-human-approval" class="sl">Windsurf</a>
+</div>
+<div class="sg">
+<div class="sg-label">API reference</div>
+<a href="../docs/api-keys" class="sl">API keys &amp; scopes</a>
+<a href="../docs/rules" class="sl">Rules engine</a>
+<a href="../docs/watcher-presets" class="sl">Watcher presets</a>
+<a href="../docs/notifications" class="sl">Notification channels</a>
+<a href="../docs/telegram-approval" class="sl">Telegram approval</a>
+<a href="../docs/slack-approval" class="sl">Slack approval</a>
+<a href="../docs/discord-approval" class="sl">Discord approval</a>
+<a href="../docs/audit-log" class="sl">Audit log</a>
+<a href="../docs/billing" class="sl">Billing &amp; tiers</a>
+<a href="../docs/gdpr" class="sl">GDPR &amp; data export</a>
+<a href="../docs/privacy" class="sl">Privacy policy</a>
+<a href="../docs/terms" class="sl">Terms of service</a>
+<a href="../docs/operator" class="sl">Operator / admin</a>
+<a href="../docs/account-recovery" class="sl">Account recovery</a>
+</div>
+<div class="sg">
+<div class="sg-label">SDKs</div>
+<a href="../docs/sdk-python" class="sl">Python SDK</a>
+<a href="../docs/sdk-typescript" class="sl">TypeScript SDK</a>
+</div>
+<div class="sg">
+<div class="sg-label">Integrations</div>
+<a href="../docs/mcp" class="sl">MCP server</a>
+<a href="../docs/integrations" class="sl">LangChain / CrewAI / n8n</a>
+<a href="../docs/claude-agent-sdk" class="sl">Claude tool use (Anthropic SDK)</a>
+</div>
+<div class="sg">
+<div class="sg-label">Inbox &amp; webhooks</div>
+<a href="../docs/inbox" class="sl">Inbox UX &amp; bulk decisions</a>
+<a href="../docs/webhooks" class="sl">Webhooks</a>
+<a href="../docs/web-push" class="sl">Web push</a>
+</div>
+<div class="sg">
+<div class="sg-label">CLI</div>
+<a href="../docs/cli" class="sl">CLI reference</a>
+</div>
+<div class="sg">
+<div class="sg-label">Cookbook</div>
+<a href="../docs/cookbook" class="sl">Cookbook</a>
+</div>
+  </aside>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <nav class="ptoc" aria-label="On this page">
+<div class="ptoc-label">On this page</div>
+<ul><li class="ptoc-h2"><a href="#what-auth039s-asynchronous-authorization-does">What Auth0's asynchronous authorization does</a></li>
+<li class="ptoc-h2"><a href="#where-it-stops">Where it stops</a></li>
+<li class="ptoc-h2"><a href="#using-both-the-auth0-user-goes-on-the-team39s-card">Using both: the Auth0 user goes on the team's card</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran">What we ran</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
+</nav>
+  </aside>
+</div>
+
+<footer class="footer">
+<div class="wrap footer-inner">
+  <a class="brand" href="/">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Impri
+  </a>
+  <div>
+    <a href="https://gitlab.com/sekera.radim/impri">GitLab</a>
+    <a href="/docs">Docs</a>
+    <a href="https://gitlab.com/sekera.radim/impri/-/blob/main/LICENSE">MIT License</a>
+    <a href="https://www.npmjs.com/package/@impri/mcp">@impri/mcp</a>
+    <a href="/docs/privacy">Privacy</a>
+    <a href="/docs/terms">Terms</a>
+    <a href="https://sekera.dev">Contact</a>
+  </div>
+</div>
+<div class="wrap" style="margin-top:18px"><span class="muted">© 2026 Impri · The imprimatur for your AI agents · Built by <a href="https://sekera.dev" style="color:inherit">Radim Sekera</a>. Also by the same maker: <a href="https://briefgate.dev/?utm_source=impri.dev&amp;utm_medium=referral" style="color:inherit">BriefGate</a> — client intake for agencies and AI agents.</span></div>
+</footer>
+</body>
+</html>

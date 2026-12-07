@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/hitl-tools-for-llm-agents-compared">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"4 Types of Human-in-the-Loop Tools, Compared","description":"Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-04","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"4 Types of Human-in-the-Loop Tools, Compared"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"4 Types of Human-in-the-Loop Tools, Compared","description":"Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-07","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"4 Types of Human-in-the-Loop Tools, Compared"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>4 Types of Human-in-the-Loop Tools, Compared</span>
     </nav>
     <h1>4 Types of Human-in-the-Loop Tools, Compared</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-04">2026-12-04</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-07">2026-12-07</time></p>
 <p>Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.</p>
 <hr>
 <h2 id="the-four-categories">The four categories</h2>
@@ -239,6 +239,7 @@ curl -X POST https://api.impri.dev/v1/actions \
 <li>Already on LangGraph, CrewAI, or a framework with built-in interrupts? Use the interrupt to pause — see <a href="human-in-the-loop-langgraph">human-in-the-loop for LangGraph agents</a> — and decide separately whether you need a real inbox behind it.</li>
 <li>Already orchestrating in n8n or Temporal? Use its wait/signal node as the pause point.</li>
 <li>Need the inbox, human-edit, and audit trail without building it, regardless of framework? That&#39;s what a dedicated gate is for — see the <a href="how-to-add-human-approval-to-an-ai-agent">minimal REST/MCP integration</a>.</li>
+<li>Is the approver always the user whose account the agent acts on? An identity provider&#39;s consent flow can cover that: Auth0&#39;s asynchronous authorization asks that user on their phone and hands the agent a token. It can&#39;t send the decision to anyone else — see <a href="human-in-the-loop-approvals-with-auth0">human-in-the-loop approvals with Auth0</a>.</li>
 </ul>
 <p>None of these are mutually exclusive. Most real setups combine a framework-native pause with a dedicated gate behind it, because the pause and the inbox solve different halves of the problem.</p>
 
