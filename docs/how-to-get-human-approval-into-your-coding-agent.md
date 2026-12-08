@@ -23,5 +23,6 @@ Any other MCP-compatible client works the same way — see the [MCP server refer
 ## Where to go deeper
 
 - [The full human approval pattern](how-to-add-human-approval-to-an-ai-agent.md) — the propose → await → report loop in detail, with REST and MCP examples side by side.
+- [Human-in-the-loop review for AI agent pull requests](approve-ai-agent-pull-requests-before-merge.md) — what GitHub and GitLab already require before an agent's PR merges, and a merge gate tied to the approved commit.
 - [Use cases](/use-cases) — concrete gates for overnight runs, database writes, outbound messages, deploys, refunds, and publishing.
 - [MCP server reference](mcp.md) — all 8 tools, full input/output schemas.
