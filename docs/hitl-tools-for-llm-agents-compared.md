@@ -79,6 +79,7 @@ Start from where your agent already lives, not from a feature list:
 
 - Already on LangGraph, CrewAI, or a framework with built-in interrupts? Use the interrupt to pause — see [human-in-the-loop for LangGraph agents](human-in-the-loop-langgraph.md) — and decide separately whether you need a real inbox behind it.
 - Already orchestrating in n8n or Temporal? Use its wait/signal node as the pause point.
+- Is the agent opening pull requests? Your Git host's required reviews are the code review. [Human-in-the-loop review for AI agent pull requests](approve-ai-agent-pull-requests-before-merge.md) compares what GitHub, Copilot and GitLab enforce and shows a merge gate that merges only the commit the reviewer approved.
 - Need the inbox, human-edit, and audit trail without building it, regardless of framework? That's what a dedicated gate is for — see the [minimal REST/MCP integration](how-to-add-human-approval-to-an-ai-agent.md).
 - Is the approver always the user whose account the agent acts on? An identity provider's consent flow can cover that: Auth0's asynchronous authorization asks that user on their phone and hands the agent a token. It can't send the decision to anyone else — see [human-in-the-loop approvals with Auth0](human-in-the-loop-approvals-with-auth0.md).
 
