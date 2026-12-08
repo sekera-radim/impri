@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Approval Before an AI Agent Merges a Pull Request — Impri Docs</title>
-<meta name="description" content="Give a coding agent merge rights and it will eventually merge something it shouldn't — this shows how to gate the merge call itself behind a human decision…">
+<title>Human-in-the-Loop Review for AI Agent Pull Requests — Impri Docs</title>
+<meta name="description" content="Which tools put a human between an AI agent's pull request and main: GitHub rules, Copilot's limits, GitLab approvals, and a merge gate tied to one commit.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human Approval Before an AI Agent Merges a Pull Request — Impri Docs">
-<meta property="og:description" content="Give a coding agent merge rights and it will eventually merge something it shouldn't — this shows how to gate the merge call itself behind a human decision…">
+<meta property="og:title" content="Human-in-the-Loop Review for AI Agent Pull Requests — Impri Docs">
+<meta property="og:description" content="Which tools put a human between an AI agent's pull request and main: GitHub rules, Copilot's limits, GitLab approvals, and a merge gate tied to one commit.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval Before an AI Agent Merges a Pull Request","description":"Give a coding agent merge rights and it will eventually merge something it shouldn't — this shows how to gate the merge call itself behind a human decision…","url":"https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge","inLanguage":"en","datePublished":"2026-09-06","dateModified":"2026-09-06","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval Before an AI Agent Merges a Pull Request"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Review for AI Agent Pull Requests","description":"Which tools put a human between an AI agent's pull request and main: GitHub rules, Copilot's limits, GitLab approvals, and a merge gate tied to one commit.","url":"https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge","inLanguage":"en","datePublished":"2026-09-06","dateModified":"2026-12-08","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Review for AI Agent Pull Requests"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,76 +151,152 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human Approval Before an AI Agent Merges a Pull Request</span>
+      <span>Human-in-the-Loop Review for AI Agent Pull Requests</span>
     </nav>
-    <h1>Human Approval Before an AI Agent Merges a Pull Request</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-06">2026-09-06</time></p>
-<p>Give a coding agent merge rights and it will eventually merge something it shouldn&#39;t — this shows how to gate the merge call itself behind a human decision, not just the PR review.</p>
+    <h1>Human-in-the-Loop Review for AI Agent Pull Requests</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-08">2026-12-08</time></p>
+<p>Which tools put a human between an AI agent&#39;s pull request and main: GitHub rules, Copilot&#39;s limits, GitLab approvals, and a merge gate tied to one commit.</p>
+<p>The review step for pull requests an agent opens is already in your Git host. GitHub branch protection and rulesets, and GitLab approval rules on Premium and Ultimate, block the merge until people with write access approve; Copilot&#39;s cloud agent cannot approve or merge its own work. What they leave open: a token that can push can also merge, and nobody decides when an agent&#39;s PR ships.</p>
 <hr>
-<h2 id="the-problem-isn39t-the-pr-it39s-the-merge-button">The problem isn&#39;t the PR, it&#39;s the merge button</h2>
-<p>Most teams already have a human review the diff. The gap is further down the pipeline: once an agent has permission to call the merge endpoint — because it&#39;s running in CI, or because it has a <code>repo</code> token to close its own loop — nothing stops it from merging the moment its own checks go green. A green check is not a human decision. It confirms the code runs; it says nothing about whether the change is correct, safe to ship today, or something a reviewer glanced at and silently disagreed with.</p>
-<p>The fix is narrow: put the actual <code>merge</code> API call behind an approval gate, and make sure it&#39;s the <em>only</em> way the agent&#39;s process can reach that call.</p>
+<h2 id="what-github-copilot-and-gitlab-enforce">What GitHub, Copilot and GitLab enforce</h2>
+<p>Read on 2026-12-08 in GitHub&#39;s docs (<a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets" target="_blank" rel="noopener">rulesets</a>, <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches" target="_blank" rel="noopener">protected branches</a>, <a href="https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations" target="_blank" rel="noopener">Copilot cloud agent</a>, <a href="https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review" target="_blank" rel="noopener">Copilot code review</a>, <a href="https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request" target="_blank" rel="noopener">auto-merge</a>, <a href="https://docs.github.com/en/get-started/learning-about-github/githubs-products" target="_blank" rel="noopener">plans</a>) and GitLab&#39;s (<a href="https://docs.gitlab.com/user/project/merge_requests/approvals/rules/" target="_blank" rel="noopener">approval rules</a>, <a href="https://docs.gitlab.com/user/project/merge_requests/approvals/settings/" target="_blank" rel="noopener">approval settings</a>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>The human step</th>
+<th>Where it stops</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GitHub branch protection and rulesets</td>
+<td>A set number of approvals from people with write access. Options: dismiss approvals when the diff changes, require the latest push to be approved by someone other than its pusher, require code owners.</td>
+<td>Admins (unless you apply the rules to them) and the roles, teams or GitHub Apps on a ruleset&#39;s bypass list can skip them. Private repositories need Pro, Team or Enterprise; rulesets are documented for Team and Enterprise.</td>
+</tr>
+<tr>
+<td>Copilot cloud agent</td>
+<td>Pushes only to its own <code>copilot/</code> branch, cannot approve or merge, and the person who asked can&#39;t approve its PR. A PR not attributed to a person needs one extra approval when the branch requires any (in rulesets a public preview, on by default). Actions workflows wait for <strong>Approve and run workflows</strong> unless you let them run automatically.</td>
+<td>Covers Copilot&#39;s PRs, not your own agent&#39;s.</td>
+</tr>
+<tr>
+<td>Copilot code review</td>
+<td>Leaves a &quot;Comment&quot; review by default, which doesn&#39;t count toward required approvals.</td>
+<td>An admin can turn on Copilot approvals; then its approval meets the required count like a teammate&#39;s.</td>
+</tr>
+<tr>
+<td>GitHub auto-merge</td>
+<td>Merges once the required reviews and checks pass; switched off if someone without write access pushes.</td>
+<td>Decides nothing itself: it waits on your rules.</td>
+</tr>
+<tr>
+<td>GitLab approval rules</td>
+<td>Required approvals; settings to stop the author or committers from approving and to remove approvals when commits are added.</td>
+<td>Premium and Ultimate only.</td>
+</tr>
+</tbody></table>
+</div>
 <hr>
-<h2 id="wiring-the-gate-into-a-merge-script">Wiring the gate into a merge script</h2>
-<p>Say your agent runs as a GitHub Action after its own PR passes CI, and a small Node script decides whether to merge. Instead of calling the GitHub merge endpoint directly, the script pushes an Impri action first and only merges once it comes back approved:</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Octokit</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;octokit&quot;</span>;
+<h2 id="what-a-review-in-github-doesn39t-decide">What a review in GitHub doesn&#39;t decide</h2>
+<ul>
+<li><strong>A token that can push can merge.</strong> GitHub&#39;s <a href="https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens" target="_blank" rel="noopener">fine-grained permissions</a> put the merge endpoint under Contents: write, the permission the agent needs to push its branch. Opening the PR is Pull requests: write. On a private repository of a Free account there are no protected branches, so nothing stops the agent merging its own PR.</li>
+<li><strong>The ship decision.</strong> An approval says the diff is right. Whether the agent&#39;s PR goes out now, during a freeze, or after the person who owns the release has looked is a separate call, often by someone who isn&#39;t a reviewer of that repository.</li>
+<li><strong>The steps before the PR.</strong> An agent that plans thirty dependency PRs across repositories, or wants to turn on auto-merge, has no GitHub review for that decision.</li>
+</ul>
+<hr>
+<h2 id="a-merge-gate-tied-to-the-approved-commit">A merge gate tied to the approved commit</h2>
+<p>The gate runs in CI or on a server with its own GitHub token and the Impri key. The agent opens PRs and never holds either.</p>
+<div class="code-block"><span class="code-lang">javascript</span><pre><code class="hljs"><span class="hljs-comment">// merge-gate.mjs: runs in CI or on a server, never inside the agent.</span>
+<span class="hljs-comment">// node merge-gate.mjs request owner/repo 42   -&gt; opens one Impri card for the PR&#x27;s current head</span>
+<span class="hljs-comment">// node merge-gate.mjs execute &lt;card id&gt;        -&gt; merges only that head, once approved</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">GH</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">GITHUB_API_URL</span> ?? <span class="hljs-string">&quot;https://api.github.com&quot;</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_URL</span> ?? <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
 
-<span class="hljs-keyword">const</span> octokit = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Octokit</span>({ <span class="hljs-attr">auth</span>: process.<span class="hljs-property">env</span>.<span class="hljs-property">GITHUB_TOKEN</span> });
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_KEY</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_API_KEY</span>!;
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">gh</span> = (<span class="hljs-params">path, init = {}</span>) =&gt;
+  <span class="hljs-title function_">fetch</span>(<span class="hljs-variable constant_">GH</span> + path, { ...init, <span class="hljs-attr">headers</span>: {
+    <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.GITHUB_TOKEN}</span>`</span>,
+    <span class="hljs-title class_">Accept</span>: <span class="hljs-string">&quot;application/vnd.github+json&quot;</span>, <span class="hljs-string">&quot;X-GitHub-Api-Version&quot;</span>: <span class="hljs-string">&quot;2022-11-28&quot;</span>,
+    <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span> } });
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">impri</span> = (<span class="hljs-params">path, init = {}</span>) =&gt;
+  <span class="hljs-title function_">fetch</span>(<span class="hljs-variable constant_">IMPRI</span> + path, { ...init, <span class="hljs-attr">headers</span>: {
+    <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>, <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span> } });
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">getPr</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params">repo, number</span>) =&gt; (<span class="hljs-keyword">await</span> <span class="hljs-title function_">gh</span>(<span class="hljs-string">`/repos/<span class="hljs-subst">${repo}</span>/pulls/<span class="hljs-subst">${number}</span>`</span>)).<span class="hljs-title function_">json</span>();
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">requestMergeApproval</span>(<span class="hljs-params"><span class="hljs-attr">owner</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">repo</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">pr</span>: <span class="hljs-built_in">number</span>, <span class="hljs-attr">title</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">summary</span>: <span class="hljs-built_in">string</span></span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&quot;https://api.impri.dev/v1/actions&quot;</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-    <span class="hljs-attr">headers</span>: {
-      <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_KEY}</span>`</span>,
-      <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
-    },
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-      <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;github.pr_merge&quot;</span>,
-      <span class="hljs-attr">title</span>: <span class="hljs-string">`Merge PR #<span class="hljs-subst">${pr}</span>: <span class="hljs-subst">${title}</span>`</span>,
-      <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>: summary },
-      <span class="hljs-attr">target_url</span>: <span class="hljs-string">`https://github.com/<span class="hljs-subst">${owner}</span>/<span class="hljs-subst">${repo}</span>/pull/<span class="hljs-subst">${pr}</span>`</span>,
-      <span class="hljs-attr">expires_in</span>: <span class="hljs-number">21600</span>, <span class="hljs-comment">// 6 hours — a stale PR should be re-reviewed, not auto-merged later</span>
-      <span class="hljs-attr">editable</span>: [],
-    }),
-  });
-  <span class="hljs-keyword">const</span> { id } = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-  <span class="hljs-keyword">return</span> id <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>;
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">request</span>(<span class="hljs-params">repo, number</span>) {
+  <span class="hljs-keyword">const</span> pr = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getPr</span>(repo, number);
+  <span class="hljs-keyword">if</span> (pr.<span class="hljs-property">state</span> !== <span class="hljs-string">&quot;open&quot;</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`PR is <span class="hljs-subst">${pr.state}</span>`</span>);
+  <span class="hljs-keyword">const</span> sha = pr.<span class="hljs-property">head</span>.<span class="hljs-property">sha</span>;
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">&quot;/v1/actions&quot;</span>, { <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
+    <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;github.pr_merge&quot;</span>,
+    <span class="hljs-attr">title</span>: <span class="hljs-string">`Merge <span class="hljs-subst">${repo}</span>#<span class="hljs-subst">${number}</span>: <span class="hljs-subst">${pr.title}</span>`</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">500</span>),
+    <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>:
+      <span class="hljs-string">`**<span class="hljs-subst">${pr.title}</span>** by <span class="hljs-subst">${pr.user.login}</span>\n\nHead \`<span class="hljs-subst">${sha.slice(<span class="hljs-number">0</span>, <span class="hljs-number">12</span>)}</span>\` · `</span> +
+      <span class="hljs-string">`<span class="hljs-subst">${pr.changed_files}</span> files · +<span class="hljs-subst">${pr.additions}</span> −<span class="hljs-subst">${pr.deletions}</span>\n\n<span class="hljs-subst">${(pr.body ?? <span class="hljs-string">&quot;&quot;</span>).slice(<span class="hljs-number">0</span>, <span class="hljs-number">4000</span>)}</span>`</span> },
+    <span class="hljs-attr">payload</span>: { repo, number, <span class="hljs-attr">head_sha</span>: sha },
+    <span class="hljs-attr">target_url</span>: pr.<span class="hljs-property">html_url</span>,
+    <span class="hljs-attr">idempotency_key</span>: <span class="hljs-string">`<span class="hljs-subst">${repo}</span>#<span class="hljs-subst">${number}</span>@<span class="hljs-subst">${sha}</span>`</span>, <span class="hljs-comment">// a new push gets a new card</span>
+    <span class="hljs-attr">expires_in</span>: <span class="hljs-number">6</span> * <span class="hljs-number">3600</span>,
+    <span class="hljs-attr">undo</span>: <span class="hljs-string">&quot;Revert the merge commit and open a PR with the revert.&quot;</span>,
+  }) });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri <span class="hljs-subst">${res.status}</span>`</span>);
+  <span class="hljs-keyword">return</span> (<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()).<span class="hljs-property">id</span>;
 }
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">pollAndMerge</span>(<span class="hljs-params"><span class="hljs-attr">owner</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">repo</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">pr</span>: <span class="hljs-built_in">number</span>, <span class="hljs-attr">actionId</span>: <span class="hljs-built_in">string</span></span>) {
-  <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {
-    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`https://api.impri.dev/v1/actions/<span class="hljs-subst">${actionId}</span>`</span>, {
-      <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_KEY}</span>`</span> },
-    });
-    <span class="hljs-keyword">const</span> { status } = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-    <span class="hljs-keyword">if</span> (status === <span class="hljs-string">&quot;approved&quot;</span>) {
-      <span class="hljs-keyword">await</span> octokit.<span class="hljs-property">rest</span>.<span class="hljs-property">pulls</span>.<span class="hljs-title function_">merge</span>({ owner, repo, <span class="hljs-attr">pull_number</span>: pr, <span class="hljs-attr">merge_method</span>: <span class="hljs-string">&quot;squash&quot;</span> });
-      <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`https://api.impri.dev/v1/actions/<span class="hljs-subst">${actionId}</span>/result`</span>, {
-        <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-        <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_KEY}</span>`</span>, <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span> },
-        <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span> }),
-      });
-      <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;merged&quot;</span>;
-    }
-    <span class="hljs-keyword">if</span> (status === <span class="hljs-string">&quot;rejected&quot;</span> || status === <span class="hljs-string">&quot;expired&quot;</span>) <span class="hljs-keyword">return</span> status;
-    <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(r, <span class="hljs-number">15000</span>));
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">report</span>(<span class="hljs-params">id, result</span>) {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">`/v1/actions/<span class="hljs-subst">${id}</span>/result`</span>, { <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(result) });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span> &amp;&amp; res.<span class="hljs-property">status</span> !== <span class="hljs-number">409</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri <span class="hljs-subst">${res.status}</span>`</span>); <span class="hljs-comment">// 409: another run reported first</span>
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">execute</span>(<span class="hljs-params">id</span>) {
+  <span class="hljs-keyword">const</span> card = <span class="hljs-title function_">await</span> (<span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(<span class="hljs-string">`/v1/actions/<span class="hljs-subst">${id}</span>`</span>)).<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">if</span> (card.<span class="hljs-property">status</span> !== <span class="hljs-string">&quot;approved&quot;</span>) <span class="hljs-keyword">return</span> card.<span class="hljs-property">status</span>; <span class="hljs-comment">// pending, rejected, expired, executed…</span>
+  <span class="hljs-keyword">const</span> { repo, number, head_sha } = card.<span class="hljs-property">payload</span>;
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">gh</span>(<span class="hljs-string">`/repos/<span class="hljs-subst">${repo}</span>/pulls/<span class="hljs-subst">${number}</span>/merge`</span>, { <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;PUT&quot;</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">sha</span>: head_sha, <span class="hljs-attr">merge_method</span>: <span class="hljs-string">&quot;squash&quot;</span> }) });
+  <span class="hljs-keyword">if</span> (res.<span class="hljs-property">ok</span>) {
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">report</span>(id, { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-attr">payload</span>: { <span class="hljs-attr">merge_sha</span>: (<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()).<span class="hljs-property">sha</span> } });
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;merged&quot;</span>;
   }
-}</code></pre></div>
-<p>The <code>summary</code> in the preview should be more than a commit message — include what changed, why, and any risk notes the agent has. The person approving is deciding whether to ship, not re-reading the diff line by line.</p>
+  <span class="hljs-keyword">const</span> pr = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getPr</span>(repo, number);
+  <span class="hljs-keyword">if</span> (pr.<span class="hljs-property">merged</span> &amp;&amp; pr.<span class="hljs-property">head</span>.<span class="hljs-property">sha</span> === head_sha) { <span class="hljs-comment">// another run merged this head first</span>
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">report</span>(id, { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-attr">payload</span>: { <span class="hljs-attr">merge_sha</span>: pr.<span class="hljs-property">merge_commit_sha</span> } });
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;merged&quot;</span>;
+  }
+  <span class="hljs-keyword">if</span> (pr.<span class="hljs-property">state</span> !== <span class="hljs-string">&quot;open&quot;</span> || pr.<span class="hljs-property">head</span>.<span class="hljs-property">sha</span> !== head_sha) { <span class="hljs-comment">// closed, or commits after the approval</span>
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">report</span>(id, { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-attr">detail</span>: <span class="hljs-string">`GitHub <span class="hljs-subst">${res.status}</span>: head is no longer the approved commit`</span> });
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;stale&quot;</span>;
+  }
+  <span class="hljs-keyword">if</span> (res.<span class="hljs-property">status</span> === <span class="hljs-number">405</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;waiting&quot;</span>; <span class="hljs-comment">// GitHub&#x27;s checks or reviews not met yet: retry later</span>
+  <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`GitHub <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${(<span class="hljs-keyword">await</span> res.text()).slice(<span class="hljs-number">0</span>, <span class="hljs-number">200</span>)}</span>`</span>); <span class="hljs-comment">// token or request problem</span>
+}
+
+<span class="hljs-keyword">const</span> [cmd, a, b] = process.<span class="hljs-property">argv</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">2</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(cmd === <span class="hljs-string">&quot;request&quot;</span> ? <span class="hljs-keyword">await</span> <span class="hljs-title function_">request</span>(a, <span class="hljs-title class_">Number</span>(b)) : <span class="hljs-keyword">await</span> <span class="hljs-title function_">execute</span>(a));</code></pre></div>
+<p>What each part is for:</p>
+<ul>
+<li><strong>One card per commit.</strong> The idempotency key carries the head SHA: asking twice for the same commit returns the same card, and a new push gets a new card.</li>
+<li><strong>The merge names the commit.</strong> GitHub&#39;s <a href="https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request" target="_blank" rel="noopener">merge endpoint</a> takes <code>sha</code>, &quot;SHA that pull request head must match to allow merge&quot;, and answers 409 when it doesn&#39;t. An approval can&#39;t merge code pushed after it.</li>
+<li><strong>A failed merge is read back, not guessed.</strong> Merged at the approved head means another run won: report <code>executed</code>. Head moved or PR closed: <code>execute_failed</code>. A 405 means GitHub&#39;s own rules aren&#39;t met yet (checks running, review missing): the card stays approved and the next run tries again. Any other status is a token or request problem, so the script fails loudly and the card waits for the fix.</li>
+<li><strong>Run <code>execute</code> on a schedule</strong> every few minutes, or add a <code>callback_url</code> to the card and run it from your <a href="webhooks">webhook</a> receiver.</li>
+<li><strong>Only the gate holds the Impri key</strong>, because an <code>actions</code> key can decide cards as well as open them.</li>
+</ul>
+<p>Tokens: give main a rule that requires a pull request, with the agent off any bypass list. If the gate merges as a GitHub App that is also bound by the rule, a merge needs both GitHub&#39;s review and the card. Putting only the gate&#39;s App on the bypass list makes the card the approval for those PRs: a choice to make on purpose.</p>
 <hr>
-<h2 id="what-the-reviewer-sees-and-does">What the reviewer sees and does</h2>
-<p>The inbox card shows the PR title, the summary, and a link via <code>target_url</code> straight to the GitHub PR itself, so the reviewer can jump over and re-check the diff before deciding. Nothing here is editable (<code>editable: []</code>) — a merge decision is binary, there&#39;s no text field to adjust. That&#39;s a legitimate use of an empty <code>editable</code> array: not every action type benefits from human-editable content.</p>
-<p>If your workflow instead wants the human to be able to tweak the merge commit message before merging, set <code>editable: [&quot;preview.body&quot;]</code> and read <code>decision.final_preview.body</code> as the commit message when calling <code>octokit.rest.pulls.merge</code>.</p>
+<h2 id="what-we-ran">What we ran</h2>
+<p>On 2026-12-08, Node 22.22.2 ran the script above verbatim against a local Impri server and a stand-in for GitHub&#39;s two pull request endpoints that answers with the status codes GitHub documents (200, 403, 405, 409). Not against github.com itself.</p>
+<ul>
+<li>Same head requested twice: one card.</li>
+<li>Pending and rejected cards: no merge call.</li>
+<li>Approved: one merge with the approved SHA; the card became <code>executed</code> with the merge SHA as its result.</li>
+<li>A commit pushed after the approval: GitHub 409, nothing merged, card <code>execute_failed</code>; requesting again opened a new card for the new head.</li>
+<li>Approved while GitHub answered 405: the card stayed approved, and the retry merged it.</li>
+<li>A gate token GitHub refused (403): the script exited with the error, the card stayed approved, and with the token fixed the next run merged it.</li>
+<li>Two executors at once on one card: one merge, one <code>executed</code> record.</li>
+<li>A closed PR: no card.</li>
+</ul>
+<p>Impri doesn&#39;t read the diff, run your checks or merge anything itself. It holds the decision; the gate is only real while the gate&#39;s token is the one way to merge.</p>
 <hr>
-<h2 id="the-chokepoint-has-to-be-the-merge-call-not-the-agent39s-intent">The chokepoint has to be the merge call, not the agent&#39;s intent</h2>
-<p>This only works if the merge script above is the <em>only</em> code path with permission to hit the GitHub merge API. If the agent also holds a <code>GITHUB_TOKEN</code> with merge scope and could call the API directly from its own tool loop, it can route around the gate entirely — Impri has no visibility into calls it&#39;s never told about. Scope the merge-capable credential to the wrapper script alone; give the agent a token that can open PRs and push commits, not merge them. See <a href="integrations">the SDK integrations</a> for patterns on isolating the executor from the agent&#39;s own credentials.</p>
-<p>For agents built on Claude Code or another MCP client, the same flow is available as three tool calls instead of raw HTTP — see <a href="mcp">the MCP guide</a>.</p>
-<hr>
-<h2 id="what-this-doesn39t-replace">What this doesn&#39;t replace</h2>
-<p>Impri doesn&#39;t review the code. It doesn&#39;t run your test suite or static analysis, and it has no opinion about whether the diff is correct — it just makes sure a specific human saw the merge request and said yes before it happened. Branch protection rules, required reviews, and CI checks are still doing their normal job upstream of this; Impri is the last gate on the specific action of merging.</p>
-<hr>
-<p>New to this pattern? Start with the <a href="quickstart">quickstart</a> to get an API key, then read the general <a href="how-to-add-human-approval-to-an-ai-agent">human approval integration guide</a> for the full push/poll/execute flow this page builds on.</p>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a> or <a href="self-hosting">self-host it</a>, create an <code>actions</code> key for the gate, not the agent, and run <code>request</code> on one open PR: the card shows the head commit and links to the diff. For agents that should ask before acting, not only before merging, see <a href="how-to-get-human-approval-into-your-coding-agent">human approval in your coding agent</a> and <a href="human-in-the-loop-ci-cd-ai-agents">CI/CD agents</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -234,10 +310,10 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approval-gate-for-webhook-triggered-agents">An Approval Gate for Webhook-Triggered Agents</a></li>
-<li><a href="../docs/rest-api-vs-mcp-for-human-approval">REST API vs MCP for Human-in-the-Loop Approval</a></li>
+<li><a href="../docs/human-approval-for-ai-agent-github-issue-and-comment-automation">Human Approval for AI Agent GitHub Issue and Comment Automation</a></li>
 <li><a href="../docs/human-approval-for-ai-agent-customer-data-exports">Human Approval for AI Agent Customer Data Exports and GDPR Requests</a></li>
-<li><a href="../docs/human-approval-before-an-agent-sends-sms">Human Approval Before an Agent Sends SMS</a></li>
+<li><a href="../docs/approve-ai-agent-github-actions-workflows">Approve GitHub Actions Runs Triggered by an AI Coding Agent</a></li>
+<li><a href="../docs/review-ai-agent-decisions-before-they-happen">Review AI Agent Decisions Before They Happen</a></li>
   </ul>
 </nav>
   </main>
@@ -309,11 +385,11 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-problem-isn39t-the-pr-it39s-the-merge-button">The problem isn't the PR, it's the merge button</a></li>
-<li class="ptoc-h2"><a href="#wiring-the-gate-into-a-merge-script">Wiring the gate into a merge script</a></li>
-<li class="ptoc-h2"><a href="#what-the-reviewer-sees-and-does">What the reviewer sees and does</a></li>
-<li class="ptoc-h2"><a href="#the-chokepoint-has-to-be-the-merge-call-not-the-agent39s-intent">The chokepoint has to be the merge call, not the agent's intent</a></li>
-<li class="ptoc-h2"><a href="#what-this-doesn39t-replace">What this doesn't replace</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#what-github-copilot-and-gitlab-enforce">What GitHub, Copilot and GitLab enforce</a></li>
+<li class="ptoc-h2"><a href="#what-a-review-in-github-doesn39t-decide">What a review in GitHub doesn't decide</a></li>
+<li class="ptoc-h2"><a href="#a-merge-gate-tied-to-the-approved-commit">A merge gate tied to the approved commit</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran">What we ran</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
