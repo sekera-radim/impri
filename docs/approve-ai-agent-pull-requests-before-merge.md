@@ -1,92 +1,135 @@
-# Human Approval Before an AI Agent Merges a Pull Request
+# Human-in-the-Loop Review for AI Agent Pull Requests
 
-Give a coding agent merge rights and it will eventually merge something it shouldn't — this shows how to gate the merge call itself behind a human decision, not just the PR review.
+Which tools put a human between an AI agent's pull request and main: GitHub rules, Copilot's limits, GitLab approvals, and a merge gate tied to one commit.
 
----
-
-## The problem isn't the PR, it's the merge button
-
-Most teams already have a human review the diff. The gap is further down the pipeline: once an agent has permission to call the merge endpoint — because it's running in CI, or because it has a `repo` token to close its own loop — nothing stops it from merging the moment its own checks go green. A green check is not a human decision. It confirms the code runs; it says nothing about whether the change is correct, safe to ship today, or something a reviewer glanced at and silently disagreed with.
-
-The fix is narrow: put the actual `merge` API call behind an approval gate, and make sure it's the *only* way the agent's process can reach that call.
+The review step for pull requests an agent opens is already in your Git host. GitHub branch protection and rulesets, and GitLab approval rules on Premium and Ultimate, block the merge until people with write access approve; Copilot's cloud agent cannot approve or merge its own work. What they leave open: a token that can push can also merge, and nobody decides when an agent's PR ships.
 
 ---
 
-## Wiring the gate into a merge script
+## What GitHub, Copilot and GitLab enforce
 
-Say your agent runs as a GitHub Action after its own PR passes CI, and a small Node script decides whether to merge. Instead of calling the GitHub merge endpoint directly, the script pushes an Impri action first and only merges once it comes back approved:
+Read on 2026-12-08 in GitHub's docs ([rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets), [protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [Copilot cloud agent](https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations), [Copilot code review](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review), [auto-merge](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request), [plans](https://docs.github.com/en/get-started/learning-about-github/githubs-products)) and GitLab's ([approval rules](https://docs.gitlab.com/user/project/merge_requests/approvals/rules/), [approval settings](https://docs.gitlab.com/user/project/merge_requests/approvals/settings/)):
 
-```typescript
-import { Octokit } from "octokit";
+| Tool | The human step | Where it stops |
+|---|---|---|
+| GitHub branch protection and rulesets | A set number of approvals from people with write access. Options: dismiss approvals when the diff changes, require the latest push to be approved by someone other than its pusher, require code owners. | Admins (unless you apply the rules to them) and the roles, teams or GitHub Apps on a ruleset's bypass list can skip them. Private repositories need Pro, Team or Enterprise; rulesets are documented for Team and Enterprise. |
+| Copilot cloud agent | Pushes only to its own `copilot/` branch, cannot approve or merge, and the person who asked can't approve its PR. A PR not attributed to a person needs one extra approval when the branch requires any (in rulesets a public preview, on by default). Actions workflows wait for **Approve and run workflows** unless you let them run automatically. | Covers Copilot's PRs, not your own agent's. |
+| Copilot code review | Leaves a "Comment" review by default, which doesn't count toward required approvals. | An admin can turn on Copilot approvals; then its approval meets the required count like a teammate's. |
+| GitHub auto-merge | Merges once the required reviews and checks pass; switched off if someone without write access pushes. | Decides nothing itself: it waits on your rules. |
+| GitLab approval rules | Required approvals; settings to stop the author or committers from approving and to remove approvals when commits are added. | Premium and Ultimate only. |
 
-const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-const IMPRI_KEY = process.env.IMPRI_API_KEY!;
+---
 
-async function requestMergeApproval(owner: string, repo: string, pr: number, title: string, summary: string) {
-  const res = await fetch("https://api.impri.dev/v1/actions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${IMPRI_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      kind: "github.pr_merge",
-      title: `Merge PR #${pr}: ${title}`,
-      preview: { format: "markdown", body: summary },
-      target_url: `https://github.com/${owner}/${repo}/pull/${pr}`,
-      expires_in: 21600, // 6 hours — a stale PR should be re-reviewed, not auto-merged later
-      editable: [],
-    }),
-  });
-  const { id } = await res.json();
-  return id as string;
+## What a review in GitHub doesn't decide
+
+- **A token that can push can merge.** GitHub's [fine-grained permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens) put the merge endpoint under Contents: write, the permission the agent needs to push its branch. Opening the PR is Pull requests: write. On a private repository of a Free account there are no protected branches, so nothing stops the agent merging its own PR.
+- **The ship decision.** An approval says the diff is right. Whether the agent's PR goes out now, during a freeze, or after the person who owns the release has looked is a separate call, often by someone who isn't a reviewer of that repository.
+- **The steps before the PR.** An agent that plans thirty dependency PRs across repositories, or wants to turn on auto-merge, has no GitHub review for that decision.
+
+---
+
+## A merge gate tied to the approved commit
+
+The gate runs in CI or on a server with its own GitHub token and the Impri key. The agent opens PRs and never holds either.
+
+```javascript
+// merge-gate.mjs: runs in CI or on a server, never inside the agent.
+// node merge-gate.mjs request owner/repo 42   -> opens one Impri card for the PR's current head
+// node merge-gate.mjs execute <card id>        -> merges only that head, once approved
+const GH = process.env.GITHUB_API_URL ?? "https://api.github.com";
+const IMPRI = process.env.IMPRI_URL ?? "https://api.impri.dev";
+
+const gh = (path, init = {}) =>
+  fetch(GH + path, { ...init, headers: {
+    Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json" } });
+const impri = (path, init = {}) =>
+  fetch(IMPRI + path, { ...init, headers: {
+    Authorization: `Bearer ${process.env.IMPRI_API_KEY}`, "Content-Type": "application/json" } });
+const getPr = async (repo, number) => (await gh(`/repos/${repo}/pulls/${number}`)).json();
+
+async function request(repo, number) {
+  const pr = await getPr(repo, number);
+  if (pr.state !== "open") throw new Error(`PR is ${pr.state}`);
+  const sha = pr.head.sha;
+  const res = await impri("/v1/actions", { method: "POST", body: JSON.stringify({
+    kind: "github.pr_merge",
+    title: `Merge ${repo}#${number}: ${pr.title}`.slice(0, 500),
+    preview: { format: "markdown", body:
+      `**${pr.title}** by ${pr.user.login}\n\nHead \`${sha.slice(0, 12)}\` · ` +
+      `${pr.changed_files} files · +${pr.additions} −${pr.deletions}\n\n${(pr.body ?? "").slice(0, 4000)}` },
+    payload: { repo, number, head_sha: sha },
+    target_url: pr.html_url,
+    idempotency_key: `${repo}#${number}@${sha}`, // a new push gets a new card
+    expires_in: 6 * 3600,
+    undo: "Revert the merge commit and open a PR with the revert.",
+  }) });
+  if (!res.ok) throw new Error(`Impri ${res.status}`);
+  return (await res.json()).id;
 }
 
-async function pollAndMerge(owner: string, repo: string, pr: number, actionId: string) {
-  while (true) {
-    const res = await fetch(`https://api.impri.dev/v1/actions/${actionId}`, {
-      headers: { Authorization: `Bearer ${IMPRI_KEY}` },
-    });
-    const { status } = await res.json();
-    if (status === "approved") {
-      await octokit.rest.pulls.merge({ owner, repo, pull_number: pr, merge_method: "squash" });
-      await fetch(`https://api.impri.dev/v1/actions/${actionId}/result`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${IMPRI_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "executed" }),
-      });
-      return "merged";
-    }
-    if (status === "rejected" || status === "expired") return status;
-    await new Promise((r) => setTimeout(r, 15000));
+async function report(id, result) {
+  const res = await impri(`/v1/actions/${id}/result`, { method: "POST", body: JSON.stringify(result) });
+  if (!res.ok && res.status !== 409) throw new Error(`Impri ${res.status}`); // 409: another run reported first
+}
+
+async function execute(id) {
+  const card = await (await impri(`/v1/actions/${id}`)).json();
+  if (card.status !== "approved") return card.status; // pending, rejected, expired, executed…
+  const { repo, number, head_sha } = card.payload;
+  const res = await gh(`/repos/${repo}/pulls/${number}/merge`, { method: "PUT",
+    body: JSON.stringify({ sha: head_sha, merge_method: "squash" }) });
+  if (res.ok) {
+    await report(id, { status: "executed", payload: { merge_sha: (await res.json()).sha } });
+    return "merged";
   }
+  const pr = await getPr(repo, number);
+  if (pr.merged && pr.head.sha === head_sha) { // another run merged this head first
+    await report(id, { status: "executed", payload: { merge_sha: pr.merge_commit_sha } });
+    return "merged";
+  }
+  if (pr.state !== "open" || pr.head.sha !== head_sha) { // closed, or commits after the approval
+    await report(id, { status: "execute_failed", detail: `GitHub ${res.status}: head is no longer the approved commit` });
+    return "stale";
+  }
+  if (res.status === 405) return "waiting"; // GitHub's checks or reviews not met yet: retry later
+  throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 200)}`); // token or request problem
 }
+
+const [cmd, a, b] = process.argv.slice(2);
+console.log(cmd === "request" ? await request(a, Number(b)) : await execute(a));
 ```
 
-The `summary` in the preview should be more than a commit message — include what changed, why, and any risk notes the agent has. The person approving is deciding whether to ship, not re-reading the diff line by line.
+What each part is for:
+
+- **One card per commit.** The idempotency key carries the head SHA: asking twice for the same commit returns the same card, and a new push gets a new card.
+- **The merge names the commit.** GitHub's [merge endpoint](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request) takes `sha`, "SHA that pull request head must match to allow merge", and answers 409 when it doesn't. An approval can't merge code pushed after it.
+- **A failed merge is read back, not guessed.** Merged at the approved head means another run won: report `executed`. Head moved or PR closed: `execute_failed`. A 405 means GitHub's own rules aren't met yet (checks running, review missing): the card stays approved and the next run tries again. Any other status is a token or request problem, so the script fails loudly and the card waits for the fix.
+- **Run `execute` on a schedule** every few minutes, or add a `callback_url` to the card and run it from your [webhook](webhooks.md) receiver.
+- **Only the gate holds the Impri key**, because an `actions` key can decide cards as well as open them.
+
+Tokens: give main a rule that requires a pull request, with the agent off any bypass list. If the gate merges as a GitHub App that is also bound by the rule, a merge needs both GitHub's review and the card. Putting only the gate's App on the bypass list makes the card the approval for those PRs: a choice to make on purpose.
 
 ---
 
-## What the reviewer sees and does
+## What we ran
 
-The inbox card shows the PR title, the summary, and a link via `target_url` straight to the GitHub PR itself, so the reviewer can jump over and re-check the diff before deciding. Nothing here is editable (`editable: []`) — a merge decision is binary, there's no text field to adjust. That's a legitimate use of an empty `editable` array: not every action type benefits from human-editable content.
+On 2026-12-08, Node 22.22.2 ran the script above verbatim against a local Impri server and a stand-in for GitHub's two pull request endpoints that answers with the status codes GitHub documents (200, 403, 405, 409). Not against github.com itself.
 
-If your workflow instead wants the human to be able to tweak the merge commit message before merging, set `editable: ["preview.body"]` and read `decision.final_preview.body` as the commit message when calling `octokit.rest.pulls.merge`.
+- Same head requested twice: one card.
+- Pending and rejected cards: no merge call.
+- Approved: one merge with the approved SHA; the card became `executed` with the merge SHA as its result.
+- A commit pushed after the approval: GitHub 409, nothing merged, card `execute_failed`; requesting again opened a new card for the new head.
+- Approved while GitHub answered 405: the card stayed approved, and the retry merged it.
+- A gate token GitHub refused (403): the script exited with the error, the card stayed approved, and with the token fixed the next run merged it.
+- Two executors at once on one card: one merge, one `executed` record.
+- A closed PR: no card.
 
----
-
-## The chokepoint has to be the merge call, not the agent's intent
-
-This only works if the merge script above is the *only* code path with permission to hit the GitHub merge API. If the agent also holds a `GITHUB_TOKEN` with merge scope and could call the API directly from its own tool loop, it can route around the gate entirely — Impri has no visibility into calls it's never told about. Scope the merge-capable credential to the wrapper script alone; give the agent a token that can open PRs and push commits, not merge them. See [the SDK integrations](integrations.md) for patterns on isolating the executor from the agent's own credentials.
-
-For agents built on Claude Code or another MCP client, the same flow is available as three tool calls instead of raw HTTP — see [the MCP guide](mcp.md).
-
----
-
-## What this doesn't replace
-
-Impri doesn't review the code. It doesn't run your test suite or static analysis, and it has no opinion about whether the diff is correct — it just makes sure a specific human saw the merge request and said yes before it happened. Branch protection rules, required reviews, and CI checks are still doing their normal job upstream of this; Impri is the last gate on the specific action of merging.
+Impri doesn't read the diff, run your checks or merge anything itself. It holds the decision; the gate is only real while the gate's token is the one way to merge.
 
 ---
 
-New to this pattern? Start with the [quickstart](quickstart.md) to get an API key, then read the general [human approval integration guide](how-to-add-human-approval-to-an-ai-agent.md) for the full push/poll/execute flow this page builds on.
+## Next step
+
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1) or [self-host it](self-hosting.md), create an `actions` key for the gate, not the agent, and run `request` on one open PR: the card shows the head commit and links to the diff. For agents that should ask before acting, not only before merging, see [human approval in your coding agent](how-to-get-human-approval-into-your-coding-agent.md) and [CI/CD agents](human-in-the-loop-ci-cd-ai-agents.md).
