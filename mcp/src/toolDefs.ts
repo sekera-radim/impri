@@ -99,12 +99,12 @@ Example — send a draft Reddit reply for review:
         expires_in: {
           type: "number",
           description:
-            "Seconds until the action auto-expires (default 86400 = 24 h). After expiry the status becomes 'expired' and no decision can be made.",
+            "Seconds until the action auto-expires (300–2592000; default 259200 = 72 h). After expiry the status becomes 'expired' and no decision can be made.",
         },
         idempotency_key: {
           type: "string",
           description:
-            "Stable key to prevent duplicate submissions on retry. The same key within 24 h returns the original action instead of creating a new one.",
+            "Stable key to prevent duplicate submissions on retry. The same key returns the original action, whatever its status, instead of creating a new one; use a new key to ask again.",
         },
         editable: {
           type: "array",

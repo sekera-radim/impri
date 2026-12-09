@@ -125,7 +125,7 @@ Submit a proposed action for human approval. Returns the `action_id` and the inb
 | `payload` | any | No | Opaque data stored and returned with the action |
 | `target_url` | string | No | Link shown to the reviewer |
 | `expires_in` | integer | No | Seconds until the action expires (300–2 592 000; default 259 200) |
-| `idempotency_key` | string | No | Deduplication key; auto-generated from content if omitted |
+| `idempotency_key` | string | No | Deduplication key: the same key returns the existing action, whatever its status. Without one, an identical pending action (same kind, title and preview body) is returned instead of a new one |
 | `editable` | string[] | No | Dot-paths the reviewer may modify, e.g. `["preview.body"]` |
 
 **Output:**
