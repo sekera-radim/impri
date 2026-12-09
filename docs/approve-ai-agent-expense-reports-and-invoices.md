@@ -10,6 +10,8 @@ An AP agent reads incoming vendor invoices (email attachments, a shared inbox, a
 
 This is a worse candidate for "just let it run" than most agent tasks, because the two most common invoice-agent bugs — double-processing the same invoice, and misreading a decimal point from OCR — both look completely normal in a log until the money is already gone.
 
+When the risk sits earlier, in the extraction itself (a total the OCR misread that should be corrected before it reaches the ledger), see [human-in-the-loop document validation tools compared](human-in-the-loop-document-validation-tools-compared.md): what the review services still offer new customers, and a review step in front of the write.
+
 ## Wiring the gate into an AP agent
 
 The agent pushes one action per invoice or expense report, waits for a decision, and only calls your payment API once it gets `approved` back.
