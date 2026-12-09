@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/mcp">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"MCP Server","description":"The @impri/mcp package exposes Impri's approval and watcher workflows as MCP (Model Context Protocol) tools. It works with any MCP-compatible client: Claude…","url":"https://impri.dev/docs/mcp","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-10-09","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"MCP Server"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"MCP Server","description":"The @impri/mcp package exposes Impri's approval and watcher workflows as MCP (Model Context Protocol) tools. It works with any MCP-compatible client: Claude…","url":"https://impri.dev/docs/mcp","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"MCP Server"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>MCP Server</span>
     </nav>
     <h1>MCP Server</h1>
-<p class="doc-updated">Updated <time datetime="2026-10-09">2026-10-09</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-09">2026-12-09</time></p>
 <p>The <code>@impri/mcp</code> package exposes Impri&#39;s approval and watcher workflows as <a href="https://spec.modelcontextprotocol.io/" target="_blank" rel="noopener">MCP (Model Context Protocol)</a> tools. It works with any MCP-compatible client: Claude Code, Claude Desktop, Cursor, and other agent runtimes.</p>
 <p>No SDK code required — the agent calls the tools directly. The MCP server handles all HTTP communication, polling, and error formatting internally.</p>
 <hr>
@@ -273,7 +273,7 @@ IMPRI_BASE_URL=https://api.impri.dev</code></pre></div>
 <td><code>idempotency_key</code></td>
 <td>string</td>
 <td>No</td>
-<td>Deduplication key; auto-generated from content if omitted</td>
+<td>Deduplication key: the same key returns the existing action, whatever its status. Without one, an identical pending action (same kind, title and preview body) is returned instead of a new one</td>
 </tr>
 <tr>
 <td><code>editable</code></td>
