@@ -81,6 +81,7 @@ Start from where your agent already lives, not from a feature list:
 - Already orchestrating in n8n or Temporal? Use its wait/signal node as the pause point.
 - Is the agent opening pull requests? Your Git host's required reviews are the code review. [Human-in-the-loop review for AI agent pull requests](approve-ai-agent-pull-requests-before-merge.md) compares what GitHub, Copilot and GitLab enforce and shows a merge gate that merges only the commit the reviewer approved.
 - Need the inbox, human-edit, and audit trail without building it, regardless of framework? That's what a dedicated gate is for — see the [minimal REST/MCP integration](how-to-add-human-approval-to-an-ai-agent.md).
+- Is the agent extracting fields from documents such as invoices or forms? Amazon A2I is closed to new customers and Google's Document AI review is deprecated; [human-in-the-loop document validation tools compared](human-in-the-loop-document-validation-tools-compared.md) lists what is left and gates the write to your system of record.
 - Is the approver always the user whose account the agent acts on? An identity provider's consent flow can cover that: Auth0's asynchronous authorization asks that user on their phone and hands the agent a token. It can't send the decision to anyone else — see [human-in-the-loop approvals with Auth0](human-in-the-loop-approvals-with-auth0.md).
 
 None of these are mutually exclusive. Most real setups combine a framework-native pause with a dedicated gate behind it, because the pause and the inbox solve different halves of the problem.
