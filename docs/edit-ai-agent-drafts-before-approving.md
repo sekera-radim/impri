@@ -69,6 +69,8 @@ Both are valid; which one fits depends on how far off the draft is.
 
 Avoid making highly structured fields (prices, recipient addresses, account IDs) editable free-text — a typo'd dollar amount that a reviewer approves without noticing is worse than forcing a clean regenerate. Keep `editable` to prose fields like `preview.body`.
 
+The exception is a field a person exists to correct, such as an invoice total the extractor misread. There, editable `payload.*` fields work if your executor re-validates the value before the write and keeps the model's original reading next to it: an approved payload edit replaces the value and produces no `diff`. [Human-in-the-loop document validation](human-in-the-loop-document-validation-tools-compared.md) shows that setup, run end to end.
+
 ---
 
 ## What Impri does not do here
