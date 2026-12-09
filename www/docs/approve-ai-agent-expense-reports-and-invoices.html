@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-ai-agent-expense-reports-and-invoices">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Expense Reports and Invoices","description":"Put a human approval gate in front of an AI accounts-payable agent so no invoice gets paid and no expense gets reimbursed without someone actually saying yes.","url":"https://impri.dev/docs/approve-ai-agent-expense-reports-and-invoices","inLanguage":"en","datePublished":"2026-09-20","dateModified":"2026-09-20","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Expense Reports and Invoices"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Expense Reports and Invoices","description":"Put a human approval gate in front of an AI accounts-payable agent so no invoice gets paid and no expense gets reimbursed without someone actually saying yes.","url":"https://impri.dev/docs/approve-ai-agent-expense-reports-and-invoices","inLanguage":"en","datePublished":"2026-09-20","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Expense Reports and Invoices"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,12 +154,13 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Approve AI Agent Expense Reports and Invoices</span>
     </nav>
     <h1>Approve AI Agent Expense Reports and Invoices</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-20">2026-09-20</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-09">2026-12-09</time></p>
 <p>Put a human approval gate in front of an AI accounts-payable agent so no invoice gets paid and no expense gets reimbursed without someone actually saying yes.</p>
 <hr>
 <h2 id="the-scenario">The scenario</h2>
 <p>An AP agent reads incoming vendor invoices (email attachments, a shared inbox, an OCR pipeline), matches them against purchase orders, and decides what to pay and when. A parallel version handles employee expense reports: it checks receipts against policy and proposes a reimbursement. Both are the same shape of problem — the agent is confident, the amounts are real money, and the failure mode (a duplicate payment, a mis-scanned amount, a receipt for something against policy) is not something you want discovered after the transfer clears.</p>
 <p>This is a worse candidate for &quot;just let it run&quot; than most agent tasks, because the two most common invoice-agent bugs — double-processing the same invoice, and misreading a decimal point from OCR — both look completely normal in a log until the money is already gone.</p>
+<p>When the risk sits earlier, in the extraction itself (a total the OCR misread that should be corrected before it reaches the ledger), see <a href="human-in-the-loop-document-validation-tools-compared">human-in-the-loop document validation tools compared</a>: what the review services still offer new customers, and a review step in front of the write.</p>
 <h2 id="wiring-the-gate-into-an-ap-agent">Wiring the gate into an AP agent</h2>
 <p>The agent pushes one action per invoice or expense report, waits for a decision, and only calls your payment API once it gets <code>approved</code> back.</p>
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os, time, requests

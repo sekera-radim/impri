@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/edit-ai-agent-drafts-before-approving">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Edit AI Agent Drafts Before You Approve Them","description":"Let a human fix a typo or soften a line in an AI agent's draft before approving it, so the agent executes exactly the edited version — not the original.","url":"https://impri.dev/docs/edit-ai-agent-drafts-before-approving","inLanguage":"en","datePublished":"2026-08-18","dateModified":"2026-11-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Edit AI Agent Drafts Before You Approve Them"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Edit AI Agent Drafts Before You Approve Them","description":"Let a human fix a typo or soften a line in an AI agent's draft before approving it, so the agent executes exactly the edited version — not the original.","url":"https://impri.dev/docs/edit-ai-agent-drafts-before-approving","inLanguage":"en","datePublished":"2026-08-18","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Edit AI Agent Drafts Before You Approve Them"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Edit AI Agent Drafts Before You Approve Them</span>
     </nav>
     <h1>Edit AI Agent Drafts Before You Approve Them</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-12">2026-11-12</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-09">2026-12-09</time></p>
 <p>Let a human fix a typo or soften a line in an AI agent&#39;s draft before approving it, so the agent executes exactly the edited version — not the original.</p>
 <hr>
 <h2 id="reject-is-too-blunt-for-a-draft-that39s-90-right">Reject is too blunt for a draft that&#39;s 90% right</h2>
@@ -220,6 +220,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </tbody></table>
 </div>
 <p>Avoid making highly structured fields (prices, recipient addresses, account IDs) editable free-text — a typo&#39;d dollar amount that a reviewer approves without noticing is worse than forcing a clean regenerate. Keep <code>editable</code> to prose fields like <code>preview.body</code>.</p>
+<p>The exception is a field a person exists to correct, such as an invoice total the extractor misread. There, editable <code>payload.*</code> fields work if your executor re-validates the value before the write and keeps the model&#39;s original reading next to it: an approved payload edit replaces the value and produces no <code>diff</code>. <a href="human-in-the-loop-document-validation-tools-compared">Human-in-the-loop document validation</a> shows that setup, run end to end.</p>
 <hr>
 <h2 id="what-impri-does-not-do-here">What Impri does not do here</h2>
 <p>Impri stores the edit and hands you <code>final_preview</code> and <code>diff</code> — it does not validate that the edit makes sense, check it against a schema, or diff it against your business rules. If the reviewer pastes something unrelated into the body, that&#39;s what gets approved. The gate is &quot;a human looked at this and signed off on this exact text,&quot; not &quot;this text passed a content check.&quot; If you need the latter, validate <code>final_preview</code> in your own code before executing, the same way you&#39;d validate any external input.</p>

@@ -710,6 +710,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Human-in-the-Loop Approval for LangChain Agents: https://impri.dev/docs/human-in-the-loop-for-langchain-agents
 - Human-in-the-Loop Approvals With Auth0 for AI Agents: https://impri.dev/docs/human-in-the-loop-approvals-with-auth0
 - Human-in-the-Loop Checkpoints in LangGraph: https://impri.dev/docs/human-in-the-loop-langgraph
+- Human-in-the-Loop Document Validation Tools Compared: https://impri.dev/docs/human-in-the-loop-document-validation-tools-compared
 - Human-in-the-Loop Review for AI Agent Pull Requests: https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge
 - Human-in-the-Loop for AI Agent DNS and Infrastructure Changes: https://impri.dev/docs/human-in-the-loop-for-ai-agent-dns-and-infra-changes
 - Human-in-the-Loop for AI Agent Database Migrations: https://impri.dev/docs/human-in-the-loop-for-ai-agent-database-migrations
