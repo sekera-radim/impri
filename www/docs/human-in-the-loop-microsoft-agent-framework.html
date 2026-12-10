@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop in Microsoft Agent Framework","description":"Microsoft Agent Framework can pause a tool call for confirmation — here's how to wire that pause to a real human approval inbox instead of a console prompt.","url":"https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework","inLanguage":"en","datePublished":"2026-09-03","dateModified":"2026-09-03","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop in Microsoft Agent Framework"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop in Microsoft Agent Framework","description":"Microsoft Agent Framework can pause a tool call for confirmation — here's how to wire that pause to a real human approval inbox instead of a console prompt.","url":"https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework","inLanguage":"en","datePublished":"2026-09-03","dateModified":"2026-12-10","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop in Microsoft Agent Framework"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,12 +154,13 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop in Microsoft Agent Framework</span>
     </nav>
     <h1>Human-in-the-Loop in Microsoft Agent Framework</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-03">2026-09-03</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-10">2026-12-10</time></p>
 <p>Microsoft Agent Framework can pause a tool call for confirmation — here&#39;s how to wire that pause to a real human approval inbox instead of a console prompt.</p>
 <hr>
 <h2 id="what-agent-framework-gives-you-and-what-it-doesn39t">What Agent Framework gives you, and what it doesn&#39;t</h2>
 <p>Microsoft Agent Framework&#39;s approval pattern lets a function tool declare that it requires confirmation before running; the framework pauses the agent loop, surfaces the pending call, and resumes once your code returns a decision. That&#39;s the right shape — propose, pause, decide, execute — but the framework leaves the &quot;decide&quot; part to you. In a local console app that&#39;s a <code>Console.ReadLine()</code>. In anything that runs unattended (a scheduled job, a Teams bot, a background worker with no one watching stdin), you need somewhere durable to put that pending decision and something that notifies an actual person.</p>
 <p>That&#39;s the gap Impri fills. It doesn&#39;t replace Agent Framework&#39;s approval hook — it becomes the thing the hook calls into.</p>
+<p>Still on Semantic Kernel, the framework Agent Framework succeeds? The same gate works there as an auto function invocation filter: <a href="human-in-the-loop-semantic-kernel">Human-in-the-Loop for Semantic Kernel Function Calls</a>.</p>
 <hr>
 <h2 id="wrapping-a-sensitive-tool-call">Wrapping a sensitive tool call</h2>
 <p>Say the agent manages IT support tickets: it can read tickets, draft resolutions, and — the sensitive part — close a ticket and post the resolution to a Teams channel. Closing a ticket is hard to undo cleanly (reopening loses the original SLA clock), so it&#39;s the one tool worth gating.</p>
@@ -234,10 +235,10 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/human-in-the-loop-semantic-kernel">Human-in-the-Loop for Microsoft Semantic Kernel Agents</a></li>
 <li><a href="../docs/human-in-the-loop-vs-full-autonomy">Human-in-the-Loop vs Full Autonomy for AI Agents</a></li>
 <li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
 <li><a href="../docs/hitl-tools-for-llm-agents-compared">4 Types of Human-in-the-Loop Tools, Compared</a></li>
+<li><a href="../docs/how-to-pause-an-ai-agent-for-human-input">How to Pause an AI Agent for Human Input</a></li>
   </ul>
 </nav>
   </main>
