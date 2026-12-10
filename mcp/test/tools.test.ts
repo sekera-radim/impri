@@ -543,6 +543,27 @@ describe("API error mapping", () => {
     ).rejects.toThrow(/not found/i);
   });
 
+  it("passes the server's reason through on 409", async () => {
+    mockFetch.mockResolvedValue(
+      mockErr(409, {
+        message: 'Cannot set result: action is in state "pending", expected "approved"',
+      }),
+    );
+
+    const err = await reportResult(config, { action_id: "act_1", status: "executed" }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toContain('action is in state "pending", expected "approved"');
+    expect((err as Error).message).not.toMatch(/idempotency_key/);
+  });
+
+  it("explains a 409 without a server message", async () => {
+    mockFetch.mockResolvedValue(mockErr(409, {}));
+
+    await expect(
+      reportResult(config, { action_id: "act_1", status: "executed" }),
+    ).rejects.toThrow(/current state doesn't allow this/);
+  });
+
   it("maps 410 to an expired action error", async () => {
     mockFetch.mockResolvedValue(mockErr(410, { message: "Gone" }));
 

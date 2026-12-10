@@ -113,8 +113,11 @@ async function throwApiError(res: TransportResponse): Promise<never> {
         "Resource not found — verify the action_id is correct and belongs to this API key.",
       );
     case 409:
+      // The API answers 409 when the action's state forbids the call: a result
+      // for an action that isn't approved, a decision on one already decided.
+      // An idempotency_key replay is not a conflict: it returns the action.
       throw new Error(
-        "Conflict — an action with this idempotency_key already exists; use impri_await_decision to check its status.",
+        `Conflict — ${detail || "the action's current state doesn't allow this"}. Use impri_await_decision to check its status.`,
       );
     case 410:
       throw new Error(
