@@ -10,6 +10,8 @@ Microsoft Agent Framework's approval pattern lets a function tool declare that i
 
 That's the gap Impri fills. It doesn't replace Agent Framework's approval hook — it becomes the thing the hook calls into.
 
+Still on Semantic Kernel, the framework Agent Framework succeeds? The same gate works there as an auto function invocation filter: [Human-in-the-Loop for Semantic Kernel Function Calls](human-in-the-loop-semantic-kernel.md).
+
 ---
 
 ## Wrapping a sensitive tool call
