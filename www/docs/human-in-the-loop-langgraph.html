@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-langgraph">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Checkpoints in LangGraph","description":"LangGraph's interrupt() pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.","url":"https://impri.dev/docs/human-in-the-loop-langgraph","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-11-09","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Checkpoints in LangGraph"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Checkpoints in LangGraph","description":"LangGraph's interrupt() pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.","url":"https://impri.dev/docs/human-in-the-loop-langgraph","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Checkpoints in LangGraph"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop Checkpoints in LangGraph</span>
     </nav>
     <h1>Human-in-the-Loop Checkpoints in LangGraph</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-09">2026-11-09</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
 <p>LangGraph&#39;s <code>interrupt()</code> pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.</p>
 <hr>
 <h2 id="the-difference-from-a-polling-tool">The difference from a polling tool</h2>
@@ -246,7 +246,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <ul>
 <li><a href="quickstart">Quickstart</a> — get an API key and push your first action</li>
 <li><a href="sdk-typescript">TypeScript SDK</a> — a typed client instead of raw <code>fetch</code> calls</li>
-<li><a href="webhooks">Webhooks</a> — trigger the resume the moment a decision lands, instead of polling on an interval</li>
+<li><a href="webhooks">Webhooks</a> — trigger the resume from a webhook instead of a poller; deliveries go out on Impri&#39;s 60-second tick, up to a minute after the decision, while the 10-second poller above sees it within 10 seconds</li>
 </ul>
 
     <aside class="doc-cta" aria-label="Try Impri">

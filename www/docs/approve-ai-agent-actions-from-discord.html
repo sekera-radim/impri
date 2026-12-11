@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-ai-agent-actions-from-discord">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Actions From Discord","description":"Route your AI agent's pending actions straight into the Discord server your team already lives in, and approve or reject them with a single button click.","url":"https://impri.dev/docs/approve-ai-agent-actions-from-discord","inLanguage":"en","datePublished":"2026-08-14","dateModified":"2026-11-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Actions From Discord"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Actions From Discord","description":"Route your AI agent's pending actions straight into the Discord server your team already lives in, and approve or reject them with a single button click.","url":"https://impri.dev/docs/approve-ai-agent-actions-from-discord","inLanguage":"en","datePublished":"2026-08-14","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Actions From Discord"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Approve AI Agent Actions From Discord</span>
     </nav>
     <h1>Approve AI Agent Actions From Discord</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-12">2026-11-12</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
 <p>Route your AI agent&#39;s pending actions straight into the Discord server your team already lives in, and approve or reject them with a single button click.</p>
 <hr>
 <h2 id="why-discord-instead-of-a-separate-inbox">Why Discord instead of a separate inbox</h2>
@@ -218,11 +218,11 @@ pre code.hljs{display:block;overflow-x:auto}
 }</code></pre></div>
 <p>The agent code never mentions Discord — it just calls the three MCP tools. Which channel the notification lands on is configuration on the Impri side, set once when you wire up the Discord bot.</p>
 <h2 id="what-a-reviewer-sees-and-does">What a reviewer sees and does</h2>
-<p>The embed shows the title, the markdown preview rendered inline, and an expiry countdown. A click on <strong>Approve</strong> or <strong>Reject</strong> updates the message in place (so there&#39;s no race between two people clicking at once — the first click wins, the embed updates to show who decided and when) and the agent&#39;s <code>impri_await_decision</code> call returns within its next poll cycle.</p>
+<p>The embed shows &quot;Action Pending:&quot; with the title, the kind and a <strong>Review in Impri</strong> link to the card. The preview itself stays on the card, so put what the reviewer decides on (the PR number and title here) in the title. The first click from someone on the allow-list wins: Impri records one decision, replaces the embed with &quot;✅ Approved&quot; or &quot;❌ Rejected&quot; and &quot;Decision by @user&quot;, and removes the buttons; a later click gets &quot;Already decided&quot;. The agent&#39;s <code>impri_await_decision</code> call, which polls every 5 seconds, returns on its next check.</p>
 <h2 id="boundaries">Boundaries</h2>
 <p>Impri&#39;s Discord channel is a notification and decision-capture surface — it does not run your merge, does not inspect the diff for correctness, and does not replace CI. The actual gate is still the pattern from <a href="how-to-add-human-approval-to-an-ai-agent">the integration guide</a>: your agent&#39;s execution code must only run after <code>status: &quot;approved&quot;</code> comes back, and the wrapper around <code>mergePullRequest</code> needs to be the agent&#39;s only path to actually merging — otherwise a determined agent (or a bug) can route around the approval entirely.</p>
 <h2 id="next-step">Next step</h2>
-<p>If you haven&#39;t set up an API key yet, start with the <a href="quickstart">quickstart</a>, then follow <a href="discord-approval">Discord Approval Bot</a> to invite the bot and flip on <code>approval_mode</code> for your channel.</p>
+<p>If you haven&#39;t set up an API key yet, start with the <a href="quickstart">quickstart</a>, then follow <a href="discord-approval">Discord Approval Bot</a> to invite the bot and flip on <code>approval_mode</code> for your channel. If your team lives in Slack instead, the same flow is in <a href="approve-ai-agent-actions-from-slack">Approve AI agent actions from Slack</a>, with a comparison of the Slack approval tools.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -239,7 +239,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <li><a href="../docs/approval-inbox-vs-slack-buttons">Slack Approve Buttons vs an Approval Inbox for AI Agents</a></li>
 <li><a href="../docs/approve-ai-agent-actions-from-telegram">Approve AI Agent Actions From Telegram</a></li>
 <li><a href="../docs/approve-ai-agent-actions-by-email">Approve AI Agent Actions by Email</a></li>
-<li><a href="../docs/one-tap-approve-reject-for-ai-agents">One-Tap Approve/Reject for AI Agent Actions</a></li>
+<li><a href="../docs/approve-multiple-ai-agent-actions-at-once">How to Approve Multiple Pending AI Agent Actions at Once</a></li>
   </ul>
 </nav>
   </main>

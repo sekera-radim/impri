@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approval-inbox-vs-slack-buttons">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Slack Approve Buttons vs an Approval Inbox for AI Agents","description":"A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.","url":"https://impri.dev/docs/approval-inbox-vs-slack-buttons","inLanguage":"en","datePublished":"2026-08-09","dateModified":"2026-11-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Slack Approve Buttons vs an Approval Inbox for AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Slack Approve Buttons vs an Approval Inbox for AI Agents","description":"A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.","url":"https://impri.dev/docs/approval-inbox-vs-slack-buttons","inLanguage":"en","datePublished":"2026-08-09","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Slack Approve Buttons vs an Approval Inbox for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Slack Approve Buttons vs an Approval Inbox for AI Agents</span>
     </nav>
     <h1>Slack Approve Buttons vs an Approval Inbox for AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-30">2026-11-30</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
 <p>A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox&#39;s.</p>
 <hr>
 <h2 id="what-a-slack-button-gives-you">What a Slack button gives you</h2>
@@ -248,7 +248,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </div>
 <h2 id="what-slack-buttons-don39t-do-even-with-impri">What Slack buttons don&#39;t do, even with Impri</h2>
 <ul>
-<li><strong>The draft isn&#39;t in Slack.</strong> The message carries the title and kind, not the body. A reviewer who wants to read or change the email opens the card in the inbox; a Slack click approves the text as proposed.</li>
+<li><strong>The draft isn&#39;t in Slack.</strong> The message carries the title, the kind and a Review in Impri link to the card, not the body. A reviewer who wants to read or change the email opens the card; a Slack click approves the text as proposed. How an agent waits for that click, and how other tools&#39; Slack approvals compare, is in <a href="approve-ai-agent-actions-from-slack">Approve AI agent actions from Slack</a>.</li>
 <li><strong>Inbox decisions don&#39;t update Slack.</strong> The buttons stay until someone clicks and is told it&#39;s decided.</li>
 <li><strong>Expiry runs once a minute.</strong> A sweep marks cards past <code>expires_at</code> as expired. In our run a click 30 seconds after <code>expires_at</code> still approved the card, so don&#39;t count on second-level precision.</li>
 </ul>
@@ -269,10 +269,10 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approve-ai-agent-actions-from-slack">Approve AI Agent Actions From Slack</a></li>
 <li><a href="../docs/approve-slack-messages-from-an-ai-agent">Approve Slack Messages From an AI Agent</a></li>
 <li><a href="../docs/approve-ai-agent-actions-from-telegram">Approve AI Agent Actions From Telegram</a></li>
 <li><a href="../docs/approve-ai-agent-actions-from-discord">Approve AI Agent Actions From Discord</a></li>
+<li><a href="../docs/approval-inbox-for-ai-agents">One Approval Inbox for All Your AI Agents</a></li>
   </ul>
 </nav>
   </main>

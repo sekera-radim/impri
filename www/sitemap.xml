@@ -16,14 +16,14 @@
   <url><loc>https://impri.dev/docs/approval-gate-for-webhook-triggered-agents</loc><lastmod>2026-07-25</lastmod></url>
   <url><loc>https://impri.dev/docs/approval-inbox-for-ai-agents</loc><lastmod>2026-11-12</lastmod></url>
   <url><loc>https://impri.dev/docs/approval-inbox-vs-email-approval-chains</loc><lastmod>2026-11-11</lastmod></url>
-  <url><loc>https://impri.dev/docs/approval-inbox-vs-slack-buttons</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://impri.dev/docs/approval-inbox-vs-slack-buttons</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://impri.dev/docs/approval-inbox-vs-spreadsheet-approval-tracking</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://impri.dev/docs/approval-workflow-for-ai-marketing-automation</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-access-permission-grants</loc><lastmod>2026-10-13</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-actions-by-email</loc><lastmod>2026-10-15</lastmod></url>
-  <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-discord</loc><lastmod>2026-11-12</lastmod></url>
-  <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-slack</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-telegram</loc><lastmod>2026-11-11</lastmod></url>
+  <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-discord</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-slack</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-telegram</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-your-phone</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-ad-spend-and-marketing-budget-changes</loc><lastmod>2026-09-25</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-calendar-changes</loc><lastmod>2026-11-13</lastmod></url>
@@ -149,7 +149,7 @@
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-supply-chain-ai-agents</loc><lastmod>2026-09-23</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-travel-booking-ai-agents</loc><lastmod>2026-09-23</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-langchain-deep-agents</loc><lastmod>2026-11-17</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-in-the-loop-langgraph</loc><lastmod>2026-11-09</lastmod></url>
+  <url><loc>https://impri.dev/docs/human-in-the-loop-langgraph</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-llamaindex-agents</loc><lastmod>2026-11-20</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-openai-agents-sdk</loc><lastmod>2026-11-15</lastmod></url>

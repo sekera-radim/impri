@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Approve AI Agent Actions From Slack — Impri Docs</title>
-<meta name="description" content="Connect Impri to Slack and your AI agent's proposed actions land in a channel where you can approve or reject them with a single tap — no dashboard required.">
+<meta name="description" content="To approve AI agent actions from Slack, file each action as an Impri card: Slack shows Approve and Reject, and your code runs only what a person approved.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="Approve AI Agent Actions From Slack — Impri Docs">
-<meta property="og:description" content="Connect Impri to Slack and your AI agent's proposed actions land in a channel where you can approve or reject them with a single tap — no dashboard required.">
+<meta property="og:description" content="To approve AI agent actions from Slack, file each action as an Impri card: Slack shows Approve and Reject, and your code runs only what a person approved.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/approve-ai-agent-actions-from-slack">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-ai-agent-actions-from-slack">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Actions From Slack","description":"Connect Impri to Slack and your AI agent's proposed actions land in a channel where you can approve or reject them with a single tap — no dashboard required.","url":"https://impri.dev/docs/approve-ai-agent-actions-from-slack","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-11-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Actions From Slack"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Actions From Slack","description":"To approve AI agent actions from Slack, file each action as an Impri card: Slack shows Approve and Reject, and your code runs only what a person approved.","url":"https://impri.dev/docs/approve-ai-agent-actions-from-slack","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Actions From Slack"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,136 +154,181 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Approve AI Agent Actions From Slack</span>
     </nav>
     <h1>Approve AI Agent Actions From Slack</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-30">2026-11-30</time></p>
-<p>Connect Impri to Slack and your AI agent&#39;s proposed actions land in a channel where you can approve or reject them with a single tap — no dashboard required.</p>
+<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
+<p>To approve AI agent actions from Slack, file each action as an Impri card: Slack shows Approve and Reject, and your code runs only what a person approved.</p>
 <hr>
-<h2 id="how-it-works">How it works</h2>
-<p>When an agent pushes a proposed action to Impri, Impri routes the approval notification to wherever you&#39;ve configured it — including a Slack channel. The agent then polls for the decision. If you approve in Slack, the agent proceeds; if you reject, it stops. The agent code is identical regardless of which channel you use for approvals. What changes is the notification routing, which you configure once in the Impri dashboard.</p>
-<p>The message that arrives in Slack shows the action&#39;s title and kind with Approve / Reject buttons. The draft itself stays on the card in the Impri inbox. A click from someone on the channel&#39;s approver list records the decision immediately, and the polling agent picks it up on its next check.</p>
-<hr>
-<h2 id="setting-up-slack-notifications">Setting up Slack notifications</h2>
-<p>Connect your Slack workspace once via the Impri notifications settings: on the cloud with <strong>Add to Slack</strong>, self-hosted with your own Slack app. The full walk-through is in the <a href="slack-approval">Slack approval guide</a>. Once connected, every action your agent pushes triggers a Slack message automatically.</p>
-<p>Then add the Slack user IDs of the people who may approve to the channel. The list starts empty after Add to Slack, and a click from anyone not on it is refused. Every notification channel in a project receives every card: there is no per-agent or per-key routing.</p>
-<hr>
-<h2 id="the-agent-side">The agent side</h2>
-<p>The agent code follows the same push → poll → execute pattern regardless of approval channel. Here&#39;s a complete Python example for an agent that drafts a LinkedIn update and waits for your tap in Slack before posting it.</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> time
-<span class="hljs-keyword">import</span> httpx
-
-IMPRI_API_KEY = <span class="hljs-string">&quot;im_your_key_here&quot;</span>
-IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_and_wait</span>(<span class="hljs-params">draft: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">dict</span>] | <span class="hljs-literal">None</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Push a social post draft for approval. Returns (action_id, approved preview) or None.&quot;&quot;&quot;</span>
-
-    <span class="hljs-comment"># 1. Push the proposed action</span>
-    resp = httpx.post(
-        <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions&quot;</span>,
-        headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
-        json={
-            <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;social.post&quot;</span>,
-            <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">&quot;LinkedIn post: Q3 product update&quot;</span>,
-            <span class="hljs-string">&quot;preview&quot;</span>: {
-                <span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>,
-                <span class="hljs-string">&quot;body&quot;</span>: draft,
-            },
-            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">3600</span>,      <span class="hljs-comment"># 1 hour — stale social posts aren&#x27;t worth sending</span>
-            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],  <span class="hljs-comment"># let the reviewer fix wording before approving</span>
-        },
-        timeout=<span class="hljs-number">10</span>,
-    )
-    resp.raise_for_status()
-    action = resp.json()
-    action_id = action[<span class="hljs-string">&quot;id&quot;</span>]
-
-    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Action pending — check Slack. ID: <span class="hljs-subst">{action_id}</span>&quot;</span>)
-
-    <span class="hljs-comment"># 2. Poll until a human decides in Slack (or until expiry)</span>
-    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
-        result = httpx.get(
-            <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>,
-            headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
-            timeout=<span class="hljs-number">10</span>,
-        ).json()
-
-        status = result[<span class="hljs-string">&quot;status&quot;</span>]
-        <span class="hljs-keyword">if</span> status != <span class="hljs-string">&quot;pending&quot;</span>:
-            <span class="hljs-keyword">break</span>
-        time.sleep(<span class="hljs-number">10</span>)
-
-    <span class="hljs-keyword">if</span> status != <span class="hljs-string">&quot;approved&quot;</span>:
-        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Not proceeding — decision: <span class="hljs-subst">{status}</span>&quot;</span>)
-        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
-
-    <span class="hljs-comment"># 3. Return the final content (includes edits the reviewer made in the inbox)</span>
-    <span class="hljs-keyword">return</span> action_id, result[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>]
-
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">post_to_linkedin</span>(<span class="hljs-params">content: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    <span class="hljs-comment"># your actual LinkedIn posting code here</span>
-    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Posting: <span class="hljs-subst">{content}</span>&quot;</span>)
-
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">run_agent</span>(<span class="hljs-params">draft: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    approved = propose_and_wait(draft)
-    <span class="hljs-keyword">if</span> approved <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
-        <span class="hljs-keyword">return</span>  <span class="hljs-comment"># rejected or expired — nothing to post</span>
-
-    action_id, final_preview = approved
-    post_to_linkedin(final_preview[<span class="hljs-string">&quot;body&quot;</span>])
-
-    <span class="hljs-comment"># 4. Report result back to Impri (closes the audit record)</span>
-    httpx.post(
-        <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,
-        headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
-        json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>},
-        timeout=<span class="hljs-number">10</span>,
-    )</code></pre></div>
-<p>A few things worth noting:</p>
-<ul>
-<li><code>expires_in: 3600</code> keeps the approval window tight. A LinkedIn post about a product update that sat unapproved for two hours is probably no longer timely. Adjust this to match how quickly actions become stale.</li>
-<li><code>editable: [&quot;preview.body&quot;]</code> lets the reviewer rewrite the draft on the inbox card before approving. Slack buttons approve the draft as proposed. Either way the approved version comes back in <code>decision.final_preview.body</code>: always post that, not the original draft.</li>
-<li>A rejected or expired action returns from <code>propose_and_wait</code> as <code>None</code>. The posting code is never reached. That is the gate.</li>
-</ul>
-<hr>
-<h2 id="what-the-slack-card-shows">What the Slack card shows</h2>
-<p>When the notification arrives in Slack, the message includes:</p>
+<h2 id="three-things-decide-whether-a-slack-button-is-a-gate">Three things decide whether a Slack button is a gate</h2>
+<p>A button in a channel is only as good as the rules behind it: what the approver sees before clicking, who is allowed to click, and what happens when nobody does. Here is how the tools that offer Slack approval for agent actions answer those three, from their own docs as read on 2026-12-11:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Field</th>
-<th>Source</th>
+<th>Tool</th>
+<th>Your agent has to run on</th>
+<th>The Slack message shows</th>
+<th>Who may approve</th>
+<th>When nobody answers</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Action title</td>
-<td><code>title</code> from your push call</td>
+<td>n8n</td>
+<td>an n8n AI Agent node</td>
+<td>the tool name and arguments you put in the message template</td>
+<td>a user list you set; empty list = &quot;anyone who can see the message&quot;</td>
+<td>&quot;the workflow keeps waiting&quot;</td>
 </tr>
 <tr>
-<td>Kind</td>
-<td><code>kind</code> from your push call</td>
+<td>Agno</td>
+<td>an Agno agent, team or workflow served by AgentOS</td>
+<td>an interactive card in the thread</td>
+<td>not stated; the docs say the buttons &quot;are not an admin-role authorization system&quot;</td>
+<td>not stated</td>
 </tr>
 <tr>
-<td>Approve / Reject buttons</td>
-<td>when the channel is in approval mode (otherwise a &quot;Review in Impri&quot; link)</td>
+<td>Gumloop</td>
+<td>a Gumloop agent</td>
+<td>tool, intent and key arguments, plus Open in Gumloop</td>
+<td>the assigned approver</td>
+<td>state is saved; execution limits still apply</td>
+</tr>
+<tr>
+<td>Relevance AI</td>
+<td>a Relevance AI agent with a Slack trigger</td>
+<td>the tool and its parameters (changelog, 2026-01-19)</td>
+<td>not stated</td>
+<td>not stated</td>
+</tr>
+<tr>
+<td>Zapier Human in the Loop</td>
+<td>a Classic Zap (premium app)</td>
+<td>your message, the fields you map and a link to the step</td>
+<td>Zapier users you select, logged in to review (on Pro, only yourself)</td>
+<td>a timeout you set: skip and continue, or end the run</td>
+</tr>
+<tr>
+<td>GitLab Duo (19.5)</td>
+<td>GitLab&#39;s own Slack agent</td>
+<td>the tool and a readable rendering of the call, to the requester only</td>
+<td>only the user who asked</td>
+<td>not stated</td>
+</tr>
+<tr>
+<td>Impri</td>
+<td>any agent that can make an HTTP request or call an MCP tool</td>
+<td>title, kind and a Review in Impri link to the card</td>
+<td>the Slack user IDs on the channel&#39;s approver list</td>
+<td><code>expires_in</code> (300 s to 30 days); a sweep that runs once a minute then marks the card <code>expired</code></td>
 </tr>
 </tbody></table>
 </div>
-<p>The preview body, the expiry and editing stay on the card in the inbox. After a click, Impri replaces the message with the outcome, for example &quot;✅ Approved by @alice&quot;. What happens on a double click, a click from someone not on the list, or a click on an expired card is measured in <a href="approval-inbox-vs-slack-buttons">Slack approve buttons vs an approval inbox</a>.</p>
-<p>You can approve from the Slack mobile app, desktop app, or web — whichever is in reach when the notification arrives.</p>
+<p>Every platform&#39;s Slack approval works for agents built on that platform. Impri is the gate for the agent you wrote yourself: a LangGraph graph, an OpenAI Agents SDK tool, a cron script or an MCP client. It never runs the action; your code does, after the click.</p>
 <hr>
-<h2 id="when-slack-approval-fits">When Slack approval fits</h2>
-<p>Slack is a natural fit when you or your team already have Slack open and want approvals to arrive in the same place as other work notifications. It is especially useful for:</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<ol>
+<li><strong>Connect a channel in approval mode.</strong> On the cloud, <strong>Add to Slack</strong> in the notification settings; self-hosted, your own Slack app. The <a href="slack-approval">Slack approval guide</a> has both.</li>
+<li><strong>Add the approvers&#39; Slack user IDs.</strong> The list starts empty after Add to Slack. A click from anyone not on it is refused and the card stays pending.</li>
+</ol>
+<p>Every notification channel in a project receives every card: there is no per-agent routing, so give a team that approves different things its own project.</p>
+<hr>
+<h2 id="the-agent-side-a-refund-that-waits-for-a-click">The agent side: a refund that waits for a click</h2>
+<p>The refund tool files the refund instead of issuing it, waits for the decision, and issues exactly what the card holds:</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> time
+
+<span class="hljs-keyword">import</span> httpx
+
+IMPRI = os.environ.get(<span class="hljs-string">&quot;IMPRI_BASE&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_refund</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span>, amount: <span class="hljs-built_in">str</span>, reason: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The agent&#x27;s refund tool: it files the refund for approval instead of issuing it.&quot;&quot;&quot;</span>
+    r = httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">10</span>, json={
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;refund.issue&quot;</span>,
+        <span class="hljs-comment"># Slack shows the title and the kind: put what the approver decides on in the title.</span>
+        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Refund <span class="hljs-subst">{amount}</span> EUR on order <span class="hljs-subst">{order_id}</span>&quot;</span>,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">f&quot;**Reason:** <span class="hljs-subst">{reason}</span>&quot;</span>},
+        <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount&quot;</span>: amount},
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;refund:<span class="hljs-subst">{order_id}</span>&quot;</span>,  <span class="hljs-comment"># a retried run gets the same card back</span>
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">3600</span>,
+    })
+    r.raise_for_status()
+    <span class="hljs-keyword">return</span> r.json()[<span class="hljs-string">&quot;id&quot;</span>]
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">wait_for_decision</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span>, every: <span class="hljs-built_in">float</span> = <span class="hljs-number">5.0</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+        action = httpx.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">10</span>).json()
+        <span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
+            <span class="hljs-keyword">return</span> action
+        time.sleep(every)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">issue_refund</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span>, amount: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;refunded <span class="hljs-subst">{amount}</span> EUR on order <span class="hljs-subst">{order_id}</span>&quot;</span>)  <span class="hljs-comment"># your payment provider&#x27;s call</span>
+
+
+action_id = propose_refund(<span class="hljs-string">&quot;1042&quot;</span>, <span class="hljs-string">&quot;120.00&quot;</span>, <span class="hljs-string">&quot;Parcel lost, carrier confirmed&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;card:&quot;</span>, action_id, flush=<span class="hljs-literal">True</span>)
+action = wait_for_decision(action_id)
+<span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;approved&quot;</span>:
+    issue_refund(action[<span class="hljs-string">&quot;payload&quot;</span>][<span class="hljs-string">&quot;order_id&quot;</span>], action[<span class="hljs-string">&quot;payload&quot;</span>][<span class="hljs-string">&quot;amount&quot;</span>])
+    httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">10</span>,
+               json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>})
+<span class="hljs-keyword">else</span>:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;no refund, the card is&quot;</span>, action[<span class="hljs-string">&quot;status&quot;</span>])  <span class="hljs-comment"># rejected, expired, or already executed</span></code></pre></div>
 <ul>
-<li>Social media drafts where timing matters (short <code>expires_in</code>)</li>
-<li>Outreach emails where one person on the team should review before send</li>
-<li>Publishing pipelines where a content team needs sign-off</li>
+<li><strong>The title is what Slack shows.</strong> Put the facts the approver decides on (amount, order) in it, up to 500 characters on one line. The reason sits in the preview, one tap away behind Review in Impri.</li>
+<li><strong>Issue what the card holds.</strong> The amounts come from <code>action[&quot;payload&quot;]</code>, the copy a person approved, not from the agent&#39;s memory of what it asked for.</li>
+<li><strong>A rerun can&#39;t refund twice.</strong> With the same <code>idempotency_key</code> Impri returns the existing card. Run again after the refund, the script got the <code>executed</code> card back, sent no new Slack message and refunded nothing.</li>
 </ul>
-<p>If you need approvals routed to a mobile push with no app required, see <a href="notifications">notifications</a> for ntfy and web push options. If your team uses Telegram instead, the setup is covered in the <a href="telegram-approval">Telegram approval docs</a>.</p>
 <hr>
-<h2 id="next-steps">Next steps</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on the cloud</a> and connect Slack with <strong>Add to Slack</strong>, or <a href="quickstart">self-host Impri</a> and follow the <a href="slack-approval">Slack approval guide</a>. Then run the agent above with your key and approve its first post from the channel.</p>
-<p>For a full explanation of the push → approve → execute pattern and how to make the gate genuinely binding, see <a href="how-to-add-human-approval-to-an-ai-agent">How to Add Human Approval to an AI Agent</a>.</p>
+<h2 id="what-happened-in-a-test-run">What happened in a test run</h2>
+<p>We ran this script on 2026-12-11 against a local Impri server built from the current code, with Slack&#39;s API answered by a local stub and the clicks signed with the channel&#39;s signing secret the way Slack signs them:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Card filed</td>
+<td>one Slack message: &quot;Action Pending: Refund 120.00 EUR on order 1042&quot;, Kind <code>refund.issue</code>, a Review in Impri link, ✅ Approve and ❌ Reject</td>
+</tr>
+<tr>
+<td>Click from a member not on the list</td>
+<td>answered in 28 ms with &quot;⛔ Not authorized to approve in this project&quot;, visible only to them; the card stayed <code>pending</code></td>
+</tr>
+<tr>
+<td>Click from the approver</td>
+<td>message replaced with &quot;✅ Approved by @alice&quot;; decision <code>channel: slack</code>; audit log actor &quot;alice (Slack)&quot;</td>
+</tr>
+<tr>
+<td>Polling every 5 s</td>
+<td>the refund ran 4.6 s after the click, then the script reported <code>executed</code></td>
+</tr>
+<tr>
+<td><code>callback_url</code> instead of polling</td>
+<td>the decision reached the receiver 4.3 s, 30.9 s and 19.2 s after the click in three runs; the deliveries landed about 60 s apart</td>
+</tr>
+</tbody></table>
+</div>
+<p>What a second click, a stale request or a click after expiry does is measured in <a href="approval-inbox-vs-slack-buttons">Slack approve buttons vs an approval inbox</a>.</p>
+<hr>
+<h2 id="webhook-or-polling">Webhook or polling?</h2>
+<p>A <code>callback_url</code> doesn&#39;t fire at the click. Impri queues the delivery and sends it on the server&#39;s 60-second tick, so it lands anywhere up to a minute later; a card decided before its creation delivery went out arrived twice, both copies saying <code>approved</code>. Polling every 5 seconds sees a decision within about 5 seconds (one interval plus a request), whatever the tick does.</p>
+<p>Use the webhook when nothing of the agent runs while it waits (a serverless function, a queue worker) and a minute doesn&#39;t matter. Poll when someone is waiting on the other end. Either way, make the code that acts safe to run twice, as the <a href="webhooks">webhooks</a> page explains.</p>
+<hr>
+<h2 id="when-slack-is-the-wrong-place">When Slack is the wrong place</h2>
+<ul>
+<li><strong>The approver should change the draft.</strong> The buttons approve the card as filed. Editing happens on the inbox card for fields the agent marks <code>editable</code>, and the edited version comes back in <code>decision.final_preview</code>.</li>
+<li><strong>The action carries secrets or personal data.</strong> The title goes to Slack. Keep it to what the channel may see; the rest stays on the card.</li>
+<li><strong>You gate messages the agent posts to Slack.</strong> That&#39;s a different problem: see <a href="approve-slack-messages-from-an-ai-agent">Approve Slack messages from an AI agent</a>.</li>
+<li><strong>Nobody watches the channel.</strong> Telegram, Discord, ntfy, email and web push are in <a href="notifications">notifications</a>; Telegram and Discord have the same approval mode.</li>
+</ul>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on the cloud</a>, connect Slack with <strong>Add to Slack</strong> and add yourself as an approver, or <a href="quickstart">self-host Impri</a> and follow the <a href="slack-approval">Slack approval guide</a>. Then run the refund script with your key and approve its first card from the channel. The pattern behind it is in <a href="how-to-add-human-approval-to-an-ai-agent">How to Add Human Approval to an AI Agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -297,10 +342,10 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approve-slack-messages-from-an-ai-agent">Approve Slack Messages From an AI Agent</a></li>
+<li><a href="../docs/approve-ai-agent-actions-from-telegram">Approve AI Agent Actions From Telegram</a></li>
+<li><a href="../docs/human-approval-autogen-agents">AutoGen Human-in-the-Loop: Approve Code Before It Runs</a></li>
 <li><a href="../docs/one-tap-approve-reject-for-ai-agents">One-Tap Approve/Reject for AI Agent Actions</a></li>
-<li><a href="../docs/web-push-notifications-for-agent-approvals">Web Push Notifications for Agent Approvals</a></li>
-<li><a href="../docs/approve-ai-agent-actions-from-your-phone">Approve AI Agent Actions From Your Phone</a></li>
+<li><a href="../docs/approve-ai-agent-actions-from-discord">Approve AI Agent Actions From Discord</a></li>
   </ul>
 </nav>
   </main>
@@ -372,12 +417,13 @@ IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#how-it-works">How it works</a></li>
-<li class="ptoc-h2"><a href="#setting-up-slack-notifications">Setting up Slack notifications</a></li>
-<li class="ptoc-h2"><a href="#the-agent-side">The agent side</a></li>
-<li class="ptoc-h2"><a href="#what-the-slack-card-shows">What the Slack card shows</a></li>
-<li class="ptoc-h2"><a href="#when-slack-approval-fits">When Slack approval fits</a></li>
-<li class="ptoc-h2"><a href="#next-steps">Next steps</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#three-things-decide-whether-a-slack-button-is-a-gate">Three things decide whether a Slack button is a gate</a></li>
+<li class="ptoc-h2"><a href="#setting-it-up">Setting it up</a></li>
+<li class="ptoc-h2"><a href="#the-agent-side-a-refund-that-waits-for-a-click">The agent side: a refund that waits for a click</a></li>
+<li class="ptoc-h2"><a href="#what-happened-in-a-test-run">What happened in a test run</a></li>
+<li class="ptoc-h2"><a href="#webhook-or-polling">Webhook or polling?</a></li>
+<li class="ptoc-h2"><a href="#when-slack-is-the-wrong-place">When Slack is the wrong place</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
