@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/discord-approval">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Discord Approval Bot","description":"Impri can send pending-action notifications to a Discord channel with Approve and Reject buttons that let your team decide without ever opening a browser. The…","url":"https://impri.dev/docs/discord-approval","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-11-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Discord Approval Bot"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Discord Approval Bot","description":"Impri can send pending-action notifications to a Discord channel with Approve and Reject buttons that let your team decide without ever opening a browser. The…","url":"https://impri.dev/docs/discord-approval","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Discord Approval Bot"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Discord Approval Bot</span>
     </nav>
     <h1>Discord Approval Bot</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-30">2026-11-30</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
 <p>Impri can send pending-action notifications to a Discord channel with
 <strong>Approve</strong> and <strong>Reject</strong> buttons that let your team decide without
 ever opening a browser. The decision is recorded in Impri with the same
@@ -170,7 +170,9 @@ described here.</p>
 <ol>
 <li>An action lands in Impri as <code>pending</code>.</li>
 <li>Impri posts a Discord message embed to the configured channel with
-two component buttons: <strong>✅ Approve</strong> and <strong>❌ Reject</strong>.</li>
+the action&#39;s title and kind, a <strong>Review in Impri</strong> link to the card
+(where the preview is) and two component buttons: <strong>✅ Approve</strong> and
+<strong>❌ Reject</strong>.</li>
 <li>An authorized team member clicks a button. Discord delivers an
 interaction (type 3, MESSAGE_COMPONENT) to Impri&#39;s interaction
 endpoint via HTTP POST.</li>
