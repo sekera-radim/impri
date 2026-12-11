@@ -31,6 +31,7 @@ import { createApp } from '../src/index.js';
 import {
   maskConfig,
   buildSlackApprovalSig,
+  dispatchChannelType,
 } from '../src/notify.js';
 
 // Prevent watcher scheduler from spawning background timers in tests.
@@ -345,6 +346,38 @@ describe('buildSlackApprovalSig', () => {
     const tgMac = createHmac('sha256', SIGNING_SECRET)
       .update('tg:a:act_abc123').digest().subarray(0, 6).toString('base64url');
     expect(sigSl).not.toBe(tgMac);
+  });
+});
+
+describe('approval-mode Slack message', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('links the card in the inbox next to the Approve / Reject buttons', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const inboxUrl = 'https://app.example.test/inbox/act_link1';
+
+    await dispatchChannelType(
+      'slack',
+      { approval_mode: true, bot_token: BOT_TOKEN, signing_secret: SIGNING_SECRET, channel_id: CHANNEL_ID },
+      'Refund 120 EUR to order 1042',
+      'refund.issue',
+      inboxUrl,
+      'act_link1',
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://slack.com/api/chat.postMessage');
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body)) as {
+      blocks: Array<{ type: string; text?: { text: string }; elements?: Array<{ action_id: string }> }>;
+    };
+    const section = body.blocks.find(b => b.type === 'section');
+    expect(section?.text?.text).toContain(`<${inboxUrl}|Review in Impri>`);
+    const actions = body.blocks.find(b => b.type === 'actions');
+    expect(actions?.elements?.map(e => e.action_id)).toEqual(['approve', 'reject']);
   });
 });
 

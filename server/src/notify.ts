@@ -556,6 +556,7 @@ async function sendSlackApproval(
   config: Record<string, unknown>,
   title: string,
   kind: string,
+  inboxUrl: string,
   actionId: string,
 ): Promise<void> {
   const botToken = String(config.bot_token);
@@ -576,7 +577,9 @@ async function sendSlackApproval(
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `:bell: *Action Pending*: ${slackEscape(title)}\nKind: \`${slackEscape(kind)}\``,
+          // The buttons carry only the decision: the link is how an approver
+          // reads the preview (the draft, the payload) before clicking.
+          text: `:bell: *Action Pending*: ${slackEscape(title)}\nKind: \`${slackEscape(kind)}\`\n<${inboxUrl}|Review in Impri>`,
         },
       },
       {
@@ -622,6 +625,7 @@ async function sendDiscordApproval(
   config: Record<string, unknown>,
   title: string,
   kind: string,
+  inboxUrl: string,
   actionId: string,
 ): Promise<void> {
   const botToken = String(config.bot_token);
@@ -635,7 +639,7 @@ async function sendDiscordApproval(
     embeds: [
       {
         title: `Action Pending: ${title}`,
-        description: `Kind: \`${kind}\``,
+        description: `Kind: \`${kind}\`\n[Review in Impri](${inboxUrl})`,
         color: 15899902,
       },
     ],
@@ -775,12 +779,12 @@ export async function dispatchChannelType(
   switch (type) {
     case 'slack':
       if (config.approval_mode === true && actionId && !isDigest) {
-        return sendSlackApproval(config, title, kind, actionId);
+        return sendSlackApproval(config, title, kind, inboxUrl, actionId);
       }
       return sendSlack(config, title, kind, inboxUrl);
     case 'discord':
       if (config.approval_mode === true && actionId && !isDigest) {
-        return sendDiscordApproval(config, title, kind, actionId);
+        return sendDiscordApproval(config, title, kind, inboxUrl, actionId);
       }
       return sendDiscord(config, title, kind, inboxUrl);
     case 'telegram':
