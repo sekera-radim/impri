@@ -6,7 +6,7 @@ When a human approves or rejects an action in the Impri inbox, you can receive t
 
 ## Overview
 
-**Webhook**: Impri makes a POST request to your `callback_url` after the action is created and again when it is decided or expires. Useful when your agent has a public URL and you want near-instant notification.
+**Webhook**: Impri makes a POST request to your `callback_url` after the action is created and again when it is decided or expires. Useful when your agent has a public URL and should be woken instead of polling. Deliveries go out on the server's 60-second tick, so a decision reaches your receiver within about a minute; poll at a shorter interval when the agent has to react faster.
 
 **Polling**: Your agent calls `GET /v1/actions/:id` in a loop until `status` changes from `pending`. Always works — no public URL required. The MCP tool `impri_await_decision` implements this automatically.
 
