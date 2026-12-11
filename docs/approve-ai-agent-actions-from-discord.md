@@ -82,7 +82,7 @@ The agent code never mentions Discord — it just calls the three MCP tools. Whi
 
 ## What a reviewer sees and does
 
-The embed shows the title, the markdown preview rendered inline, and an expiry countdown. A click on **Approve** or **Reject** updates the message in place (so there's no race between two people clicking at once — the first click wins, the embed updates to show who decided and when) and the agent's `impri_await_decision` call returns within its next poll cycle.
+The embed shows "Action Pending:" with the title, the kind and a **Review in Impri** link to the card. The preview itself stays on the card, so put what the reviewer decides on (the PR number and title here) in the title. The first click from someone on the allow-list wins: Impri records one decision, replaces the embed with "✅ Approved" or "❌ Rejected" and "Decision by @user", and removes the buttons; a later click gets "Already decided". The agent's `impri_await_decision` call, which polls every 5 seconds, returns on its next check.
 
 ## Boundaries
 
@@ -90,4 +90,4 @@ Impri's Discord channel is a notification and decision-capture surface — it do
 
 ## Next step
 
-If you haven't set up an API key yet, start with the [quickstart](quickstart.md), then follow [Discord Approval Bot](discord-approval.md) to invite the bot and flip on `approval_mode` for your channel.
+If you haven't set up an API key yet, start with the [quickstart](quickstart.md), then follow [Discord Approval Bot](discord-approval.md) to invite the bot and flip on `approval_mode` for your channel. If your team lives in Slack instead, the same flow is in [Approve AI agent actions from Slack](approve-ai-agent-actions-from-slack.md), with a comparison of the Slack approval tools.
