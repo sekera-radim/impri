@@ -18,7 +18,9 @@ described here.
 
 1. An action lands in Impri as `pending`.
 2. Impri posts a Discord message embed to the configured channel with
-   two component buttons: **✅ Approve** and **❌ Reject**.
+   the action's title and kind, a **Review in Impri** link to the card
+   (where the preview is) and two component buttons: **✅ Approve** and
+   **❌ Reject**.
 3. An authorized team member clicks a button. Discord delivers an
    interaction (type 3, MESSAGE_COMPONENT) to Impri's interaction
    endpoint via HTTP POST.

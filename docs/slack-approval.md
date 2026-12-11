@@ -17,8 +17,10 @@ described here.
 ## How it works
 
 1. An action lands in Impri as `pending`.
-2. Impri posts a Slack message to the configured channel with two
-   interactive buttons: **✅ Approve** and **❌ Reject**.
+2. Impri posts a Slack message to the configured channel with the
+   action's title and kind, a **Review in Impri** link to the card (where
+   the preview is) and two interactive buttons: **✅ Approve** and
+   **❌ Reject**.
 3. An authorized team member clicks a button. Slack delivers an
    interaction payload to Impri's interaction endpoint.
 4. Impri verifies the Slack request signature (HMAC-SHA256), the HMAC

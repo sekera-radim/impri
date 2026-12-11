@@ -31,6 +31,7 @@ import { createApp } from '../src/index.js';
 import {
   maskConfig,
   buildDiscordApprovalSig,
+  dispatchChannelType,
 } from '../src/notify.js';
 
 // Prevent watcher scheduler from spawning background timers in tests.
@@ -388,6 +389,34 @@ describe('buildDiscordApprovalSig', () => {
     const noPrefix = createHmac('sha256', HMAC_SECRET_DC)
       .update('a:act_abc123').digest().subarray(0, 6).toString('base64url');
     expect(sigDc).not.toBe(noPrefix);
+  });
+});
+
+describe('approval-mode Discord message', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('links the card in the inbox next to the Approve / Reject buttons', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+    const inboxUrl = 'https://app.example.test/inbox/act_link2';
+
+    await dispatchChannelType(
+      'discord',
+      { approval_mode: true, bot_token: BOT_TOKEN, channel_id: CHANNEL_ID_DC, hmac_secret: HMAC_SECRET_DC },
+      'Refund 120 EUR to order 1042',
+      'refund.issue',
+      inboxUrl,
+      'act_link2',
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toBe(`https://discord.com/api/v10/channels/${CHANNEL_ID_DC}/messages`);
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body)) as {
+      embeds: Array<{ description: string }>;
+      components: Array<{ components: Array<{ custom_id: string }> }>;
+    };
+    expect(body.embeds[0].description).toContain(`[Review in Impri](${inboxUrl})`);
+    expect(body.components[0].components.map(c => c.custom_id.slice(0, 2))).toEqual(['a:', 'r:']);
   });
 });
 
