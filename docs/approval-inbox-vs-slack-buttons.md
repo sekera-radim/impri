@@ -78,7 +78,7 @@ We ran these clicks on 30 November 2026 against a local Impri server (commit f96
 
 ## What Slack buttons don't do, even with Impri
 
-- **The draft isn't in Slack.** The message carries the title and kind, not the body. A reviewer who wants to read or change the email opens the card in the inbox; a Slack click approves the text as proposed.
+- **The draft isn't in Slack.** The message carries the title, the kind and a Review in Impri link to the card, not the body. A reviewer who wants to read or change the email opens the card; a Slack click approves the text as proposed. How an agent waits for that click, and how other tools' Slack approvals compare, is in [Approve AI agent actions from Slack](approve-ai-agent-actions-from-slack.md).
 - **Inbox decisions don't update Slack.** The buttons stay until someone clicks and is told it's decided.
 - **Expiry runs once a minute.** A sweep marks cards past `expires_at` as expired. In our run a click 30 seconds after `expires_at` still approved the card, so don't count on second-level precision.
 
