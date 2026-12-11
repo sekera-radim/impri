@@ -93,4 +93,4 @@ Tapping Approve in Telegram does not touch your payment processor. It only flips
 
 ## Next step
 
-New to Impri? Start with the [quickstart](quickstart.md) to get an API key, then set up [Telegram Approval Bot](telegram-approval.md) for the inline buttons described here.
+New to Impri? Start with the [quickstart](quickstart.md) to get an API key, then set up [Telegram Approval Bot](telegram-approval.md) for the inline buttons described here. For a team on Slack, the same gate is in [Approve AI agent actions from Slack](approve-ai-agent-actions-from-slack.md).
