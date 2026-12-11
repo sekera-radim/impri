@@ -118,4 +118,4 @@ Impri stores the proposed refund, notifies a human, and holds the decision — n
 
 - [Quickstart](quickstart.md) — get an API key and push your first action
 - [TypeScript SDK](sdk-typescript.md) — a typed client instead of raw `fetch` calls
-- [Webhooks](webhooks.md) — trigger the resume the moment a decision lands, instead of polling on an interval
+- [Webhooks](webhooks.md) — trigger the resume from a webhook instead of a poller; deliveries go out on Impri's 60-second tick, up to a minute after the decision, while the 10-second poller above sees it within 10 seconds
