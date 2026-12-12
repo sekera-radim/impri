@@ -254,7 +254,7 @@ decision = wait_for_decision(action_id)
 <h2 id="what-this-doesn39t-solve">What this doesn&#39;t solve</h2>
 <p>Impri holds the decision and shows the reviewer what&#39;s about to happen — it does not evaluate whether the reorder quantity is <em>correct</em>. If your forecasting model is systematically wrong, a human approving a bad PO one at a time won&#39;t catch that pattern; you still need monitoring on the forecast itself. Impri is also not a substitute for your ERP&#39;s own PO validation (budget limits, duplicate-supplier checks) — those should run before the action is even proposed, so the human is approving something already sane on its face.</p>
 <hr>
-<p>Next: wire this into your agent&#39;s actual supplier client with the <a href="sdk-python">Python SDK</a>, or read the <a href="quickstart">quickstart</a> to get an API key first. For an audit trail of every reorder decision, see <a href="adding-an-audit-log-to-your-ai-agent">adding an audit log</a>.</p>
+<p>Next: wire this into your agent&#39;s actual supplier client with the <a href="sdk-python">Python SDK</a>, or read the <a href="quickstart">quickstart</a> to get an API key first. For an audit trail of every reorder decision, see <a href="audit-trail-for-ai-agent-actions">build an audit trail for AI agent actions</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -271,7 +271,7 @@ decision = wait_for_decision(action_id)
 <li><a href="../docs/approval-inbox-vs-email-approval-chains">Approval Inbox vs Email Approval Chains</a></li>
 <li><a href="../docs/approve-ai-agent-vendor-contract-terms">Approve AI Agent Vendor Contract Terms Before They're Signed</a></li>
 <li><a href="../docs/human-in-the-loop-for-ecommerce-ai-agents">Human-in-the-Loop for E-commerce AI Agents</a></li>
-<li><a href="../docs/human-approval-for-fintech-ai-agents">Human Approval for Fintech AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-langgraph">Human-in-the-Loop Checkpoints in LangGraph</a></li>
   </ul>
 </nav>
   </main>

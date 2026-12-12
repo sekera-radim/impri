@@ -5,11 +5,9 @@
   <url><loc>https://impri.dev/pricing</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://impri.dev/docs/account-recovery</loc><lastmod>2026-09-13</lastmod></url>
   <url><loc>https://impri.dev/docs/add-a-kill-switch-to-your-ai-agent</loc><lastmod>2026-07-13</lastmod></url>
-  <url><loc>https://impri.dev/docs/adding-an-audit-log-to-your-ai-agent</loc><lastmod>2026-08-20</lastmod></url>
   <url><loc>https://impri.dev/docs/agentic-ai-safety-patterns</loc><lastmod>2026-11-19</lastmod></url>
   <url><loc>https://impri.dev/docs/ai-agent-approval-workflow</loc><lastmod>2026-09-29</lastmod></url>
   <url><loc>https://impri.dev/docs/ai-agent-guardrails-for-real-world-actions</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://impri.dev/docs/alternatives-to-building-your-own-approval-system</loc><lastmod>2026-10-08</lastmod></url>
   <url><loc>https://impri.dev/docs/api-keys</loc><lastmod>2026-07-11</lastmod></url>
   <url><loc>https://impri.dev/docs/approval-gate-for-ai-data-pipelines</loc><lastmod>2026-11-12</lastmod></url>
   <url><loc>https://impri.dev/docs/approval-gate-for-overnight-ai-agents</loc><lastmod>2026-11-22</lastmod></url>
@@ -103,7 +101,6 @@
   <url><loc>https://impri.dev/docs/human-approval-for-ai-sales-outreach</loc><lastmod>2026-07-13</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-for-ai-social-media-management</loc><lastmod>2026-10-08</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-for-ai-trading-agents</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-approval-for-background-ai-workers</loc><lastmod>2026-07-25</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-for-claude-cowork-agent</loc><lastmod>2026-09-17</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-for-crewai-agents</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-for-fintech-ai-agents</loc><lastmod>2026-08-25</lastmod></url>
@@ -156,7 +153,6 @@
   <url><loc>https://impri.dev/docs/human-in-the-loop-pydantic-ai</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-semantic-kernel</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-temporal-workflows-for-ai-agents</loc><lastmod>2026-11-16</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-in-the-loop-vs-full-autonomy</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://impri.dev/docs/human-oversight-for-agentic-ai</loc><lastmod>2026-11-14</lastmod></url>
   <url><loc>https://impri.dev/docs/human-oversight-vs-automation-in-ai-agents</loc><lastmod>2026-09-03</lastmod></url>
   <url><loc>https://impri.dev/docs/implementing-approval-workflows-for-llm-agents</loc><lastmod>2026-08-20</lastmod></url>
@@ -197,7 +193,6 @@
   <url><loc>https://impri.dev/docs/web-push-notifications-for-agent-approvals</loc><lastmod>2026-08-16</lastmod></url>
   <url><loc>https://impri.dev/docs/web-push</loc><lastmod>2026-07-11</lastmod></url>
   <url><loc>https://impri.dev/docs/webhooks</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://impri.dev/docs/what-happens-when-an-ai-agent-acts-without-approval</loc><lastmod>2026-11-19</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-an-approval-inbox</loc><lastmod>2026-09-01</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-an-mcp-approval-server</loc><lastmod>2026-11-19</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents</loc><lastmod>2026-09-29</lastmod></url>

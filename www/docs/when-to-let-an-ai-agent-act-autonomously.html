@@ -217,6 +217,45 @@ pre code.hljs{display:block;overflow-x:auto}
 </div>
 <p>The pattern: read-only and locally-contained actions run free. Anything that changes shared state outside the agent&#39;s own sandbox gets a gate. This is the same logic behind why CI systems let any branch build automatically but require a click to deploy — the framework isn&#39;t new, it&#39;s just being applied to an agent instead of a pipeline.</p>
 <hr>
+<h2 id="the-same-split-for-any-agent-four-tiers">The same split for any agent: four tiers</h2>
+<p>The CI/CD table generalises. Sort every action by how hard it is to undo and how bad a wrong call is, and the autonomy level follows:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Example action</th>
+<th>Undo</th>
+<th>Autonomy</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Low</td>
+<td>Read a record, draft a reply, query an API</td>
+<td>Nothing to undo</td>
+<td>Runs on its own</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Update a CRM field, schedule a post</td>
+<td>Can be edited or deleted afterwards</td>
+<td>Runs on its own, logged and spot-checked</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Send an email, post publicly, message a customer</td>
+<td>The recipient already saw it</td>
+<td>A person approves every time</td>
+</tr>
+<tr>
+<td>Critical</td>
+<td>Refund a charge, delete a record, deploy code</td>
+<td>None, or expensive</td>
+<td>A person approves, no exceptions</td>
+</tr>
+</tbody></table>
+</div>
+<p>&quot;Fully autonomous&quot; agents are usually autonomous in the low tier only, and &quot;approve everything&quot; setups gate the low tier too, which is how reviewers learn to approve without reading. Keep the tier lookup in code, keyed by action kind, and let an unknown kind default to gated: a tool the agent gains later is then gated until someone decides otherwise.</p>
+<hr>
 <h2 id="implementing-the-gate">Implementing the gate</h2>
 <p>Once you&#39;ve drawn the line, the mechanism is the same regardless of where you draw it: the agent proposes the action, a human decides, and the agent&#39;s execution code only runs after an approval comes back. Here&#39;s the merge-and-deploy step from the CI/CD agent above, using Impri as the gate:</p>
 <div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASE</span> = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
@@ -281,8 +320,8 @@ pre code.hljs{display:block;overflow-x:auto}
   <ul>
 <li><a href="../docs/safe-autonomy-for-ai-agents">Safe Autonomy: Let Agents Act, but Not Blindly</a></li>
 <li><a href="../docs/why-ai-agents-need-approval-gates">Why AI Agents Need Approval Gates</a></li>
-<li><a href="../docs/what-happens-when-an-ai-agent-acts-without-approval">What Happens When an AI Agent Acts Without Approval</a></li>
 <li><a href="../docs/human-in-the-loop-ci-cd-ai-agents">Human-in-the-Loop for CI/CD AI Agents</a></li>
+<li><a href="../docs/eu-ai-act-human-oversight-requirement-for-ai-agents">The EU AI Act Human Oversight Requirement for AI Agents</a></li>
   </ul>
 </nav>
   </main>
@@ -356,6 +395,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#the-wrong-question">The wrong question</a></li>
 <li class="ptoc-h2"><a href="#a-worked-example-a-cicd-agent">A worked example: a CI/CD agent</a></li>
+<li class="ptoc-h2"><a href="#the-same-split-for-any-agent-four-tiers">The same split for any agent: four tiers</a></li>
 <li class="ptoc-h2"><a href="#implementing-the-gate">Implementing the gate</a></li>
 <li class="ptoc-h2"><a href="#where-this-breaks-down">Where this breaks down</a></li>
 <li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>

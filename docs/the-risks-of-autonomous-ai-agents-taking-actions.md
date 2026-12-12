@@ -41,13 +41,15 @@ def propose_refund(order_id: str, amount_cents: int, reason: str) -> dict:
         "kind": "payment.refund",
         "title": f"Refund ${amount_cents/100:.2f} for order {order_id}",
         "preview": {"format": "plain", "body": reason},
+        "payload": {"order_id": order_id, "amount_cents": amount_cents},
         "idempotent": False,
         "undo": f"No automatic undo — re-charge order {order_id} manually if reversed in error",
         "expires_in": 3600,
     })
+    resp.raise_for_status()
     return resp.json()
 
-def wait_for_decision(action_id: str) -> str:
+def wait_for_decision(action_id: str) -> dict:
     while True:
         r = requests.get(f"{API}/v1/actions/{action_id}", headers=HEADERS).json()
         if r["status"] != "pending":
@@ -58,7 +60,8 @@ action = propose_refund("ord_4821", 5000, "Customer reports item never delivered
 decision = wait_for_decision(action["id"])
 
 if decision["status"] == "approved":
-    issue_refund_via_stripe(decision["decision"]["final_preview"])  # your real call
+    p = decision["payload"]  # the order and amount the reviewer saw on the card
+    issue_refund_via_stripe(p["order_id"], p["amount_cents"])  # your real call
     requests.post(f"{API}/v1/actions/{action['id']}/result", headers=HEADERS,
                   json={"status": "executed"})
 # rejected or expired: issue_refund_via_stripe is never called

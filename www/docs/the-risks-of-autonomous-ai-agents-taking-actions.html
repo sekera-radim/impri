@@ -212,13 +212,15 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
         <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;payment.refund&quot;</span>,
         <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Refund $<span class="hljs-subst">{amount_cents/<span class="hljs-number">100</span>:<span class="hljs-number">.2</span>f}</span> for order <span class="hljs-subst">{order_id}</span>&quot;</span>,
         <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: reason},
+        <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: amount_cents},
         <span class="hljs-string">&quot;idempotent&quot;</span>: <span class="hljs-literal">False</span>,
         <span class="hljs-string">&quot;undo&quot;</span>: <span class="hljs-string">f&quot;No automatic undo — re-charge order <span class="hljs-subst">{order_id}</span> manually if reversed in error&quot;</span>,
         <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">3600</span>,
     })
+    resp.raise_for_status()
     <span class="hljs-keyword">return</span> resp.json()
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">wait_for_decision</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">wait_for_decision</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
     <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
         r = requests.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{API}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>, headers=HEADERS).json()
         <span class="hljs-keyword">if</span> r[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
@@ -229,7 +231,8 @@ action = propose_refund(<span class="hljs-string">&quot;ord_4821&quot;</span>, <
 decision = wait_for_decision(action[<span class="hljs-string">&quot;id&quot;</span>])
 
 <span class="hljs-keyword">if</span> decision[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;approved&quot;</span>:
-    issue_refund_via_stripe(decision[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>])  <span class="hljs-comment"># your real call</span>
+    p = decision[<span class="hljs-string">&quot;payload&quot;</span>]  <span class="hljs-comment"># the order and amount the reviewer saw on the card</span>
+    issue_refund_via_stripe(p[<span class="hljs-string">&quot;order_id&quot;</span>], p[<span class="hljs-string">&quot;amount_cents&quot;</span>])  <span class="hljs-comment"># your real call</span>
     requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{API}</span>/v1/actions/<span class="hljs-subst">{action[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>/result&quot;</span>, headers=HEADERS,
                   json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>})
 <span class="hljs-comment"># rejected or expired: issue_refund_via_stripe is never called</span></code></pre></div>
@@ -253,8 +256,8 @@ decision = wait_for_decision(action[<span class="hljs-string">&quot;id&quot;</sp
   <ul>
 <li><a href="../docs/human-in-the-loop-for-autonomous-agents">Human-in-the-Loop for Autonomous AI Agents</a></li>
 <li><a href="../docs/human-approval-before-deploying-code-with-an-agent">Human Approval Before an AI Agent Deploys Code</a></li>
-<li><a href="../docs/human-in-the-loop-vs-full-autonomy">Human-in-the-Loop vs Full Autonomy for AI Agents</a></li>
 <li><a href="../docs/approve-refunds-issued-by-an-ai-support-agent">Approve Refunds Issued by an AI Support Agent</a></li>
+<li><a href="../docs/approve-emails-before-your-ai-agent-sends-them">Approve Emails Before Your AI Agent Sends Them</a></li>
   </ul>
 </nav>
   </main>

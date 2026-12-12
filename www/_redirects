@@ -1,2 +1,10 @@
-# Doc pages are now real generated files under /docs/ (scripts/build-docs.mjs).
-# No redirects needed — Cloudflare Pages serves them (clean URLs for /docs/*.html).
+# Doc pages are real generated files under /docs/ (scripts/build-docs.mjs);
+# Cloudflare Pages serves them with clean URLs. Only merged pages need a rule.
+
+# Consolidation 2026-12-12: near-duplicate guides merged into the page that
+# covers the same question (301, one hop; the old page is out of the sitemap).
+/docs/adding-an-audit-log-to-your-ai-agent /docs/audit-trail-for-ai-agent-actions 301
+/docs/alternatives-to-building-your-own-approval-system /docs/build-vs-buy-ai-agent-approval-queue 301
+/docs/human-approval-for-background-ai-workers /docs/human-approval-for-unattended-ai-agents 301
+/docs/what-happens-when-an-ai-agent-acts-without-approval /docs/the-risks-of-autonomous-ai-agents-taking-actions 301
+/docs/human-in-the-loop-vs-full-autonomy /docs/when-to-let-an-ai-agent-act-autonomously 301

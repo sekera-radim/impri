@@ -82,7 +82,7 @@ async function proposeAndExecute(kind: string, title: string, body: string) {
 
 ## What this doesn't solve
 
-A gate only holds if the guarded path is the agent's *only* route to the side effect — if it still holds a standing API key it can call directly, the gate is bypassable. It also doesn't validate that the content is correct; a human still has to actually read the card, not rubber-stamp it. And it isn't a substitute for scoping what the agent can attempt in the first place — least-privilege tool access and a gate are complementary, not either/or. See [the propose-approve-execute pattern](the-propose-approve-execute-pattern.md) for the full shape of this, and [human-in-the-loop vs. full autonomy](human-in-the-loop-vs-full-autonomy.md) for when a gate is worth the added latency versus when it isn't.
+A gate only holds if the guarded path is the agent's *only* route to the side effect — if it still holds a standing API key it can call directly, the gate is bypassable. It also doesn't validate that the content is correct; a human still has to actually read the card, not rubber-stamp it. And it isn't a substitute for scoping what the agent can attempt in the first place — least-privilege tool access and a gate are complementary, not either/or. See [the propose-approve-execute pattern](the-propose-approve-execute-pattern.md) for the full shape of this, and [when to let an AI agent act autonomously](when-to-let-an-ai-agent-act-autonomously.md) for when a gate is worth the added latency versus when it isn't.
 
 ## Next step
 

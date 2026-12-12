@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Agent Approval Queue: Build vs Buy — Impri Docs</title>
-<meta name="description" content="Weighing whether to build an AI agent approval queue in-house or buy one — the real cost, from schema design to Slack polling to what teams forget.">
+<meta name="description" content="Build an AI agent approval queue in-house, or use one of the alternatives? The real cost of each, from schema design to Slack polling to what teams forget.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="AI Agent Approval Queue: Build vs Buy — Impri Docs">
-<meta property="og:description" content="Weighing whether to build an AI agent approval queue in-house or buy one — the real cost, from schema design to Slack polling to what teams forget.">
+<meta property="og:description" content="Build an AI agent approval queue in-house, or use one of the alternatives? The real cost of each, from schema design to Slack polling to what teams forget.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/build-vs-buy-ai-agent-approval-queue">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/build-vs-buy-ai-agent-approval-queue">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"AI Agent Approval Queue: Build vs Buy","description":"Weighing whether to build an AI agent approval queue in-house or buy one — the real cost, from schema design to Slack polling to what teams forget.","url":"https://impri.dev/docs/build-vs-buy-ai-agent-approval-queue","inLanguage":"en","datePublished":"2026-08-07","dateModified":"2026-11-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"AI Agent Approval Queue: Build vs Buy"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"AI Agent Approval Queue: Build vs Buy","description":"Build an AI agent approval queue in-house, or use one of the alternatives? The real cost of each, from schema design to Slack polling to what teams forget.","url":"https://impri.dev/docs/build-vs-buy-ai-agent-approval-queue","inLanguage":"en","datePublished":"2026-08-07","dateModified":"2026-11-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"AI Agent Approval Queue: Build vs Buy"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,10 +155,43 @@ pre code.hljs{display:block;overflow-x:auto}
     </nav>
     <h1>AI Agent Approval Queue: Build vs Buy</h1>
 <p class="doc-updated">Updated <time datetime="2026-11-12">2026-11-12</time></p>
-<p>Weighing whether to build an AI agent approval queue in-house or buy one — the real cost, from schema design to Slack polling to what teams forget.</p>
+<p>Build an AI agent approval queue in-house, or use one of the alternatives? The real cost of each, from schema design to Slack polling to what teams forget.</p>
 <hr>
 <h2 id="the-question-isn39t-quotcan-we-build-itquot">The question isn&#39;t &quot;can we build it&quot;</h2>
 <p>Any team with a Postgres instance and a Slack webhook can build a table that says <code>status = pending</code>, notify someone, and update a row when they click a button. That part takes an afternoon. The question that actually matters is what happens in the following six months, once the first edge case shows up: an action that should have expired but didn&#39;t, a reviewer who edited a draft and the agent executed the original anyway, an audit log that&#39;s missing the one action someone needs to explain to a customer.</p>
+<h2 id="four-ways-to-get-an-approval-step">Four ways to get an approval step</h2>
+<p>Before the cost of building, the alternatives. There are four, and each one fits a different team:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What you get</th>
+<th>What it costs you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A workflow engine&#39;s wait step: n8n&#39;s Wait node resumed by a webhook, Temporal signals, Inngest <code>step.waitForEvent</code></td>
+<td>A pause-and-resume inside a workflow you already run</td>
+<td>No inbox built for reviewers, no edit-then-approve with a diff, and a record of workflow runs rather than of decisions. Heavy if you adopt the engine only for this</td>
+</tr>
+<tr>
+<td>Your own table and Slack bot</td>
+<td>Exactly the shape you want</td>
+<td>Everything in the next section, kept running by you</td>
+</tr>
+<tr>
+<td>Approval or ticketing software you already have (a help desk, a BPM tool, a spreadsheet with a review column)</td>
+<td>No new system</td>
+<td>No status endpoint the agent can poll cleanly, no &quot;execute this edited text&quot;, no expiry for a stale draft: you write the glue</td>
+</tr>
+<tr>
+<td>A dedicated approval gate (Impri is one)</td>
+<td>Push, decide and report as three API calls, with an inbox, approve buttons in chat and an audit trail</td>
+<td>One more service in the path, cloud or self-hosted, and it is only the gate: it never writes the draft or runs the action</td>
+</tr>
+</tbody></table>
+</div>
+<p>The short rule: if the agent already runs inside n8n, Temporal or Inngest, use its wait step. If there is one action kind, one reviewer and a prototype, build the table and budget for it to grow. If there are several kinds of action, reviewers who decide from a phone, and someone who will ask who approved what, read on: the next section is the price of building that yourself.</p>
 <h2 id="what-building-actually-requires">What building actually requires</h2>
 <p>The minimal version is deceptively small. The complete version — the one that survives contact with a real agent in production — needs more:</p>
 <div class="table-wrap"><table>
@@ -220,7 +253,8 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>That file is the easy 20%. The Slack interactivity endpoint, the expiry sweep, the retry-safe notification fan-out, and the admin audit view are the other 80%, and they&#39;re the parts that turn into a maintenance burden nobody signed up for.</p>
 <h2 id="what-buying-gets-you-on-day-one">What buying gets you on day one</h2>
 <p>Impri&#39;s REST API collapses that entire list into three calls: push the action, poll for a decision, report the result. Expiry, editable drafts with diffs, audit log, and rate limiting are already handled server-side — see the <a href="how-to-add-human-approval-to-an-ai-agent">full integration walkthrough</a> for the exact request shapes.</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">ImpriClient</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@impri/sdk&quot;</span>;
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// @impri/sdk is not on npm yet: build it from the repo (see the TypeScript SDK page)</span>
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ImpriClient</span>, <span class="hljs-title class_">ImpriExpired</span>, <span class="hljs-title class_">ImpriRejected</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@impri/sdk&quot;</span>;
 
 <span class="hljs-keyword">const</span> impri = <span class="hljs-keyword">new</span> <span class="hljs-title class_">ImpriClient</span>({ <span class="hljs-attr">apiKey</span>: process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_API_KEY</span> });
 
@@ -232,10 +266,15 @@ pre code.hljs{display:block;overflow-x:auto}
   <span class="hljs-attr">expires_in</span>: <span class="hljs-number">86_400</span>,
 });
 
-<span class="hljs-keyword">const</span> action = <span class="hljs-keyword">await</span> impri.<span class="hljs-title function_">awaitDecision</span>(created.<span class="hljs-property">id</span>, { <span class="hljs-attr">timeoutS</span>: <span class="hljs-number">3600</span> });
-<span class="hljs-keyword">if</span> (action.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;approved&quot;</span>) {
-  <span class="hljs-keyword">await</span> <span class="hljs-title function_">sendEmail</span>(action.<span class="hljs-property">decision</span>!.<span class="hljs-property">final_preview</span>!.<span class="hljs-property">body</span>); <span class="hljs-comment">// human-edited version, not the original</span>
-  <span class="hljs-keyword">await</span> impri.<span class="hljs-title function_">reportResult</span>(created.<span class="hljs-property">id</span>, <span class="hljs-string">&quot;executed&quot;</span>);
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-keyword">const</span> action = <span class="hljs-keyword">await</span> impri.<span class="hljs-title function_">awaitDecision</span>(created.<span class="hljs-property">id</span>, { <span class="hljs-attr">timeoutS</span>: <span class="hljs-number">3600</span> });
+  <span class="hljs-keyword">if</span> (action.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;approved&quot;</span>) { <span class="hljs-comment">// &quot;executed&quot;: an earlier attempt with the same idempotency key sent it</span>
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">sendEmail</span>(action.<span class="hljs-property">decision</span>!.<span class="hljs-property">final_preview</span>!.<span class="hljs-property">body</span>); <span class="hljs-comment">// human-edited version, not the original</span>
+    <span class="hljs-keyword">await</span> impri.<span class="hljs-title function_">reportResult</span>(created.<span class="hljs-property">id</span>, <span class="hljs-string">&quot;executed&quot;</span>);
+  }
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-keyword">if</span> (!(err <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">ImpriRejected</span> || err <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">ImpriExpired</span>)) <span class="hljs-keyword">throw</span> err;
+  <span class="hljs-comment">// rejected or expired: nothing is sent</span>
 }</code></pre></div>
 <p>Same guarantees as the schema above, minus the six weeks and the on-call rotation. See the <a href="sdk-typescript">TypeScript SDK reference</a> for the full client surface.</p>
 <h2 id="when-building-actually-makes-sense">When building actually makes sense</h2>
@@ -332,6 +371,7 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#the-question-isn39t-quotcan-we-build-itquot">The question isn't &quot;can we build it&quot;</a></li>
+<li class="ptoc-h2"><a href="#four-ways-to-get-an-approval-step">Four ways to get an approval step</a></li>
 <li class="ptoc-h2"><a href="#what-building-actually-requires">What building actually requires</a></li>
 <li class="ptoc-h2"><a href="#what-buying-gets-you-on-day-one">What buying gets you on day one</a></li>
 <li class="ptoc-h2"><a href="#when-building-actually-makes-sense">When building actually makes sense</a></li>
