@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/when-to-let-an-ai-agent-act-autonomously">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"When to Let an AI Agent Act Autonomously (and When Not To)","description":"Not every action an AI agent takes deserves a human in the loop — gating everything just trains reviewers to click approve without reading. This is the…","url":"https://impri.dev/docs/when-to-let-an-ai-agent-act-autonomously","inLanguage":"en","datePublished":"2026-09-01","dateModified":"2026-09-01","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"When to Let an AI Agent Act Autonomously (and When Not To)"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"When to Let an AI Agent Act Autonomously (and When Not To)","description":"Not every action an AI agent takes deserves a human in the loop — gating everything just trains reviewers to click approve without reading. This is the…","url":"https://impri.dev/docs/when-to-let-an-ai-agent-act-autonomously","inLanguage":"en","datePublished":"2026-09-01","dateModified":"2026-12-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"When to Let an AI Agent Act Autonomously (and When Not To)"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>When to Let an AI Agent Act Autonomously (and When Not To)</span>
     </nav>
     <h1>When to Let an AI Agent Act Autonomously (and When Not To)</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-01">2026-09-01</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-12">2026-12-12</time></p>
 <p>Not every action an AI agent takes deserves a human in the loop — gating everything just trains reviewers to click approve without reading. This is the decision framework for picking which actions need a person and which don&#39;t.</p>
 <hr>
 <h2 id="the-wrong-question">The wrong question</h2>
@@ -255,6 +255,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </tbody></table>
 </div>
 <p>&quot;Fully autonomous&quot; agents are usually autonomous in the low tier only, and &quot;approve everything&quot; setups gate the low tier too, which is how reviewers learn to approve without reading. Keep the tier lookup in code, keyed by action kind, and let an unknown kind default to gated: a tool the agent gains later is then gated until someone decides otherwise.</p>
+<p>Tiers that skip review still need a volume cap, and that one is yours to build: a hundred reads a minute is fine, a hundred CRM writes a minute from a looping agent is not. For the gated tiers, Impri accepts at most 60 <code>POST /v1/actions</code> calls per minute per key and answers the rest with a 429, so a looping agent can&#39;t bury the reviewer&#39;s inbox.</p>
 <hr>
 <h2 id="implementing-the-gate">Implementing the gate</h2>
 <p>Once you&#39;ve drawn the line, the mechanism is the same regardless of where you draw it: the agent proposes the action, a human decides, and the agent&#39;s execution code only runs after an approval comes back. Here&#39;s the merge-and-deploy step from the CI/CD agent above, using Impri as the gate:</p>

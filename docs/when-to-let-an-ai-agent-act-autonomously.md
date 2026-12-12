@@ -47,6 +47,8 @@ The CI/CD table generalises. Sort every action by how hard it is to undo and how
 
 "Fully autonomous" agents are usually autonomous in the low tier only, and "approve everything" setups gate the low tier too, which is how reviewers learn to approve without reading. Keep the tier lookup in code, keyed by action kind, and let an unknown kind default to gated: a tool the agent gains later is then gated until someone decides otherwise.
 
+Tiers that skip review still need a volume cap, and that one is yours to build: a hundred reads a minute is fine, a hundred CRM writes a minute from a looping agent is not. For the gated tiers, Impri accepts at most 60 `POST /v1/actions` calls per minute per key and answers the rest with a 429, so a looping agent can't bury the reviewer's inbox.
+
 ---
 
 ## Implementing the gate
