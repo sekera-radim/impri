@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/audit-trail-for-ai-agent-actions">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Build an Audit Trail for AI Agent Actions","description":"When an agent sends emails or publishes content on its own, \"what did it do and who signed off\" needs a real answer — here's how to build an audit trail for…","url":"https://impri.dev/docs/audit-trail-for-ai-agent-actions","inLanguage":"en","datePublished":"2026-07-30","dateModified":"2026-07-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Build an Audit Trail for AI Agent Actions"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Build an Audit Trail for AI Agent Actions","description":"When an agent sends emails or publishes content on its own, \"what did it do and who signed off\" needs a real answer — here's how to build an audit trail for…","url":"https://impri.dev/docs/audit-trail-for-ai-agent-actions","inLanguage":"en","datePublished":"2026-07-30","dateModified":"2026-12-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Build an Audit Trail for AI Agent Actions"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Build an Audit Trail for AI Agent Actions</span>
     </nav>
     <h1>Build an Audit Trail for AI Agent Actions</h1>
-<p class="doc-updated">Updated <time datetime="2026-07-30">2026-07-30</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-12">2026-12-12</time></p>
 <p>When an agent sends emails or publishes content on its own, &quot;what did it do and who signed off&quot; needs a real answer — here&#39;s how to build an audit trail for AI agent actions without writing your own logging layer.</p>
 <hr>
 <h2 id="the-question-that-shows-up-after-the-fact">The question that shows up after the fact</h2>
@@ -195,31 +195,63 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>That&#39;s the difference between &quot;an API call approved this&quot; and &quot;Radim approved this at 14:32 from Slack&quot; — the second one is what survives a real incident review.</p>
 <h2 id="querying-the-trail-for-a-specific-action">Querying the trail for a specific action</h2>
 <p>Given an <code>action_id</code>, filter the audit query to just that action&#39;s lifecycle:</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> fetch <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node-fetch&quot;</span>;
-
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// Node 18+ ES module (global fetch, top-level await)</span>
 <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">getActionHistory</span>(<span class="hljs-params"><span class="hljs-attr">actionId</span>: <span class="hljs-built_in">string</span></span>) {
   <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(
     <span class="hljs-string">`https://api.impri.dev/v1/audit?entity_id=<span class="hljs-subst">${actionId}</span>`</span>,
-    { <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span> } }
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_ADMIN_KEY}</span>`</span> } } <span class="hljs-comment">// admin scope</span>
   );
   <span class="hljs-keyword">const</span> { items } = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-  <span class="hljs-keyword">return</span> items; <span class="hljs-comment">// ordered newest-first: created, rule_applied, approved/rejected, executed</span>
+  <span class="hljs-keyword">return</span> items.<span class="hljs-title function_">reverse</span>(); <span class="hljs-comment">// the API returns newest first; oldest first reads as a timeline</span>
 }
 
 <span class="hljs-keyword">const</span> history = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getActionHistory</span>(<span class="hljs-string">&quot;act_8f2b1c&quot;</span>);
 <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> row <span class="hljs-keyword">of</span> history) {
-  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>(row.created_at * <span class="hljs-number">1000</span>).toISOString()}</span>  <span class="hljs-subst">${row.event}</span>  actor=<span class="hljs-subst">${row.actor ?? <span class="hljs-string">&quot;system&quot;</span>}</span>`</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>(row.created_at * <span class="hljs-number">1000</span>).toISOString()}</span>  <span class="hljs-subst">${row.event}</span>  actor=<span class="hljs-subst">${row.actor ?? <span class="hljs-string">&quot;-&quot;</span>}</span>`</span>);
 }</code></pre></div>
 <p>A typical result for one agent-initiated email:</p>
-<div class="code-block"><span class="code-lang">text</span><pre><code class="hljs">2026-07-29T09:12:04Z  action.created       actor=key_prod_agent
-2026-07-29T09:12:04Z  action.rule_applied  actor=null
+<div class="code-block"><span class="code-lang">text</span><pre><code class="hljs">2026-07-29T09:12:04Z  action.created       actor=key_7Qm2xA
+2026-07-29T09:12:04Z  action.rule_applied  actor=-
 2026-07-29T09:14:51Z  action.approved      actor=radim (Slack)
-2026-07-29T09:15:02Z  action.executed      actor=null</code></pre></div>
-<p>That&#39;s a complete, ordered story of one agent action — proposed by which key, matched against which rule, approved by which named human, and confirmed executed — without any custom logging code in the agent itself. <code>GET /v1/audit</code> requires <code>admin</code> scope and is always scoped to the authenticated key&#39;s project, so one project&#39;s history can&#39;t leak into another&#39;s query results.</p>
+2026-07-29T09:15:02Z  action.executed      actor=-</code></pre></div>
+<p>That&#39;s a complete, ordered story of one agent action — proposed by which key, matched against which rule (that row appears only when a rule matched), approved by which named human, and confirmed executed — without any custom logging code in the agent itself. <code>GET /v1/audit</code> requires <code>admin</code> scope and is always scoped to the authenticated key&#39;s project, so one project&#39;s history can&#39;t leak into another&#39;s query results. The agent&#39;s own <code>actions</code>-scoped key gets a 403 from it: the agent can write to the trail only by acting, never read or reshape it.</p>
+<h2 id="three-fields-that-make-a-row-answer-the-next-question">Three fields that make a row answer the next question</h2>
+<p>The rows above exist whatever you send. Three optional fields decide whether reading them back during an incident tells you what to do next, and each one lands in a different place:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Sent with</th>
+<th>Where it ends up</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>idempotent: false</code></td>
+<td><code>POST /v1/actions</code></td>
+<td>On the action, and the inbox card shows &quot;Not idempotent — retrying may duplicate this action&quot;</td>
+</tr>
+<tr>
+<td><code>undo</code> (plain text, up to 2,000 characters)</td>
+<td><code>POST /v1/actions</code></td>
+<td>On the action (<code>GET /v1/actions/:id</code>) and on the card as &quot;How to undo&quot;</td>
+</tr>
+<tr>
+<td><code>detail</code> (a string)</td>
+<td><code>POST /v1/actions/:id/result</code></td>
+<td>In the <code>action.executed</code> or <code>action.execute_failed</code> audit row, as <code>data.detail</code></td>
+</tr>
+<tr>
+<td><code>payload</code> (an object, capped at about 16 KB)</td>
+<td><code>POST /v1/actions/:id/result</code></td>
+<td>On the action as <code>result_payload</code>, not in the audit row</td>
+</tr>
+</tbody></table>
+</div>
+<p>So the short receipt you want to see in an export — &quot;revision 42 saved&quot;, the message ID — goes in <code>detail</code>, and the structured version goes in <code>payload</code>, read from the action. We checked each row of this table against a local Impri server on 2026-12-12: an approved card reported with both fields came back with <code>result_payload</code> on the action and <code>{&quot;detail&quot;: &quot;revision 42 saved&quot;}</code> on the executed row, which has no actor.</p>
 <h2 id="exporting-for-a-compliance-review">Exporting for a compliance review</h2>
 <p>For a periodic review rather than a single incident, <code>GET /v1/audit/export</code> streams the full filtered history as NDJSON or CSV instead of paging through the query endpoint:</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s <span class="hljs-string">&quot;https://api.impri.dev/v1/audit/export?since=1719792000&amp;format=csv&quot;</span> \
-  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_ADMIN_KEY</span>&quot;</span> \
   -o agent-actions-q3.csv</code></pre></div>
 <p>This is rate-limited to 5 requests/minute per key — it&#39;s built for periodic pulls, not for polling in a loop. If you need per-request retention limits for a compliance framework (e.g., &quot;keep 180 days, no more&quot;), that&#39;s a <code>AUDIT_RETENTION_DAYS</code> setting on the instance, not something the export call itself controls.</p>
 <h2 id="what-this-doesn39t-give-you">What this doesn&#39;t give you</h2>
@@ -241,8 +273,8 @@ pre code.hljs{display:block;overflow-x:auto}
   <ul>
 <li><a href="../docs/how-to-build-a-human-in-the-loop-ai-agent">How to Build a Human-in-the-Loop AI Agent</a></li>
 <li><a href="../docs/build-vs-buy-ai-agent-approval-queue">AI Agent Approval Queue: Build vs Buy</a></li>
-<li><a href="../docs/adding-an-audit-log-to-your-ai-agent">Adding an Audit Log to Your AI Agent</a></li>
 <li><a href="../docs/human-approval-for-ai-content-pipelines">Human Approval for AI Content Pipelines</a></li>
+<li><a href="../docs/agentic-ai-safety-patterns">Agentic AI Safety Patterns</a></li>
   </ul>
 </nav>
   </main>
@@ -317,6 +349,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <ul><li class="ptoc-h2"><a href="#the-question-that-shows-up-after-the-fact">The question that shows up after the fact</a></li>
 <li class="ptoc-h2"><a href="#what-gets-logged-automatically-just-by-using-the-gate">What gets logged, automatically, just by using the gate</a></li>
 <li class="ptoc-h2"><a href="#querying-the-trail-for-a-specific-action">Querying the trail for a specific action</a></li>
+<li class="ptoc-h2"><a href="#three-fields-that-make-a-row-answer-the-next-question">Three fields that make a row answer the next question</a></li>
 <li class="ptoc-h2"><a href="#exporting-for-a-compliance-review">Exporting for a compliance review</a></li>
 <li class="ptoc-h2"><a href="#what-this-doesn39t-give-you">What this doesn't give you</a></li>
 <li class="ptoc-h2"><a href="#getting-a-key-and-pushing-your-first-action">Getting a key and pushing your first action</a></li></ul>

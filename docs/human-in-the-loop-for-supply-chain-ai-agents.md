@@ -92,4 +92,4 @@ Impri holds the decision and shows the reviewer what's about to happen — it do
 
 ---
 
-Next: wire this into your agent's actual supplier client with the [Python SDK](sdk-python.md), or read the [quickstart](quickstart.md) to get an API key first. For an audit trail of every reorder decision, see [adding an audit log](adding-an-audit-log-to-your-ai-agent.md).
+Next: wire this into your agent's actual supplier client with the [Python SDK](sdk-python.md), or read the [quickstart](quickstart.md) to get an API key first. For an audit trail of every reorder decision, see [build an audit trail for AI agent actions](audit-trail-for-ai-agent-actions.md).

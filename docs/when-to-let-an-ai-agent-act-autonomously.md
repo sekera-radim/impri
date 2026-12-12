@@ -34,6 +34,23 @@ The pattern: read-only and locally-contained actions run free. Anything that cha
 
 ---
 
+## The same split for any agent: four tiers
+
+The CI/CD table generalises. Sort every action by how hard it is to undo and how bad a wrong call is, and the autonomy level follows:
+
+| Tier | Example action | Undo | Autonomy |
+|---|---|---|---|
+| Low | Read a record, draft a reply, query an API | Nothing to undo | Runs on its own |
+| Medium | Update a CRM field, schedule a post | Can be edited or deleted afterwards | Runs on its own, logged and spot-checked |
+| High | Send an email, post publicly, message a customer | The recipient already saw it | A person approves every time |
+| Critical | Refund a charge, delete a record, deploy code | None, or expensive | A person approves, no exceptions |
+
+"Fully autonomous" agents are usually autonomous in the low tier only, and "approve everything" setups gate the low tier too, which is how reviewers learn to approve without reading. Keep the tier lookup in code, keyed by action kind, and let an unknown kind default to gated: a tool the agent gains later is then gated until someone decides otherwise.
+
+Tiers that skip review still need a volume cap, and that one is yours to build: a hundred reads a minute is fine, a hundred CRM writes a minute from a looping agent is not. For the gated tiers, Impri accepts at most 60 `POST /v1/actions` calls per minute per key and answers the rest with a 429, so a looping agent can't bury the reviewer's inbox.
+
+---
+
 ## Implementing the gate
 
 Once you've drawn the line, the mechanism is the same regardless of where you draw it: the agent proposes the action, a human decides, and the agent's execution code only runs after an approval comes back. Here's the merge-and-deploy step from the CI/CD agent above, using Impri as the gate:

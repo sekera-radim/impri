@@ -1,6 +1,6 @@
 # Human Approval for Unattended AI Agents
 
-An agent that runs on a schedule with nobody watching still needs a way to stop and ask — this covers the async approval pattern for unattended AI agents.
+An agent that runs on a schedule or a job queue with nobody watching still needs a way to stop and ask: the async approval pattern for unattended agents.
 
 ---
 
@@ -48,7 +48,7 @@ The cron job calls `propose_invoice_run`, exits, and a separate process — the 
 
 ## Sizing the expiry window for "nobody's watching yet"
 
-`expires_in` matters more here than in synchronous flows. A 5-minute default is useless if the review happens over morning coffee eight hours later. Pick the window based on how long the action stays relevant, not how long you'd like the review to take:
+`expires_in` matters more here than in synchronous flows. A 5-minute window (the minimum `expires_in`) is useless if the review happens over morning coffee eight hours later. Pick the window based on how long the action stays relevant, not how long you'd like the review to take:
 
 | Unattended scenario | Reasonable `expires_in` |
 |---|---|
@@ -69,6 +69,34 @@ Two honest patterns, pick based on how your unattended agent is deployed:
 - **Long-running daemon**: use `impri_await_decision` (MCP) or a polling loop with backoff (REST) and just block, since the process is already resident.
 
 Either way, the agent's actual side effect — sending the invoices, posting the summary — must live behind the `status == "approved"` check, not before it. An unattended agent is exactly the case where "the model will remember to check" isn't good enough; the code path has to make the unapproved branch unreachable.
+
+---
+
+## Queue workers retry: give the card the job's key
+
+A BullMQ, Sidekiq or Celery worker adds one more hazard: the queue re-runs a failed job. If the process crashes after the side effect but before it reports back, a naive retry proposes, gets approved and acts a second time. Tie the card to the job with an `idempotency_key`, and a retry gets the same card back, in whatever state it is:
+
+```python
+def propose_once(run_date: str, invoice_summary: str, total_amount: str) -> dict:
+    resp = requests.post(f"{API}/v1/actions", headers=HEADERS, json={
+        "kind": "finance.invoice_batch",
+        "title": f"Nightly invoice run {run_date} — {total_amount}",
+        "preview": {"format": "markdown", "body": invoice_summary},
+        "idempotency_key": f"invoice-run-{run_date}",  # one card per nightly run
+        "idempotent": False,
+        "expires_in": 43200,
+    })
+    resp.raise_for_status()
+    return resp.json()  # 201 for a new card, 200 with the existing one on a retry
+```
+
+What the retry does with the card it gets back:
+
+- `executed`: an earlier attempt sent the batch and reported it. Skip.
+- `approved`: either nothing has run yet, or an earlier attempt crashed between the send and the `/result` call. Impri can't tell which, because it only knows what you report, so check your own system (does the batch exist?) before you send.
+- `pending`: keep waiting. `rejected` or `expired`: stop.
+
+Without a key, the server only folds a repeat into a card that is still pending with the same kind, title and body; once that card is approved, a retry opens a new one. `idempotent: False` doesn't deduplicate anything: it puts "Not idempotent — retrying may duplicate this action" on the card, which is what the person approving a retrying job should know.
 
 ---
 

@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/why-ai-agents-need-approval-gates">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Why AI Agents Need Approval Gates","description":"An agent that can act can act on a bad premise — approval gates are what stops a wrong draft from becoming a wrong action taken in the real world.","url":"https://impri.dev/docs/why-ai-agents-need-approval-gates","inLanguage":"en","datePublished":"2026-08-30","dateModified":"2026-08-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Why AI Agents Need Approval Gates"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Why AI Agents Need Approval Gates","description":"An agent that can act can act on a bad premise — approval gates are what stops a wrong draft from becoming a wrong action taken in the real world.","url":"https://impri.dev/docs/why-ai-agents-need-approval-gates","inLanguage":"en","datePublished":"2026-08-30","dateModified":"2026-12-12","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Why AI Agents Need Approval Gates"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Why AI Agents Need Approval Gates</span>
     </nav>
     <h1>Why AI Agents Need Approval Gates</h1>
-<p class="doc-updated">Updated <time datetime="2026-08-30">2026-08-30</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-12">2026-12-12</time></p>
 <p>An agent that can act can act on a bad premise — approval gates are what stops a wrong draft from becoming a wrong action taken in the real world.</p>
 <hr>
 <h2 id="the-gap-between-quotcan-generatequot-and-quotshould-executequot">The gap between &quot;can generate&quot; and &quot;should execute&quot;</h2>
@@ -246,7 +246,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </tbody></table>
 </div>
 <h2 id="what-this-doesn39t-solve">What this doesn&#39;t solve</h2>
-<p>A gate only holds if the guarded path is the agent&#39;s <em>only</em> route to the side effect — if it still holds a standing API key it can call directly, the gate is bypassable. It also doesn&#39;t validate that the content is correct; a human still has to actually read the card, not rubber-stamp it. And it isn&#39;t a substitute for scoping what the agent can attempt in the first place — least-privilege tool access and a gate are complementary, not either/or. See <a href="the-propose-approve-execute-pattern">the propose-approve-execute pattern</a> for the full shape of this, and <a href="human-in-the-loop-vs-full-autonomy">human-in-the-loop vs. full autonomy</a> for when a gate is worth the added latency versus when it isn&#39;t.</p>
+<p>A gate only holds if the guarded path is the agent&#39;s <em>only</em> route to the side effect — if it still holds a standing API key it can call directly, the gate is bypassable. It also doesn&#39;t validate that the content is correct; a human still has to actually read the card, not rubber-stamp it. And it isn&#39;t a substitute for scoping what the agent can attempt in the first place — least-privilege tool access and a gate are complementary, not either/or. See <a href="the-propose-approve-execute-pattern">the propose-approve-execute pattern</a> for the full shape of this, and <a href="when-to-let-an-ai-agent-act-autonomously">when to let an AI agent act autonomously</a> for when a gate is worth the added latency versus when it isn&#39;t.</p>
 <h2 id="next-step">Next step</h2>
 <p><a href="quickstart">The quickstart</a> gets you an API key in a couple of minutes. If you&#39;re deciding between wiring this over plain REST or through MCP tool calls, <a href="rest-api-vs-mcp-for-human-approval">REST API vs. MCP for human approval</a> walks through the trade-off.</p>
 
@@ -262,10 +262,10 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/what-happens-when-an-ai-agent-acts-without-approval">What Happens When an AI Agent Acts Without Approval</a></li>
 <li><a href="../docs/ai-agent-guardrails-for-real-world-actions">AI Agent Guardrails for Real-World Actions</a></li>
-<li><a href="../docs/when-to-let-an-ai-agent-act-autonomously">When to Let an AI Agent Act Autonomously (and When Not To)</a></li>
 <li><a href="../docs/eu-ai-act-human-oversight-requirement-for-ai-agents">The EU AI Act Human Oversight Requirement for AI Agents</a></li>
+<li><a href="../docs/safe-autonomy-for-ai-agents">Safe Autonomy: Let Agents Act, but Not Blindly</a></li>
+<li><a href="../docs/stop-your-ai-agent-sending-emails-without-approval">Stop Your AI Agent From Sending Emails Without Approval</a></li>
   </ul>
 </nav>
   </main>

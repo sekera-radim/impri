@@ -31,33 +31,45 @@ That's the difference between "an API call approved this" and "Radim approved th
 Given an `action_id`, filter the audit query to just that action's lifecycle:
 
 ```typescript
-import fetch from "node-fetch";
-
+// Node 18+ ES module (global fetch, top-level await)
 async function getActionHistory(actionId: string) {
   const res = await fetch(
     `https://api.impri.dev/v1/audit?entity_id=${actionId}`,
-    { headers: { Authorization: `Bearer ${process.env.IMPRI_API_KEY}` } }
+    { headers: { Authorization: `Bearer ${process.env.IMPRI_ADMIN_KEY}` } } // admin scope
   );
   const { items } = await res.json();
-  return items; // ordered newest-first: created, rule_applied, approved/rejected, executed
+  return items.reverse(); // the API returns newest first; oldest first reads as a timeline
 }
 
 const history = await getActionHistory("act_8f2b1c");
 for (const row of history) {
-  console.log(`${new Date(row.created_at * 1000).toISOString()}  ${row.event}  actor=${row.actor ?? "system"}`);
+  console.log(`${new Date(row.created_at * 1000).toISOString()}  ${row.event}  actor=${row.actor ?? "-"}`);
 }
 ```
 
 A typical result for one agent-initiated email:
 
 ```text
-2026-07-29T09:12:04Z  action.created       actor=key_prod_agent
-2026-07-29T09:12:04Z  action.rule_applied  actor=null
+2026-07-29T09:12:04Z  action.created       actor=key_7Qm2xA
+2026-07-29T09:12:04Z  action.rule_applied  actor=-
 2026-07-29T09:14:51Z  action.approved      actor=radim (Slack)
-2026-07-29T09:15:02Z  action.executed      actor=null
+2026-07-29T09:15:02Z  action.executed      actor=-
 ```
 
-That's a complete, ordered story of one agent action — proposed by which key, matched against which rule, approved by which named human, and confirmed executed — without any custom logging code in the agent itself. `GET /v1/audit` requires `admin` scope and is always scoped to the authenticated key's project, so one project's history can't leak into another's query results.
+That's a complete, ordered story of one agent action — proposed by which key, matched against which rule (that row appears only when a rule matched), approved by which named human, and confirmed executed — without any custom logging code in the agent itself. `GET /v1/audit` requires `admin` scope and is always scoped to the authenticated key's project, so one project's history can't leak into another's query results. The agent's own `actions`-scoped key gets a 403 from it: the agent can write to the trail only by acting, never read or reshape it.
+
+## Three fields that make a row answer the next question
+
+The rows above exist whatever you send. Three optional fields decide whether reading them back during an incident tells you what to do next, and each one lands in a different place:
+
+| Field | Sent with | Where it ends up |
+|---|---|---|
+| `idempotent: false` | `POST /v1/actions` | On the action, and the inbox card shows "Not idempotent — retrying may duplicate this action" |
+| `undo` (plain text, up to 2,000 characters) | `POST /v1/actions` | On the action (`GET /v1/actions/:id`) and on the card as "How to undo" |
+| `detail` (a string) | `POST /v1/actions/:id/result` | In the `action.executed` or `action.execute_failed` audit row, as `data.detail` |
+| `payload` (an object, capped at about 16 KB) | `POST /v1/actions/:id/result` | On the action as `result_payload`, not in the audit row |
+
+So the short receipt you want to see in an export — "revision 42 saved", the message ID — goes in `detail`, and the structured version goes in `payload`, read from the action. We checked each row of this table against a local Impri server on 2026-12-12: an approved card reported with both fields came back with `result_payload` on the action and `{"detail": "revision 42 saved"}` on the executed row, which has no actor.
 
 ## Exporting for a compliance review
 
@@ -65,7 +77,7 @@ For a periodic review rather than a single incident, `GET /v1/audit/export` stre
 
 ```bash
 curl -s "https://api.impri.dev/v1/audit/export?since=1719792000&format=csv" \
-  -H "Authorization: Bearer $IMPRI_API_KEY" \
+  -H "Authorization: Bearer $IMPRI_ADMIN_KEY" \
   -o agent-actions-q3.csv
 ```
 
