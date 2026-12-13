@@ -1,121 +1,168 @@
 # Human-in-the-Loop Checkpoints in LangGraph
 
-LangGraph's `interrupt()` pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.
+LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.
 
 ---
 
-## The difference from a polling tool
+## Why the obvious version opens a second card
 
-The common human-in-the-loop pattern — the one used by most [framework integrations](integrations.md) — has a tool push an action to Impri, then sit in a loop calling `GET /v1/actions/:id` every few seconds until the status changes. That works, but it ties up a process (and a thread, and a container) for however long the approval takes, which can be minutes or a day.
+`interrupt()` pauses a graph inside a node and the checkpointer stores the run. The calling process can exit; any process with the same checkpointer and `thread_id` continues it with `new Command({ resume })`. That suits an approval that takes a day.
 
-LangGraph has a different primitive for this: `interrupt()`. Called inside a node, it pauses graph execution at that exact point and — because the graph is compiled with a checkpointer — persists everything needed to resume later. The invoking process can return, exit, redeploy. Nothing is blocked. Resuming is a separate call, `graph.invoke(new Command({ resume: value }), config)`, made whenever the decision is actually ready, keyed by the same `thread_id`.
+The catch is in LangGraph's own rules: on resume, "the node restarts from the beginning of the node where the interrupt was called when resumed, so any code before the interrupt runs again" ([Interrupts](https://docs.langchain.com/oss/javascript/langgraph/interrupts)). A node that calls `POST /v1/actions` and then `interrupt()` posts twice. An earlier revision of this page did exactly that, so we ran it against a local Impri: after the reviewer approved, the replayed POST got `201` and a second pending card. Impri's own dedup only folds a card into an identical one that is still `pending`, and by the time the graph resumes it isn't.
 
-That maps cleanly onto Impri: push the action, call `interrupt()` with its id, and let something external — a cron job, a webhook handler — resume the graph once Impri reports a decision.
+LangGraph's docs now describe the fix for approvals that live in another system: submit in one node, checkpoint the id, interrupt in a separate node, and treat the resume value "as acknowledgement that the operator returned, not as the approval decision itself."
 
 ---
 
-## Building the graph
+## Three nodes: propose, wait, act
 
-A support-ticket agent that can issue refunds, with the refund node gated:
+A support agent that can refund a ticket, built that way (LangGraph.js 1.8.0, `@langchain/langgraph-checkpoint-sqlite` 1.1.1):
 
 ```typescript
-import { Annotation, Command, END, MemorySaver, START, StateGraph, interrupt } from "@langchain/langgraph";
+import { Annotation, END, START, StateGraph, interrupt, type LangGraphRunnableConfig } from "@langchain/langgraph";
+import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
+import { payments } from "./payments"; // your payment provider's client
 
-const IMPRI_BASE = "https://api.impri.dev";
-const IMPRI_API_KEY = process.env.IMPRI_API_KEY!;
+export const IMPRI = process.env.IMPRI_BASE_URL ?? "https://api.impri.dev";
+export const headers = { Authorization: `Bearer ${process.env.IMPRI_API_KEY}`, "Content-Type": "application/json" };
 
 const State = Annotation.Root({
   ticketId: Annotation<string>(),
   customer: Annotation<string>(),
   refundCents: Annotation<number>(),
-  actionId: Annotation<string | undefined>(),
-  approved: Annotation<boolean>(),
+  actionId: Annotation<string>(),
+  decision: Annotation<string | undefined>(),
 });
 
-async function proposeRefund(state: typeof State.State) {
-  const res = await fetch(`${IMPRI_BASE}/v1/actions`, {
+// 1. Create the card. The action id is checkpointed when this node returns.
+async function proposeRefund(state: typeof State.State, config: LangGraphRunnableConfig) {
+  const amount = (state.refundCents / 100).toFixed(2);
+  const res = await fetch(`${IMPRI}/v1/actions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${IMPRI_API_KEY}`, "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       kind: "refund.issue",
-      title: `Refund $${(state.refundCents / 100).toFixed(2)} to ${state.customer}`,
-      preview: {
-        format: "markdown",
-        body: `Ticket **${state.ticketId}** — refund **$${(state.refundCents / 100).toFixed(2)}** to ${state.customer}.\n\nReason: card charged twice by a retry bug.`,
-      },
-      editable: ["preview.body"], // reviewer can amend the reason, not the amount
+      title: `Refund $${amount} to ${state.customer}`,
+      preview: { format: "markdown", body: `Ticket **${state.ticketId}**: refund **$${amount}** to ${state.customer}.` },
+      payload: { ticket_id: state.ticketId, customer: state.customer, amount_cents: state.refundCents },
+      idempotency_key: `${config.configurable?.thread_id}:refund`, // a crash before the checkpoint gets this card back
       expires_in: 86400,
     }),
   });
+  if (!res.ok) throw new Error(`Impri answered ${res.status}`);
   const action = await res.json();
-
-  // Pauses here. The checkpointer saves this point — nothing stays blocked.
-  const decision = interrupt({ actionId: action.id });
-  return { actionId: action.id, approved: decision.approved };
+  return { actionId: action.id };
 }
 
+// 2. Wait. Runs again from the top on every resume, so it only reads.
+async function awaitDecision(state: typeof State.State) {
+  const res = await fetch(`${IMPRI}/v1/actions/${state.actionId}`, { headers });
+  if (!res.ok) throw new Error(`Impri answered ${res.status}`);
+  const action = await res.json();
+  if (action.status === "pending") {
+    interrupt({ actionId: state.actionId }); // pauses; the resume value is only a wake-up call
+    return {}; // woken while still pending: loop back and pause again
+  }
+  return { decision: action.status }; // approved, rejected or expired
+}
+
+// 3. Act, and only on an approval read from Impri.
 async function issueRefund(state: typeof State.State) {
-  if (!state.approved) return {};
-  await refundProvider.issue(state.customer, state.refundCents); // your payment call
+  if (state.decision !== "approved") return {};
+  await payments.refund({ customer: state.customer, amountCents: state.refundCents, idempotencyKey: state.actionId });
+  const res = await fetch(`${IMPRI}/v1/actions/${state.actionId}/result`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ status: "executed" }),
+  });
+  // 409 means another run already reported this card; anything else needs a look
+  if (!res.ok) console.warn(`Impri /result answered ${res.status} for ${state.actionId}`);
   return {};
 }
 
-const graph = new StateGraph(State)
+export const graph = new StateGraph(State)
   .addNode("proposeRefund", proposeRefund)
+  .addNode("awaitDecision", awaitDecision)
   .addNode("issueRefund", issueRefund)
   .addEdge(START, "proposeRefund")
-  .addEdge("proposeRefund", "issueRefund")
+  .addEdge("proposeRefund", "awaitDecision")
+  .addConditionalEdges("awaitDecision", (s) => (s.decision ? "issueRefund" : "awaitDecision"))
   .addEdge("issueRefund", END)
-  .compile({ checkpointer: new MemorySaver() });
+  .compile({ checkpointer: SqliteSaver.fromConnString("checkpoints.db") });
 ```
 
-The refund amount is deliberately not editable. `editable` can list `payload.*` paths as well as `preview.body` — the inbox shows each as a text field and an edited value lands in the action's `payload` — but a dollar figure typed by a reviewer is one more input you'd have to re-validate before paying it out. Let reviewers edit the reason; keep the amount as a fixed value the agent already computed.
+What each part buys you:
+
+- **`proposeRefund` runs once.** When it returns, the action id is in the checkpoint and no resume comes back here. The `idempotency_key` covers the gap left: a crash after Impri created the card but before the checkpoint. We killed the process right after the POST and continued with `graph.invoke(null, config)`: the repeated POST got `200` and the same card.
+- **`awaitDecision` only reads.** It runs again on every resume, so it holds nothing but a `GET`. Woken while the card is pending, it falls through `interrupt()` and the conditional edge sends it back to pause again; we tried it: no new card, paused at `awaitDecision`.
+- **The decision comes from Impri, not from the resume value.** Passing `true` to `resume` approves nothing. `issueRefund` pays only on `approved`; `rejected` and `expired` end the run.
 
 ---
 
-## The resume side: a decision poller
+## Waking the graph from another process
 
-Something still has to notice when Impri's status changes and call back into the graph. It does not need to be the process that started the run:
+Your ticket handler starts the run. `invoke` returns when the graph pauses, with the card id in `__interrupt__`, and the process can exit:
 
 ```typescript
-async function pollAndResume(threadId: string, actionId: string) {
-  const res = await fetch(`${IMPRI_BASE}/v1/actions/${actionId}`, {
-    headers: { Authorization: `Bearer ${IMPRI_API_KEY}` },
-  });
-  const result = await res.json();
-  if (result.status === "pending") return false;
-
-  const config = { configurable: { thread_id: threadId } };
-  await graph.invoke(
-    new Command({ resume: { approved: result.status === "approved" } }),
-    config,
-  );
-  return true;
-}
-
-// Run on a schedule per open action — or trigger it from a webhook
-// instead of polling; see the webhooks doc.
-setInterval(() => pollAndResume("ticket-482", "act_abc123"), 10_000);
+const config = { configurable: { thread_id: `ticket-${ticket.id}` } };
+const out = await graph.invoke({ ticketId: ticket.id, customer: ticket.customerId, refundCents: 4000 }, config);
+// out.__interrupt__ → [{ id: "…", value: { actionId: "act_…" } }]
 ```
 
-`result.status` of `expired` resolves the same as `rejected` here — `approved` is `false`, `issueRefund` short-circuits, and the graph reaches `END` without ever calling the payment provider.
+The resume side needs no table mapping threads to cards: the paused checkpoint holds the `actionId` you passed to `interrupt()`.
+
+```typescript
+import { Command } from "@langchain/langgraph";
+import { graph, headers, IMPRI } from "./graph";
+
+// Call it from a cron for each open ticket, or from your Impri webhook handler.
+export async function wake(threadId: string) {
+  const config = { configurable: { thread_id: threadId } };
+  const snapshot = await graph.getState(config);
+  const waiting = snapshot.tasks.flatMap((t) => t.interrupts)[0];
+  if (!waiting) return "not paused"; // finished, or never started
+
+  const { actionId } = waiting.value as { actionId: string };
+  const res = await fetch(`${IMPRI}/v1/actions/${actionId}`, { headers });
+  if ((await res.json()).status === "pending") return "still pending"; // nothing to do yet
+
+  await graph.invoke(new Command({ resume: "decided" }), config);
+  return "resumed";
+}
+```
+
+In our run the start, an early wake and the wake after the decision were three processes sharing one `checkpoints.db`. The refund was paid once and the card ended `executed` (via `POST /v1/actions/:id/result`). A later wake returned `not paused`, and a blind `Command` resume on the finished thread ran no node.
+
+Call `wake()` from a cron over open tickets or from a [webhook](webhooks.md) handler; deliveries go out on Impri's 60-second tick, up to a minute after the decision. A run that crashed inside `issueRefund` has no interrupt to resume: `graph.invoke(null, config)` continues it from its last checkpoint.
 
 ---
 
-## Durability matters more than it looks
+## Two wakes at once can still pay twice
 
-`MemorySaver` is in-process and disappears on restart — fine for the example above, not for a refund approval that might sit open overnight. Swap it for one of LangGraph's persistent checkpointers (Postgres, SQLite) before this touches real money, so the paused state survives a deploy between the push and the decision.
+A webhook delivery and the cron can land in the same second. Both see a paused thread, both resume, and `issueRefund` runs in each. We started two wakes together six times; five runs called the payment provider twice. Impri accepted the first `executed` result and answered `409` to the second, after both refund calls had gone out.
+
+So `issueRefund` passes the Impri action id as the provider's idempotency key. Stripe, for one, returns the saved first response for retries with the same `Idempotency-Key` and keeps keys at least 24 hours ([Stripe idempotent requests](https://docs.stripe.com/api/idempotent_requests)). Without such a key, run one waker per thread behind a lock keyed by `thread_id`.
+
+---
+
+## Pick a checkpointer that outlives the process
+
+| Checkpointer | Package | Fits |
+|---|---|---|
+| `MemorySaver` | `@langchain/langgraph` | Tests only. The pause lives in one process and a restart loses it |
+| `SqliteSaver.fromConnString("checkpoints.db")` | `@langchain/langgraph-checkpoint-sqlite` | One host; what we ran |
+| `PostgresSaver.fromConnString(url)` | `@langchain/langgraph-checkpoint-postgres` | Several workers; call `await checkpointer.setup()` once before first use |
+
+The default `durability: "async"` was enough: the paused checkpoint was there for the next process once `invoke()` returned. LangGraph's Python docs give the same re-run rule and the same advice for approvals outside the graph; we ran the TypeScript version.
 
 ---
 
 ## What Impri is and isn't doing here
 
-Impri stores the proposed refund, notifies a human, and holds the decision — nothing more. It does not know what LangGraph is, does not call `resume` for you, and does not decide whether $40 is a reasonable refund for this ticket. The gate is only real if `issueRefund` is the sole path to `refundProvider.issue` — if another node, or another agent, can call that function directly, this checkpoint is decorative.
+Impri stores the proposed refund, notifies a reviewer and holds the decision. It doesn't know LangGraph, never calls `resume` for you and never touches the payment provider: the refund happens in your process, after your code reads the approval. The gate is only real if `issueRefund` is the sole path to `payments.refund`. If another node or another agent can call it directly, this checkpoint is decorative.
 
 ---
 
 ## Next step
 
-- [Quickstart](quickstart.md) — get an API key and push your first action
-- [TypeScript SDK](sdk-typescript.md) — a typed client instead of raw `fetch` calls
-- [Webhooks](webhooks.md) — trigger the resume from a webhook instead of a poller; deliveries go out on Impri's 60-second tick, up to a minute after the decision, while the 10-second poller above sees it within 10 seconds
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key, and run the graph with a stand-in `payments.refund`: the card appears in your inbox, and approving it lets the next `wake()` finish the run. To keep everything on your machine, follow [Self-hosting](self-hosting.md) and set `IMPRI_BASE_URL=http://localhost:8484`. For a typed client, see the [TypeScript SDK](sdk-typescript.md); with `createDeepAgent`, [Deep Agents with `interruptOn`](human-in-the-loop-langchain-deep-agents.md) pauses before the tool runs.
