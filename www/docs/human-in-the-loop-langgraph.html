@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Human-in-the-Loop Checkpoints in LangGraph — Impri Docs</title>
-<meta name="description" content="LangGraph's interrupt() pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.">
+<meta name="description" content="LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="Human-in-the-Loop Checkpoints in LangGraph — Impri Docs">
-<meta property="og:description" content="LangGraph's interrupt() pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.">
+<meta property="og:description" content="LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-langgraph">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-langgraph">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Checkpoints in LangGraph","description":"LangGraph's interrupt() pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.","url":"https://impri.dev/docs/human-in-the-loop-langgraph","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Checkpoints in LangGraph"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Checkpoints in LangGraph","description":"LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.","url":"https://impri.dev/docs/human-in-the-loop-langgraph","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-12-13","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Checkpoints in LangGraph"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,100 +154,156 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop Checkpoints in LangGraph</span>
     </nav>
     <h1>Human-in-the-Loop Checkpoints in LangGraph</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
-<p>LangGraph&#39;s <code>interrupt()</code> pauses a graph mid-run and persists its state — pair it with Impri and approval no longer needs a process sitting idle waiting.</p>
+<p class="doc-updated">Updated <time datetime="2026-12-13">2026-12-13</time></p>
+<p>LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.</p>
 <hr>
-<h2 id="the-difference-from-a-polling-tool">The difference from a polling tool</h2>
-<p>The common human-in-the-loop pattern — the one used by most <a href="integrations">framework integrations</a> — has a tool push an action to Impri, then sit in a loop calling <code>GET /v1/actions/:id</code> every few seconds until the status changes. That works, but it ties up a process (and a thread, and a container) for however long the approval takes, which can be minutes or a day.</p>
-<p>LangGraph has a different primitive for this: <code>interrupt()</code>. Called inside a node, it pauses graph execution at that exact point and — because the graph is compiled with a checkpointer — persists everything needed to resume later. The invoking process can return, exit, redeploy. Nothing is blocked. Resuming is a separate call, <code>graph.invoke(new Command({ resume: value }), config)</code>, made whenever the decision is actually ready, keyed by the same <code>thread_id</code>.</p>
-<p>That maps cleanly onto Impri: push the action, call <code>interrupt()</code> with its id, and let something external — a cron job, a webhook handler — resume the graph once Impri reports a decision.</p>
+<h2 id="why-the-obvious-version-opens-a-second-card">Why the obvious version opens a second card</h2>
+<p><code>interrupt()</code> pauses a graph inside a node and the checkpointer stores the run. The calling process can exit; any process with the same checkpointer and <code>thread_id</code> continues it with <code>new Command({ resume })</code>. That suits an approval that takes a day.</p>
+<p>The catch is in LangGraph&#39;s own rules: on resume, &quot;the node restarts from the beginning of the node where the interrupt was called when resumed, so any code before the interrupt runs again&quot; (<a href="https://docs.langchain.com/oss/javascript/langgraph/interrupts" target="_blank" rel="noopener">Interrupts</a>). A node that calls <code>POST /v1/actions</code> and then <code>interrupt()</code> posts twice. An earlier revision of this page did exactly that, so we ran it against a local Impri: after the reviewer approved, the replayed POST got <code>201</code> and a second pending card. Impri&#39;s own dedup only folds a card into an identical one that is still <code>pending</code>, and by the time the graph resumes it isn&#39;t.</p>
+<p>LangGraph&#39;s docs now describe the fix for approvals that live in another system: submit in one node, checkpoint the id, interrupt in a separate node, and treat the resume value &quot;as acknowledgement that the operator returned, not as the approval decision itself.&quot;</p>
 <hr>
-<h2 id="building-the-graph">Building the graph</h2>
-<p>A support-ticket agent that can issue refunds, with the refund node gated:</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Annotation</span>, <span class="hljs-title class_">Command</span>, <span class="hljs-variable constant_">END</span>, <span class="hljs-title class_">MemorySaver</span>, <span class="hljs-variable constant_">START</span>, <span class="hljs-title class_">StateGraph</span>, interrupt } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@langchain/langgraph&quot;</span>;
+<h2 id="three-nodes-propose-wait-act">Three nodes: propose, wait, act</h2>
+<p>A support agent that can refund a ticket, built that way (LangGraph.js 1.8.0, <code>@langchain/langgraph-checkpoint-sqlite</code> 1.1.1):</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Annotation</span>, <span class="hljs-variable constant_">END</span>, <span class="hljs-variable constant_">START</span>, <span class="hljs-title class_">StateGraph</span>, interrupt, <span class="hljs-keyword">type</span> <span class="hljs-title class_">LangGraphRunnableConfig</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@langchain/langgraph&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SqliteSaver</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@langchain/langgraph-checkpoint-sqlite&quot;</span>;
+<span class="hljs-keyword">import</span> { payments } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./payments&quot;</span>; <span class="hljs-comment">// your payment provider&#x27;s client</span>
 
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_BASE</span> = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_API_KEY</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_API_KEY</span>!;
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_BASE_URL</span> ?? <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> headers = { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>, <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span> };
 
 <span class="hljs-keyword">const</span> <span class="hljs-title class_">State</span> = <span class="hljs-title class_">Annotation</span>.<span class="hljs-title class_">Root</span>({
   <span class="hljs-attr">ticketId</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">string</span>&gt;(),
   <span class="hljs-attr">customer</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">string</span>&gt;(),
   <span class="hljs-attr">refundCents</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">number</span>&gt;(),
-  <span class="hljs-attr">actionId</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">string</span> | <span class="hljs-literal">undefined</span>&gt;(),
-  <span class="hljs-attr">approved</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">boolean</span>&gt;(),
+  <span class="hljs-attr">actionId</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">string</span>&gt;(),
+  <span class="hljs-attr">decision</span>: <span class="hljs-title class_">Annotation</span>&lt;<span class="hljs-built_in">string</span> | <span class="hljs-literal">undefined</span>&gt;(),
 });
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">proposeRefund</span>(<span class="hljs-params"><span class="hljs-attr">state</span>: <span class="hljs-keyword">typeof</span> <span class="hljs-title class_">State</span>.<span class="hljs-title class_">State</span></span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions`</span>, {
+<span class="hljs-comment">// 1. Create the card. The action id is checkpointed when this node returns.</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">proposeRefund</span>(<span class="hljs-params"><span class="hljs-attr">state</span>: <span class="hljs-keyword">typeof</span> <span class="hljs-title class_">State</span>.<span class="hljs-title class_">State</span>, <span class="hljs-attr">config</span>: <span class="hljs-title class_">LangGraphRunnableConfig</span></span>) {
+  <span class="hljs-keyword">const</span> amount = (state.<span class="hljs-property">refundCents</span> / <span class="hljs-number">100</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">2</span>);
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions`</span>, {
     <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-    <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_API_KEY}</span>`</span>, <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span> },
+    headers,
     <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
       <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;refund.issue&quot;</span>,
-      <span class="hljs-attr">title</span>: <span class="hljs-string">`Refund $<span class="hljs-subst">${(state.refundCents / <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">2</span>)}</span> to <span class="hljs-subst">${state.customer}</span>`</span>,
-      <span class="hljs-attr">preview</span>: {
-        <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>,
-        <span class="hljs-attr">body</span>: <span class="hljs-string">`Ticket **<span class="hljs-subst">${state.ticketId}</span>** — refund **$<span class="hljs-subst">${(state.refundCents / <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">2</span>)}</span>** to <span class="hljs-subst">${state.customer}</span>.\n\nReason: card charged twice by a retry bug.`</span>,
-      },
-      <span class="hljs-attr">editable</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>], <span class="hljs-comment">// reviewer can amend the reason, not the amount</span>
+      <span class="hljs-attr">title</span>: <span class="hljs-string">`Refund $<span class="hljs-subst">${amount}</span> to <span class="hljs-subst">${state.customer}</span>`</span>,
+      <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-string">`Ticket **<span class="hljs-subst">${state.ticketId}</span>**: refund **$<span class="hljs-subst">${amount}</span>** to <span class="hljs-subst">${state.customer}</span>.`</span> },
+      <span class="hljs-attr">payload</span>: { <span class="hljs-attr">ticket_id</span>: state.<span class="hljs-property">ticketId</span>, <span class="hljs-attr">customer</span>: state.<span class="hljs-property">customer</span>, <span class="hljs-attr">amount_cents</span>: state.<span class="hljs-property">refundCents</span> },
+      <span class="hljs-attr">idempotency_key</span>: <span class="hljs-string">`<span class="hljs-subst">${config.configurable?.thread_id}</span>:refund`</span>, <span class="hljs-comment">// a crash before the checkpoint gets this card back</span>
       <span class="hljs-attr">expires_in</span>: <span class="hljs-number">86400</span>,
     }),
   });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri answered <span class="hljs-subst">${res.status}</span>`</span>);
   <span class="hljs-keyword">const</span> action = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-
-  <span class="hljs-comment">// Pauses here. The checkpointer saves this point — nothing stays blocked.</span>
-  <span class="hljs-keyword">const</span> decision = <span class="hljs-title function_">interrupt</span>({ <span class="hljs-attr">actionId</span>: action.<span class="hljs-property">id</span> });
-  <span class="hljs-keyword">return</span> { <span class="hljs-attr">actionId</span>: action.<span class="hljs-property">id</span>, <span class="hljs-attr">approved</span>: decision.<span class="hljs-property">approved</span> };
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">actionId</span>: action.<span class="hljs-property">id</span> };
 }
 
+<span class="hljs-comment">// 2. Wait. Runs again from the top on every resume, so it only reads.</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">awaitDecision</span>(<span class="hljs-params"><span class="hljs-attr">state</span>: <span class="hljs-keyword">typeof</span> <span class="hljs-title class_">State</span>.<span class="hljs-title class_">State</span></span>) {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions/<span class="hljs-subst">${state.actionId}</span>`</span>, { headers });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri answered <span class="hljs-subst">${res.status}</span>`</span>);
+  <span class="hljs-keyword">const</span> action = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">if</span> (action.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>) {
+    <span class="hljs-title function_">interrupt</span>({ <span class="hljs-attr">actionId</span>: state.<span class="hljs-property">actionId</span> }); <span class="hljs-comment">// pauses; the resume value is only a wake-up call</span>
+    <span class="hljs-keyword">return</span> {}; <span class="hljs-comment">// woken while still pending: loop back and pause again</span>
+  }
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">decision</span>: action.<span class="hljs-property">status</span> }; <span class="hljs-comment">// approved, rejected or expired</span>
+}
+
+<span class="hljs-comment">// 3. Act, and only on an approval read from Impri.</span>
 <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">issueRefund</span>(<span class="hljs-params"><span class="hljs-attr">state</span>: <span class="hljs-keyword">typeof</span> <span class="hljs-title class_">State</span>.<span class="hljs-title class_">State</span></span>) {
-  <span class="hljs-keyword">if</span> (!state.<span class="hljs-property">approved</span>) <span class="hljs-keyword">return</span> {};
-  <span class="hljs-keyword">await</span> refundProvider.<span class="hljs-title function_">issue</span>(state.<span class="hljs-property">customer</span>, state.<span class="hljs-property">refundCents</span>); <span class="hljs-comment">// your payment call</span>
+  <span class="hljs-keyword">if</span> (state.<span class="hljs-property">decision</span> !== <span class="hljs-string">&quot;approved&quot;</span>) <span class="hljs-keyword">return</span> {};
+  <span class="hljs-keyword">await</span> payments.<span class="hljs-title function_">refund</span>({ <span class="hljs-attr">customer</span>: state.<span class="hljs-property">customer</span>, <span class="hljs-attr">amountCents</span>: state.<span class="hljs-property">refundCents</span>, <span class="hljs-attr">idempotencyKey</span>: state.<span class="hljs-property">actionId</span> });
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions/<span class="hljs-subst">${state.actionId}</span>/result`</span>, {
+    <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
+    headers,
+    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span> }),
+  });
+  <span class="hljs-comment">// 409 means another run already reported this card; anything else needs a look</span>
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">warn</span>(<span class="hljs-string">`Impri /result answered <span class="hljs-subst">${res.status}</span> for <span class="hljs-subst">${state.actionId}</span>`</span>);
   <span class="hljs-keyword">return</span> {};
 }
 
-<span class="hljs-keyword">const</span> graph = <span class="hljs-keyword">new</span> <span class="hljs-title class_">StateGraph</span>(<span class="hljs-title class_">State</span>)
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> graph = <span class="hljs-keyword">new</span> <span class="hljs-title class_">StateGraph</span>(<span class="hljs-title class_">State</span>)
   .<span class="hljs-title function_">addNode</span>(<span class="hljs-string">&quot;proposeRefund&quot;</span>, proposeRefund)
+  .<span class="hljs-title function_">addNode</span>(<span class="hljs-string">&quot;awaitDecision&quot;</span>, awaitDecision)
   .<span class="hljs-title function_">addNode</span>(<span class="hljs-string">&quot;issueRefund&quot;</span>, issueRefund)
   .<span class="hljs-title function_">addEdge</span>(<span class="hljs-variable constant_">START</span>, <span class="hljs-string">&quot;proposeRefund&quot;</span>)
-  .<span class="hljs-title function_">addEdge</span>(<span class="hljs-string">&quot;proposeRefund&quot;</span>, <span class="hljs-string">&quot;issueRefund&quot;</span>)
+  .<span class="hljs-title function_">addEdge</span>(<span class="hljs-string">&quot;proposeRefund&quot;</span>, <span class="hljs-string">&quot;awaitDecision&quot;</span>)
+  .<span class="hljs-title function_">addConditionalEdges</span>(<span class="hljs-string">&quot;awaitDecision&quot;</span>, <span class="hljs-function">(<span class="hljs-params">s</span>) =&gt;</span> (s.<span class="hljs-property">decision</span> ? <span class="hljs-string">&quot;issueRefund&quot;</span> : <span class="hljs-string">&quot;awaitDecision&quot;</span>))
   .<span class="hljs-title function_">addEdge</span>(<span class="hljs-string">&quot;issueRefund&quot;</span>, <span class="hljs-variable constant_">END</span>)
-  .<span class="hljs-title function_">compile</span>({ <span class="hljs-attr">checkpointer</span>: <span class="hljs-keyword">new</span> <span class="hljs-title class_">MemorySaver</span>() });</code></pre></div>
-<p>The refund amount is deliberately not editable. <code>editable</code> can list <code>payload.*</code> paths as well as <code>preview.body</code> — the inbox shows each as a text field and an edited value lands in the action&#39;s <code>payload</code> — but a dollar figure typed by a reviewer is one more input you&#39;d have to re-validate before paying it out. Let reviewers edit the reason; keep the amount as a fixed value the agent already computed.</p>
+  .<span class="hljs-title function_">compile</span>({ <span class="hljs-attr">checkpointer</span>: <span class="hljs-title class_">SqliteSaver</span>.<span class="hljs-title function_">fromConnString</span>(<span class="hljs-string">&quot;checkpoints.db&quot;</span>) });</code></pre></div>
+<p>What each part buys you:</p>
+<ul>
+<li><strong><code>proposeRefund</code> runs once.</strong> When it returns, the action id is in the checkpoint and no resume comes back here. The <code>idempotency_key</code> covers the gap left: a crash after Impri created the card but before the checkpoint. We killed the process right after the POST and continued with <code>graph.invoke(null, config)</code>: the repeated POST got <code>200</code> and the same card.</li>
+<li><strong><code>awaitDecision</code> only reads.</strong> It runs again on every resume, so it holds nothing but a <code>GET</code>. Woken while the card is pending, it falls through <code>interrupt()</code> and the conditional edge sends it back to pause again; we tried it: no new card, paused at <code>awaitDecision</code>.</li>
+<li><strong>The decision comes from Impri, not from the resume value.</strong> Passing <code>true</code> to <code>resume</code> approves nothing. <code>issueRefund</code> pays only on <code>approved</code>; <code>rejected</code> and <code>expired</code> end the run.</li>
+</ul>
 <hr>
-<h2 id="the-resume-side-a-decision-poller">The resume side: a decision poller</h2>
-<p>Something still has to notice when Impri&#39;s status changes and call back into the graph. It does not need to be the process that started the run:</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">pollAndResume</span>(<span class="hljs-params"><span class="hljs-attr">threadId</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">actionId</span>: <span class="hljs-built_in">string</span></span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">${actionId}</span>`</span>, {
-    <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_API_KEY}</span>`</span> },
-  });
-  <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-  <span class="hljs-keyword">if</span> (result.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+<h2 id="waking-the-graph-from-another-process">Waking the graph from another process</h2>
+<p>Your ticket handler starts the run. <code>invoke</code> returns when the graph pauses, with the card id in <code>__interrupt__</code>, and the process can exit:</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">const</span> config = { <span class="hljs-attr">configurable</span>: { <span class="hljs-attr">thread_id</span>: <span class="hljs-string">`ticket-<span class="hljs-subst">${ticket.id}</span>`</span> } };
+<span class="hljs-keyword">const</span> out = <span class="hljs-keyword">await</span> graph.<span class="hljs-title function_">invoke</span>({ <span class="hljs-attr">ticketId</span>: ticket.<span class="hljs-property">id</span>, <span class="hljs-attr">customer</span>: ticket.<span class="hljs-property">customerId</span>, <span class="hljs-attr">refundCents</span>: <span class="hljs-number">4000</span> }, config);
+<span class="hljs-comment">// out.__interrupt__ → [{ id: &quot;…&quot;, value: { actionId: &quot;act_…&quot; } }]</span></code></pre></div>
+<p>The resume side needs no table mapping threads to cards: the paused checkpoint holds the <code>actionId</code> you passed to <code>interrupt()</code>.</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Command</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@langchain/langgraph&quot;</span>;
+<span class="hljs-keyword">import</span> { graph, headers, <span class="hljs-variable constant_">IMPRI</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./graph&quot;</span>;
 
+<span class="hljs-comment">// Call it from a cron for each open ticket, or from your Impri webhook handler.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">wake</span>(<span class="hljs-params"><span class="hljs-attr">threadId</span>: <span class="hljs-built_in">string</span></span>) {
   <span class="hljs-keyword">const</span> config = { <span class="hljs-attr">configurable</span>: { <span class="hljs-attr">thread_id</span>: threadId } };
-  <span class="hljs-keyword">await</span> graph.<span class="hljs-title function_">invoke</span>(
-    <span class="hljs-keyword">new</span> <span class="hljs-title class_">Command</span>({ <span class="hljs-attr">resume</span>: { <span class="hljs-attr">approved</span>: result.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;approved&quot;</span> } }),
-    config,
-  );
-  <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
-}
+  <span class="hljs-keyword">const</span> snapshot = <span class="hljs-keyword">await</span> graph.<span class="hljs-title function_">getState</span>(config);
+  <span class="hljs-keyword">const</span> waiting = snapshot.<span class="hljs-property">tasks</span>.<span class="hljs-title function_">flatMap</span>(<span class="hljs-function">(<span class="hljs-params">t</span>) =&gt;</span> t.<span class="hljs-property">interrupts</span>)[<span class="hljs-number">0</span>];
+  <span class="hljs-keyword">if</span> (!waiting) <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;not paused&quot;</span>; <span class="hljs-comment">// finished, or never started</span>
 
-<span class="hljs-comment">// Run on a schedule per open action — or trigger it from a webhook</span>
-<span class="hljs-comment">// instead of polling; see the webhooks doc.</span>
-<span class="hljs-built_in">setInterval</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">pollAndResume</span>(<span class="hljs-string">&quot;ticket-482&quot;</span>, <span class="hljs-string">&quot;act_abc123&quot;</span>), <span class="hljs-number">10_000</span>);</code></pre></div>
-<p><code>result.status</code> of <code>expired</code> resolves the same as <code>rejected</code> here — <code>approved</code> is <code>false</code>, <code>issueRefund</code> short-circuits, and the graph reaches <code>END</code> without ever calling the payment provider.</p>
+  <span class="hljs-keyword">const</span> { actionId } = waiting.<span class="hljs-property">value</span> <span class="hljs-keyword">as</span> { <span class="hljs-attr">actionId</span>: <span class="hljs-built_in">string</span> };
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions/<span class="hljs-subst">${actionId}</span>`</span>, { headers });
+  <span class="hljs-keyword">if</span> ((<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()).<span class="hljs-property">status</span> === <span class="hljs-string">&quot;pending&quot;</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;still pending&quot;</span>; <span class="hljs-comment">// nothing to do yet</span>
+
+  <span class="hljs-keyword">await</span> graph.<span class="hljs-title function_">invoke</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Command</span>({ <span class="hljs-attr">resume</span>: <span class="hljs-string">&quot;decided&quot;</span> }), config);
+  <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;resumed&quot;</span>;
+}</code></pre></div>
+<p>In our run the start, an early wake and the wake after the decision were three processes sharing one <code>checkpoints.db</code>. The refund was paid once and the card ended <code>executed</code> (via <code>POST /v1/actions/:id/result</code>). A later wake returned <code>not paused</code>, and a blind <code>Command</code> resume on the finished thread ran no node.</p>
+<p>Call <code>wake()</code> from a cron over open tickets or from a <a href="webhooks">webhook</a> handler; deliveries go out on Impri&#39;s 60-second tick, up to a minute after the decision. A run that crashed inside <code>issueRefund</code> has no interrupt to resume: <code>graph.invoke(null, config)</code> continues it from its last checkpoint.</p>
 <hr>
-<h2 id="durability-matters-more-than-it-looks">Durability matters more than it looks</h2>
-<p><code>MemorySaver</code> is in-process and disappears on restart — fine for the example above, not for a refund approval that might sit open overnight. Swap it for one of LangGraph&#39;s persistent checkpointers (Postgres, SQLite) before this touches real money, so the paused state survives a deploy between the push and the decision.</p>
+<h2 id="two-wakes-at-once-can-still-pay-twice">Two wakes at once can still pay twice</h2>
+<p>A webhook delivery and the cron can land in the same second. Both see a paused thread, both resume, and <code>issueRefund</code> runs in each. We started two wakes together six times; five runs called the payment provider twice. Impri accepted the first <code>executed</code> result and answered <code>409</code> to the second, after both refund calls had gone out.</p>
+<p>So <code>issueRefund</code> passes the Impri action id as the provider&#39;s idempotency key. Stripe, for one, returns the saved first response for retries with the same <code>Idempotency-Key</code> and keeps keys at least 24 hours (<a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">Stripe idempotent requests</a>). Without such a key, run one waker per thread behind a lock keyed by <code>thread_id</code>.</p>
+<hr>
+<h2 id="pick-a-checkpointer-that-outlives-the-process">Pick a checkpointer that outlives the process</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Checkpointer</th>
+<th>Package</th>
+<th>Fits</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>MemorySaver</code></td>
+<td><code>@langchain/langgraph</code></td>
+<td>Tests only. The pause lives in one process and a restart loses it</td>
+</tr>
+<tr>
+<td><code>SqliteSaver.fromConnString(&quot;checkpoints.db&quot;)</code></td>
+<td><code>@langchain/langgraph-checkpoint-sqlite</code></td>
+<td>One host; what we ran</td>
+</tr>
+<tr>
+<td><code>PostgresSaver.fromConnString(url)</code></td>
+<td><code>@langchain/langgraph-checkpoint-postgres</code></td>
+<td>Several workers; call <code>await checkpointer.setup()</code> once before first use</td>
+</tr>
+</tbody></table>
+</div>
+<p>The default <code>durability: &quot;async&quot;</code> was enough: the paused checkpoint was there for the next process once <code>invoke()</code> returned. LangGraph&#39;s Python docs give the same re-run rule and the same advice for approvals outside the graph; we ran the TypeScript version.</p>
 <hr>
 <h2 id="what-impri-is-and-isn39t-doing-here">What Impri is and isn&#39;t doing here</h2>
-<p>Impri stores the proposed refund, notifies a human, and holds the decision — nothing more. It does not know what LangGraph is, does not call <code>resume</code> for you, and does not decide whether $40 is a reasonable refund for this ticket. The gate is only real if <code>issueRefund</code> is the sole path to <code>refundProvider.issue</code> — if another node, or another agent, can call that function directly, this checkpoint is decorative.</p>
+<p>Impri stores the proposed refund, notifies a reviewer and holds the decision. It doesn&#39;t know LangGraph, never calls <code>resume</code> for you and never touches the payment provider: the refund happens in your process, after your code reads the approval. The gate is only real if <code>issueRefund</code> is the sole path to <code>payments.refund</code>. If another node or another agent can call it directly, this checkpoint is decorative.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<ul>
-<li><a href="quickstart">Quickstart</a> — get an API key and push your first action</li>
-<li><a href="sdk-typescript">TypeScript SDK</a> — a typed client instead of raw <code>fetch</code> calls</li>
-<li><a href="webhooks">Webhooks</a> — trigger the resume from a webhook instead of a poller; deliveries go out on Impri&#39;s 60-second tick, up to a minute after the decision, while the 10-second poller above sees it within 10 seconds</li>
-</ul>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, and run the graph with a stand-in <code>payments.refund</code>: the card appears in your inbox, and approving it lets the next <code>wake()</code> finish the run. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. For a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>; with <code>createDeepAgent</code>, <a href="human-in-the-loop-langchain-deep-agents">Deep Agents with `interruptOn`</a> pauses before the tool runs.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -262,9 +318,10 @@ pre code.hljs{display:block;overflow-x:auto}
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/human-in-the-loop-agentspan-and-durable-agent-runtimes">Human-in-the-Loop for Durable Agent Runtimes: Pause, Approve, Resume</a></li>
+<li><a href="../docs/hitl-tools-for-llm-agents-compared">4 Types of Human-in-the-Loop Tools, Compared</a></li>
 <li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
-<li><a href="../docs/human-in-the-loop-for-ai-in-hr">Human-in-the-Loop for AI in HR and Recruiting</a></li>
-<li><a href="../docs/how-to-build-a-human-in-the-loop-ai-agent">How to Build a Human-in-the-Loop AI Agent</a></li>
+<li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-copilotkit-ag-ui">Human-in-the-Loop for CopilotKit and AG-UI Agents</a></li>
   </ul>
 </nav>
   </main>
@@ -336,10 +393,11 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-difference-from-a-polling-tool">The difference from a polling tool</a></li>
-<li class="ptoc-h2"><a href="#building-the-graph">Building the graph</a></li>
-<li class="ptoc-h2"><a href="#the-resume-side-a-decision-poller">The resume side: a decision poller</a></li>
-<li class="ptoc-h2"><a href="#durability-matters-more-than-it-looks">Durability matters more than it looks</a></li>
+<ul><li class="ptoc-h2"><a href="#why-the-obvious-version-opens-a-second-card">Why the obvious version opens a second card</a></li>
+<li class="ptoc-h2"><a href="#three-nodes-propose-wait-act">Three nodes: propose, wait, act</a></li>
+<li class="ptoc-h2"><a href="#waking-the-graph-from-another-process">Waking the graph from another process</a></li>
+<li class="ptoc-h2"><a href="#two-wakes-at-once-can-still-pay-twice">Two wakes at once can still pay twice</a></li>
+<li class="ptoc-h2"><a href="#pick-a-checkpointer-that-outlives-the-process">Pick a checkpointer that outlives the process</a></li>
 <li class="ptoc-h2"><a href="#what-impri-is-and-isn39t-doing-here">What Impri is and isn't doing here</a></li>
 <li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
