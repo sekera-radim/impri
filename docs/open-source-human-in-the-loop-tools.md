@@ -22,6 +22,8 @@ If your agent is already built on a specific framework, that framework likely ha
 
 These are genuinely useful, and if you're all-in on one framework they're the path of least resistance. The tradeoff: the pause lives inside that framework's process. There's usually no built-in mobile notification, no audit trail independent of your app logs, and no shared review surface if you run agents across more than one framework or language.
 
+For LangGraph, n8n, the OpenAI Agents SDK, Microsoft Agent Framework and Temporal, [human-in-the-loop tools for AI agents, compared](hitl-tools-for-llm-agents-compared.md) answers the same questions from each vendor's docs: does a waiting approval survive a restart, can the reviewer edit the arguments, and when does an unanswered request expire.
+
 ---
 
 ## Workflow-engine HITL nodes
