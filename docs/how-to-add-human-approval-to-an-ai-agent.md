@@ -168,6 +168,8 @@ This keeps the integration surface small and the responsibilities clear: your ag
 | You need to branch on many conditions before deciding | Consider n8n HITL node instead |
 | You need to coordinate multiple agents with dependencies | Use a workflow engine; Impri can be one node |
 
+If your agent already runs on a framework with its own pause, [human-in-the-loop tools for AI agents, compared](hitl-tools-for-llm-agents-compared.md) shows how the OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n and Temporal handle the approval step, and what each leaves to you.
+
 ---
 
 ## Handling edits made by the human reviewer
