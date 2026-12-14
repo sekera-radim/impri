@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"What Is Human-in-the-Loop for AI Agents?","description":"Human-in-the-loop for AI agents means a required human decision before any side effect runs — learn what it is, when you need it, and how to wire the pattern…","url":"https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-09-29","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"What Is Human-in-the-Loop for AI Agents?"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"What Is Human-in-the-Loop for AI Agents?","description":"Human-in-the-loop for AI agents means a required human decision before any side effect runs — learn what it is, when you need it, and how to wire the pattern…","url":"https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"What Is Human-in-the-Loop for AI Agents?"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>What Is Human-in-the-Loop for AI Agents?</span>
     </nav>
     <h1>What Is Human-in-the-Loop for AI Agents?</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-29">2026-09-29</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-14">2026-12-14</time></p>
 <p>Human-in-the-loop for AI agents means a required human decision before any side effect runs — learn what it is, when you need it, and how to wire the pattern in.</p>
 <hr>
 <h2 id="the-core-problem">The core problem</h2>
@@ -244,7 +244,7 @@ result = await_decision(action_id)
 <hr>
 <h2 id="what-hitl-is-not">What HITL is not</h2>
 <p><strong>Not content moderation.</strong> Impri does not read or judge the content itself. It surfaces the proposed action to a specific human — you — who makes the call.</p>
-<p><strong>Not a workflow engine.</strong> There is no branching logic, retry scheduling, or multi-step orchestration built into the gate. If you need those, use a workflow tool (n8n, Temporal, Inngest) and put the HITL gate as one step inside it.</p>
+<p><strong>Not a workflow engine.</strong> There is no branching logic, retry scheduling, or multi-step orchestration built into the gate. If you need those, use a workflow tool (n8n, Temporal, Inngest) and put the HITL gate as one step inside it. How n8n, Temporal and the agent frameworks each handle the approval step is compared in <a href="hitl-tools-for-llm-agents-compared">human-in-the-loop tools for AI agents, compared</a>.</p>
 <p><strong>Not agent-to-agent coordination.</strong> HITL is a human decision point, not a handoff between agents. If you need agents to coordinate with each other, that is a separate concern.</p>
 <hr>
 <h2 id="expiry-is-a-feature">Expiry is a feature</h2>

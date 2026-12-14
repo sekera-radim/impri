@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4 Types of Human-in-the-Loop Tools, Compared — Impri Docs</title>
-<meta name="description" content="Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.">
+<title>Human-in-the-Loop Tools for AI Agents, Compared — Impri Docs</title>
+<meta name="description" content="Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="4 Types of Human-in-the-Loop Tools, Compared — Impri Docs">
-<meta property="og:description" content="Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.">
+<meta property="og:title" content="Human-in-the-Loop Tools for AI Agents, Compared — Impri Docs">
+<meta property="og:description" content="Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/hitl-tools-for-llm-agents-compared">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/hitl-tools-for-llm-agents-compared">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"4 Types of Human-in-the-Loop Tools, Compared","description":"Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"4 Types of Human-in-the-Loop Tools, Compared"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Tools for AI Agents, Compared","description":"Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Tools for AI Agents, Compared"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,74 +151,109 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>4 Types of Human-in-the-Loop Tools, Compared</span>
+      <span>Human-in-the-Loop Tools for AI Agents, Compared</span>
     </nav>
-    <h1>4 Types of Human-in-the-Loop Tools, Compared</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-09">2026-12-09</time></p>
-<p>Framework interrupts, workflow-engine nodes, general approval software, and dedicated gates: a practical comparison so you pick a HITL tool by category.</p>
+    <h1>Human-in-the-Loop Tools for AI Agents, Compared</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-14">2026-12-14</time></p>
+<p>Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.</p>
+<p>Most agent frameworks can now pause a tool call until a person approves it: the OpenAI Agents SDK, Microsoft Agent Framework, LangGraph, LangChain and Cloudflare Agents. n8n, UiPath Maestro and Temporal do it as a workflow step. They differ in where the reviewer answers, whether a waiting approval survives a restart, whether the reviewer can edit the arguments, and when it expires.</p>
 <hr>
-<h2 id="the-four-categories">The four categories</h2>
-<p>&quot;HITL tool&quot; gets used for four genuinely different things. Sorting a candidate into the right one answers most of the &quot;does this fit my stack&quot; question before you read a single doc page.</p>
+<h2 id="which-tools-offer-human-in-the-loop-approval">Which tools offer human-in-the-loop approval</h2>
+<p>Each row is from the vendor&#39;s own human-in-the-loop page, read on 2026-12-14 (<a href="https://openai.github.io/openai-agents-python/human_in_the_loop/" target="_blank" rel="noopener">OpenAI Python</a> and <a href="https://openai.github.io/openai-agents-js/guides/human-in-the-loop/" target="_blank" rel="noopener">JS</a>, <a href="https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval" target="_blank" rel="noopener">Microsoft</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">LangGraph</a>, <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop" target="_blank" rel="noopener">LangChain</a>, <a href="https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/" target="_blank" rel="noopener">Cloudflare</a>, <a href="https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools" target="_blank" rel="noopener">n8n</a>, <a href="https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/add-human-approval" target="_blank" rel="noopener">UiPath</a>, <a href="https://docs.temporal.io/design-patterns/approval" target="_blank" rel="noopener">Temporal</a>). A dash means that page doesn&#39;t describe it, not that the product can&#39;t do it.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Category</th>
-<th>Example</th>
-<th>Lives where</th>
-<th>Built for</th>
+<th>Tool</th>
+<th>How you mark the action</th>
+<th>Where the reviewer answers</th>
+<th>Waiting approval survives a restart</th>
+<th>Reviewer can edit the arguments</th>
+<th>Expiry</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Framework-native interrupt</td>
-<td>LangGraph <code>interrupt()</code>, OpenAI Agents SDK <code>needs_approval</code></td>
-<td>Inside your agent process</td>
-<td>Pausing a graph/run mid-execution</td>
+<td>OpenAI Agents SDK (Python, TypeScript)</td>
+<td><code>needs_approval</code> / <code>needsApproval</code> on a tool</td>
+<td>Your app: the run returns <code>interruptions</code> to show</td>
+<td>Yes, if you store the serialized <code>RunState</code></td>
+<td>Approve or reject only</td>
+<td>—</td>
 </tr>
 <tr>
-<td>Workflow-engine node</td>
-<td>n8n Wait node, Temporal signals</td>
-<td>Inside an orchestration platform</td>
-<td>Pausing a broader multi-step workflow</td>
+<td>Microsoft Agent Framework (.NET, Python)</td>
+<td><code>approval_mode=&quot;always_require&quot;</code>, <code>ApprovalRequiredAIFunction</code></td>
+<td>Your app: the run ends with an approval request</td>
+<td>Pending requests sit in the <code>AgentSession</code> you pass back; restarts not described</td>
+<td>Approve or reject only</td>
+<td>—</td>
 </tr>
 <tr>
-<td>General approval/ticketing software</td>
-<td>Jira workflow, generic BPM tools</td>
-<td>Separate app, not agent-aware</td>
-<td>Human approval processes in general</td>
+<td>LangGraph</td>
+<td><code>interrupt(value)</code> inside a node</td>
+<td>Your app resumes the graph (LangSmith Studio shows a form while you develop)</td>
+<td>Yes, with a checkpointer and a <code>thread_id</code></td>
+<td>Yes: resume with the edited value</td>
+<td>None: waits indefinitely</td>
 </tr>
 <tr>
-<td>Dedicated agent approval gate</td>
+<td>LangChain <code>HumanInTheLoopMiddleware</code></td>
+<td><code>interrupt_on</code> per tool name</td>
+<td>Your app resumes with a decision</td>
+<td>Yes, with a checkpointer</td>
+<td>Yes: an <code>edit</code> decision</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Cloudflare Agents</td>
+<td><code>requiresApproval: true</code>, or <code>waitForApproval()</code> in a workflow</td>
+<td>Your UI, from the pending approvals in the agent&#39;s state</td>
+<td>Yes, across Durable Object hibernation</td>
+<td>—</td>
+<td>Workflow wait: 24 h default, up to 365 days</td>
+</tr>
+<tr>
+<td>n8n</td>
+<td>A Human review step on the AI Agent&#39;s tools</td>
+<td>n8n chat, Slack, Discord, Telegram, Teams, WhatsApp, Google Chat, email</td>
+<td>—</td>
+<td>No: the tool runs with the parameters shown</td>
+<td>—</td>
+</tr>
+<tr>
+<td>UiPath Maestro</td>
+<td>A Human node in a Flow</td>
+<td>Action Center or Slack, as your admin sets it up</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Temporal</td>
+<td>A Signal handler plus a wait condition</td>
+<td>A separate approval interface you build</td>
+<td>Yes: Signals are in the workflow&#39;s event history</td>
+<td>—</td>
+<td>You set it; Temporal lists &quot;no timeout&quot; as a pitfall</td>
+</tr>
+<tr>
 <td>Impri</td>
-<td>Separate service, agent-aware</td>
-<td>Agent proposes → human decides → agent executes</td>
+<td><code>POST /v1/actions</code>, or the MCP tool <code>impri_push_action</code>, from any framework</td>
+<td>Web inbox; Slack, Discord and Telegram messages with Approve/Reject; ntfy, email and web push</td>
+<td>Yes: the card is stored by Impri and any process reads it by id</td>
+<td>Yes: the fields listed in <code>editable</code> (the preview text comes back with a diff)</td>
+<td><code>expires_in</code>: 72 h default, 5 minutes to 30 days</td>
 </tr>
 </tbody></table>
 </div>
 <hr>
-<h2 id="framework-native-interrupts">Framework-native interrupts</h2>
-<p>If you&#39;re building on LangGraph, CrewAI (<a href="human-approval-for-crewai-agents">`@human_feedback` on a Flow step</a>), the OpenAI Agents SDK (<a href="human-in-the-loop-openai-agents-sdk">tools marked `needs_approval`</a>), Pydantic AI (<a href="human-in-the-loop-pydantic-ai">tools marked `requires_approval`</a>), LlamaIndex (<a href="human-in-the-loop-llamaindex-agents">`ctx.wait_for_event` inside a tool</a>), AutoGen (<a href="human-approval-autogen-agents">`approval_func` on the code executor</a>), Strands Agents on Bedrock AgentCore (<a href="human-approval-amazon-bedrock-agentcore">`event.interrupt()` in a tool hook, resumed by a webhook</a>), or a similar framework, there&#39;s often a built-in way to pause a run and wait for external input. LangGraph&#39;s <code>interrupt()</code> is the clearest example: it suspends graph execution at a node and resumes when you feed a value back in.</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// LangGraph-style interrupt, illustrative</span>
-<span class="hljs-keyword">import</span> { interrupt } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@langchain/langgraph&quot;</span>;
-
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">sendEmailNode</span>(<span class="hljs-params"><span class="hljs-attr">state</span>: <span class="hljs-title class_">AgentState</span></span>) {
-  <span class="hljs-keyword">const</span> decision = <span class="hljs-title function_">interrupt</span>({
-    <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;email.send&quot;</span>,
-    <span class="hljs-attr">draft</span>: state.<span class="hljs-property">draftBody</span>,
-  });
-  <span class="hljs-comment">// Execution resumes here once the graph is fed a decision externally</span>
-  <span class="hljs-keyword">if</span> (decision.<span class="hljs-property">approved</span>) {
-    <span class="hljs-keyword">await</span> <span class="hljs-title function_">sendEmail</span>(decision.<span class="hljs-property">finalBody</span> ?? state.<span class="hljs-property">draftBody</span>);
-  }
-  <span class="hljs-keyword">return</span> state;
-}</code></pre></div>
-<p>This is the tightest integration you can get — no network hop, no separate service, the pause is a first-class part of the graph. The tradeoff is that the &quot;waiting for a human&quot; part is entirely up to you: something still has to notify a reviewer, render a card they can act on from their phone, and store the decision. The interrupt is the pause primitive, not the inbox, the notification, or the audit log around it. Teams often end up building (or bolting on) exactly the kind of gate described below, just triggered from inside the interrupt.</p>
-<h2 id="workflow-engine-nodes">Workflow-engine nodes</h2>
-<p>If the agent step is one node in a larger n8n or Temporal workflow, the engine&#39;s own human-input primitive is usually the right default — n8n&#39;s Wait node resumes on a webhook call; Temporal workflows can block on a signal sent by an external approval action. You avoid adding a new service, and the approval step shows up in the same execution history as the rest of the workflow. If that workflow still needs a place where people see and answer the request, <a href="human-in-the-loop-temporal-workflows-for-ai-agents">Temporal human-in-the-loop with an approval inbox</a> wires a Temporal signal to an Impri card.</p>
-<p>The limitation shows up when the approval step needs to be agent-specific: a diff view of what a human edited before approving, a notion of &quot;this draft expired, don&#39;t send it,&quot; a mobile-first card instead of a generic form. Workflow engines are general-purpose by design; they don&#39;t know that this particular wait step is &quot;should this LLM-drafted email go out.&quot;</p>
-<h2 id="general-approvalticketing-software">General approval/ticketing software</h2>
-<p>Some teams route agent actions through whatever approval tooling already exists — a Jira workflow, a lightweight BPM tool. It avoids new infrastructure, but these systems have no concept of an agent polling for status, no <code>final_preview</code> carrying a human edit back to the exact text the agent should execute, and no expiry tuned to &quot;this draft is now stale.&quot; Expect to write and maintain glue code, and expect it to break when the ticketing tool changes its API.</p>
-<h2 id="dedicated-agent-approval-gates">Dedicated agent approval gates</h2>
-<p>The fourth category is software built specifically for the agent-proposes → human-decides → agent-executes loop and nothing else. Impri is in this category: an agent pushes a proposed action, a human approves, rejects, or edits it from an inbox (web, Slack, Telegram, Discord, or push notification), and the agent polls or blocks for the decision before doing anything.</p>
+<h2 id="what-the-table-tells-you">What the table tells you</h2>
+<p><strong>The pause is solved; the reviewer&#39;s side mostly isn&#39;t.</strong> In every framework row the answer comes back through your own app. OpenAI&#39;s guide is explicit that a browser or mobile approval flow should &quot;keep the complete snapshot in application-controlled server storage&quot;. That storage, the notification, the page the approver opens on their phone and the record of who decided are the work left to you. n8n and UiPath ship that side, but only for steps that run inside their platforms.</p>
+<p><strong>Edits are rare.</strong> Only LangGraph and LangChain&#39;s middleware let the reviewer change what the tool will run. n8n states the opposite: the tool runs with exactly the parameters shown. If your reviewers fix a draft rather than reject it, check this column first.</p>
+<p><strong>Expiry is mostly yours to add.</strong> LangGraph waits indefinitely, Temporal calls a missing timeout a common pitfall, and only Cloudflare documents a default. A refund approved three days late is a different decision from the one that was asked for, so give every request an end.</p>
+<p><strong>Restarts need storage you choose.</strong> A pause held in process memory is lost on deploy. LangGraph needs a durable checkpointer, the OpenAI SDK needs you to save <code>RunState</code>, Temporal and Cloudflare persist it for you.</p>
+<hr>
+<h2 id="a-framework-pause-with-an-approval-inbox-behind-it">A framework pause with an approval inbox behind it</h2>
+<p>These aren&#39;t exclusive. A common setup keeps the framework&#39;s pause and lets a dedicated approval gate own the reviewer&#39;s side: the agent pushes the proposed action, a person approves, edits or rejects it from the inbox or a chat message, and the agent executes only after it reads the approval.</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Push a proposed action from any agent, any framework</span>
 curl -X POST https://api.impri.dev/v1/actions \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
@@ -230,20 +265,19 @@ curl -X POST https://api.impri.dev/v1/actions \
     &quot;editable&quot;: [&quot;preview.body&quot;],
     &quot;expires_in&quot;: 14400
   }&#x27;</span>
-<span class="hljs-comment"># → { &quot;id&quot;: &quot;act_...&quot;, &quot;status&quot;: &quot;pending&quot;, &quot;inbox_url&quot;: &quot;...&quot; }</span></code></pre></div>
-<p>Because it&#39;s agent-agnostic — REST or MCP, no framework required — it composes with any of the other three categories rather than competing with them: trigger the push from inside a LangGraph <code>interrupt()</code>, or from an n8n node, and let Impri own the inbox, notification, human-edit, and audit-log surface instead of building that part yourself.</p>
+<span class="hljs-comment"># → { &quot;id&quot;: &quot;...&quot;, &quot;status&quot;: &quot;pending&quot;, &quot;inbox_url&quot;: &quot;...&quot;, &quot;expires_at&quot;: &quot;...&quot; }</span></code></pre></div>
+<p>Impri never runs the action itself; your code does, after the decision. The pieces that matter for durability are in <a href="human-in-the-loop-langgraph">human-in-the-loop checkpoints in LangGraph</a> and <a href="human-in-the-loop-openai-agents-sdk">human-in-the-loop with the OpenAI Agents SDK</a>. If you would rather self-host everything, <a href="open-source-human-in-the-loop-tools">open-source human-in-the-loop tools</a> compares the options you can run yourself.</p>
 <hr>
-<h2 id="picking-one">Picking one</h2>
-<p>Start from where your agent already lives, not from a feature list:</p>
+<h2 id="pull-requests-documents-and-identity-approvals">Pull requests, documents and identity approvals</h2>
+<p>Three cases where a different tool already does part of the job:</p>
 <ul>
-<li>Already on LangGraph, CrewAI, or a framework with built-in interrupts? Use the interrupt to pause — see <a href="human-in-the-loop-langgraph">human-in-the-loop for LangGraph agents</a> — and decide separately whether you need a real inbox behind it.</li>
-<li>Already orchestrating in n8n or Temporal? Use its wait/signal node as the pause point.</li>
-<li>Is the agent opening pull requests? Your Git host&#39;s required reviews are the code review. <a href="approve-ai-agent-pull-requests-before-merge">Human-in-the-loop review for AI agent pull requests</a> compares what GitHub, Copilot and GitLab enforce and shows a merge gate that merges only the commit the reviewer approved.</li>
-<li>Need the inbox, human-edit, and audit trail without building it, regardless of framework? That&#39;s what a dedicated gate is for — see the <a href="how-to-add-human-approval-to-an-ai-agent">minimal REST/MCP integration</a>.</li>
-<li>Is the agent extracting fields from documents such as invoices or forms? Amazon A2I is closed to new customers and Google&#39;s Document AI review is deprecated; <a href="human-in-the-loop-document-validation-tools-compared">human-in-the-loop document validation tools compared</a> lists what is left and gates the write to your system of record.</li>
-<li>Is the approver always the user whose account the agent acts on? An identity provider&#39;s consent flow can cover that: Auth0&#39;s asynchronous authorization asks that user on their phone and hands the agent a token. It can&#39;t send the decision to anyone else — see <a href="human-in-the-loop-approvals-with-auth0">human-in-the-loop approvals with Auth0</a>.</li>
+<li><strong>Agents that open pull requests.</strong> Your Git host&#39;s required reviews are the code review. <a href="approve-ai-agent-pull-requests-before-merge">Human-in-the-loop review for AI agent pull requests</a> compares what GitHub, Copilot and GitLab enforce and shows a merge gate that merges only the commit the reviewer approved.</li>
+<li><strong>Agents that extract fields from documents.</strong> Amazon A2I is closed to new customers and Google&#39;s Document AI review is deprecated; <a href="human-in-the-loop-document-validation-tools-compared">human-in-the-loop document validation tools compared</a> lists what is left.</li>
+<li><strong>The approver is the account holder.</strong> Auth0&#39;s asynchronous authorization asks that one user on their phone and hands the agent a token. It can&#39;t send the decision to anyone else; see <a href="human-in-the-loop-approvals-with-auth0">human-in-the-loop approvals with Auth0</a>.</li>
 </ul>
-<p>None of these are mutually exclusive. Most real setups combine a framework-native pause with a dedicated gate behind it, because the pause and the inbox solve different halves of the problem.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run the <code>curl</code> above: the card appears in your inbox, where you can edit the text and approve it. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a>. The <a href="how-to-add-human-approval-to-an-ai-agent">minimal REST and MCP integration</a> shows the agent side end to end.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -257,10 +291,10 @@ curl -X POST https://api.impri.dev/v1/actions \
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
-<li><a href="../docs/lightweight-alternative-to-workflow-engines-for-hitl">A Lightweight Alternative to Workflow Engines for HITL</a></li>
 <li><a href="../docs/human-in-the-loop-microsoft-agent-framework">Human-in-the-Loop in Microsoft Agent Framework</a></li>
-<li><a href="../docs/human-approval-n8n-ai-agent">Human Approval for n8n AI Agent Workflows</a></li>
+<li><a href="../docs/human-in-the-loop-temporal-workflows-for-ai-agents">Temporal Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
+<li><a href="../docs/how-to-add-a-review-step-to-an-mcp-tool">Add a Human Approval Step to Any MCP Tool</a></li>
   </ul>
 </nav>
   </main>
@@ -332,12 +366,11 @@ curl -X POST https://api.impri.dev/v1/actions \
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-four-categories">The four categories</a></li>
-<li class="ptoc-h2"><a href="#framework-native-interrupts">Framework-native interrupts</a></li>
-<li class="ptoc-h2"><a href="#workflow-engine-nodes">Workflow-engine nodes</a></li>
-<li class="ptoc-h2"><a href="#general-approvalticketing-software">General approval/ticketing software</a></li>
-<li class="ptoc-h2"><a href="#dedicated-agent-approval-gates">Dedicated agent approval gates</a></li>
-<li class="ptoc-h2"><a href="#picking-one">Picking one</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#which-tools-offer-human-in-the-loop-approval">Which tools offer human-in-the-loop approval</a></li>
+<li class="ptoc-h2"><a href="#what-the-table-tells-you">What the table tells you</a></li>
+<li class="ptoc-h2"><a href="#a-framework-pause-with-an-approval-inbox-behind-it">A framework pause with an approval inbox behind it</a></li>
+<li class="ptoc-h2"><a href="#pull-requests-documents-and-identity-approvals">Pull requests, documents and identity approvals</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>

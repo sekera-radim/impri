@@ -606,7 +606,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - OpenAPI spec (live):                                 https://api.impri.dev/v1/openapi.json
 
 ## Use-case guides (auto-generated)
-- 4 Types of Human-in-the-Loop Tools, Compared: https://impri.dev/docs/hitl-tools-for-llm-agents-compared
 - A Lightweight Alternative to Workflow Engines for HITL: https://impri.dev/docs/lightweight-alternative-to-workflow-engines-for-hitl
 - A Self-Hosted Approval Inbox for AI Agents: https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents
 - AI Agent Approval Queue: Build vs Buy: https://impri.dev/docs/build-vs-buy-ai-agent-approval-queue
@@ -709,6 +708,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Human-in-the-Loop Checkpoints in LangGraph: https://impri.dev/docs/human-in-the-loop-langgraph
 - Human-in-the-Loop Document Validation Tools Compared: https://impri.dev/docs/human-in-the-loop-document-validation-tools-compared
 - Human-in-the-Loop Review for AI Agent Pull Requests: https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge
+- Human-in-the-Loop Tools for AI Agents, Compared: https://impri.dev/docs/hitl-tools-for-llm-agents-compared
 - Human-in-the-Loop for AI Agent DNS and Infrastructure Changes: https://impri.dev/docs/human-in-the-loop-for-ai-agent-dns-and-infra-changes
 - Human-in-the-Loop for AI Agent Database Migrations: https://impri.dev/docs/human-in-the-loop-for-ai-agent-database-migrations
 - Human-in-the-Loop for AI Agent Incident Response: https://impri.dev/docs/human-in-the-loop-for-ai-agent-incident-response

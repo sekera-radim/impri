@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://impri.dev/</loc><lastmod>2026-10-09</lastmod></url>
-  <url><loc>https://impri.dev/docs</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://impri.dev/docs</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://impri.dev/pricing</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://impri.dev/docs/account-recovery</loc><lastmod>2026-09-13</lastmod></url>
   <url><loc>https://impri.dev/docs/add-a-kill-switch-to-your-ai-agent</loc><lastmod>2026-07-13</lastmod></url>
@@ -65,9 +65,9 @@
   <url><loc>https://impri.dev/docs/gdpr</loc><lastmod>2026-07-12</lastmod></url>
   <url><loc>https://impri.dev/docs/gemini-cli-human-approval</loc><lastmod>2026-11-09</lastmod></url>
   <url><loc>https://impri.dev/docs/handling-approval-timeouts-and-expiry-in-agents</loc><lastmod>2026-08-23</lastmod></url>
-  <url><loc>https://impri.dev/docs/hitl-tools-for-llm-agents-compared</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://impri.dev/docs/hitl-tools-for-llm-agents-compared</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-add-a-review-step-to-an-mcp-tool</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-build-a-human-in-the-loop-ai-agent</loc><lastmod>2026-07-13</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-get-human-approval-into-your-coding-agent</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-pause-an-ai-agent-for-human-input</loc><lastmod>2026-11-20</lastmod></url>
@@ -168,7 +168,7 @@
   <url><loc>https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/observability</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/one-tap-approve-reject-for-ai-agents</loc><lastmod>2026-08-18</lastmod></url>
-  <url><loc>https://impri.dev/docs/open-source-human-in-the-loop-tools</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://impri.dev/docs/open-source-human-in-the-loop-tools</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://impri.dev/docs/operator</loc><lastmod>2026-09-13</lastmod></url>
   <url><loc>https://impri.dev/docs/prevent-prompt-injection-from-executing-actions</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://impri.dev/docs/privacy</loc><lastmod>2026-10-15</lastmod></url>
@@ -195,7 +195,7 @@
   <url><loc>https://impri.dev/docs/webhooks</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-an-approval-inbox</loc><lastmod>2026-09-01</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-an-mcp-approval-server</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents</loc><lastmod>2026-09-29</lastmod></url>
+  <url><loc>https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://impri.dev/docs/when-to-let-an-ai-agent-act-autonomously</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://impri.dev/docs/why-ai-agents-need-approval-gates</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://impri.dev/docs/windsurf-human-approval</loc><lastmod>2026-09-13</lastmod></url>

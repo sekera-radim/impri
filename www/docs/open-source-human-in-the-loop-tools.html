@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/open-source-human-in-the-loop-tools">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Open-Source Human-in-the-Loop Tools for AI Agents","description":"Comparing open-source human-in-the-loop tools for AI agents — from framework-native pause points to dedicated, self-hostable approval gates you wire in…","url":"https://impri.dev/docs/open-source-human-in-the-loop-tools","inLanguage":"en","datePublished":"2026-08-06","dateModified":"2026-12-10","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Open-Source Human-in-the-Loop Tools for AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Open-Source Human-in-the-Loop Tools for AI Agents","description":"Comparing open-source human-in-the-loop tools for AI agents — from framework-native pause points to dedicated, self-hostable approval gates you wire in…","url":"https://impri.dev/docs/open-source-human-in-the-loop-tools","inLanguage":"en","datePublished":"2026-08-06","dateModified":"2026-12-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Open-Source Human-in-the-Loop Tools for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Open-Source Human-in-the-Loop Tools for AI Agents</span>
     </nav>
     <h1>Open-Source Human-in-the-Loop Tools for AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-10">2026-12-10</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-14">2026-12-14</time></p>
 <p>Comparing open-source human-in-the-loop tools for AI agents — from framework-native pause points to dedicated, self-hostable approval gates you wire in directly.</p>
 <hr>
 <h2 id="two-different-things-get-called-quothuman-in-the-loopquot">Two different things get called &quot;human-in-the-loop&quot;</h2>
@@ -170,6 +170,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <li><strong>Strands Agents</strong> (AWS) stops before a tool runs when a <code>BeforeToolCallEvent</code> hook calls <code>event.interrupt()</code>, and continues when you call the agent again with the answer; the paused state can be saved with a session manager and resumed from another process (<a href="human-approval-amazon-bedrock-agentcore">on Bedrock AgentCore, resumed by an approval inbox's webhook</a>).</li>
 </ul>
 <p>These are genuinely useful, and if you&#39;re all-in on one framework they&#39;re the path of least resistance. The tradeoff: the pause lives inside that framework&#39;s process. There&#39;s usually no built-in mobile notification, no audit trail independent of your app logs, and no shared review surface if you run agents across more than one framework or language.</p>
+<p>For LangGraph, n8n, the OpenAI Agents SDK, Microsoft Agent Framework and Temporal, <a href="hitl-tools-for-llm-agents-compared">human-in-the-loop tools for AI agents, compared</a> answers the same questions from each vendor&#39;s docs: does a waiting approval survive a restart, can the reviewer edit the arguments, and when does an unanswered request expire.</p>
 <hr>
 <h2 id="workflow-engine-hitl-nodes">Workflow-engine HITL nodes</h2>
 <p>If your agent action is a step inside a larger orchestrated workflow, the workflow engine may already have an approval primitive: n8n has a human-in-the-loop / wait-for-approval node, and Temporal supports pausing a workflow execution on a signal that a human (or a service acting for one) sends later. These work well when the agent step is genuinely embedded in a bigger workflow — but they pull in the whole orchestration engine even if your only need is &quot;pause this one action for a yes/no.&quot;</p>
@@ -271,9 +272,9 @@ decision = wait_for_decision(action_id)
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/human-in-the-loop-for-rag-agents-that-act">Human-in-the-Loop for RAG Agents That Take Actions</a></li>
-<li><a href="../docs/hitl-tools-for-llm-agents-compared">4 Types of Human-in-the-Loop Tools, Compared</a></li>
-<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
 <li><a href="../docs/human-in-the-loop-microsoft-agent-framework">Human-in-the-Loop in Microsoft Agent Framework</a></li>
+<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
+<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
 <li><a href="../docs/human-in-the-loop-for-travel-booking-ai-agents">Human-in-the-Loop for Travel Booking AI Agents</a></li>
   </ul>
 </nav>
