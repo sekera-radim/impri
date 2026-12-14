@@ -95,7 +95,7 @@ This is a real gate only as long as `send_to_slack` is the agent's sole path to 
 
 **Not content moderation.** Impri does not read or judge the content itself. It surfaces the proposed action to a specific human — you — who makes the call.
 
-**Not a workflow engine.** There is no branching logic, retry scheduling, or multi-step orchestration built into the gate. If you need those, use a workflow tool (n8n, Temporal, Inngest) and put the HITL gate as one step inside it.
+**Not a workflow engine.** There is no branching logic, retry scheduling, or multi-step orchestration built into the gate. If you need those, use a workflow tool (n8n, Temporal, Inngest) and put the HITL gate as one step inside it. How n8n, Temporal and the agent frameworks each handle the approval step is compared in [human-in-the-loop tools for AI agents, compared](hitl-tools-for-llm-agents-compared.md).
 
 **Not agent-to-agent coordination.** HITL is a human decision point, not a handoff between agents. If you need agents to coordinate with each other, that is a separate concern.
 
