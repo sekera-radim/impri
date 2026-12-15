@@ -26,6 +26,10 @@
             </p>
           </v-card-text>
 
+          <v-card-actions v-if="!store.redeeming && !revealKey" class="pa-4 pt-0">
+            <v-btn variant="text" :disabled="store.claiming" @click="store.finish()">Back to Impri</v-btn>
+          </v-card-actions>
+
           <!-- New project created: reveal key + recovery code once -->
           <template v-else-if="revealKey">
             <v-card-text class="pa-6">
@@ -40,12 +44,12 @@
               <div class="d-flex align-center gap-2 mb-4">
                 <code class="key-box">{{ revealKey.key }}</code>
                 <v-btn
-                  :icon="copyKeyFeedback ? 'mdi-check' : 'mdi-content-copy'"
+                  :icon="copied === 'key' ? 'mdi-check' : 'mdi-content-copy'"
                   variant="text"
                   size="small"
                   title="Copy API key"
                   aria-label="Copy API key"
-                  @click="copyKey"
+                  @click="copy('key')"
                 />
               </div>
 
@@ -55,12 +59,12 @@
               <div class="d-flex align-center gap-2 mb-4">
                 <code class="key-box">{{ revealKey.recovery_code }}</code>
                 <v-btn
-                  :icon="copyCodeFeedback ? 'mdi-check' : 'mdi-content-copy'"
+                  :icon="copied === 'recovery_code' ? 'mdi-check' : 'mdi-content-copy'"
                   variant="text"
                   size="small"
                   title="Copy recovery code"
                   aria-label="Copy recovery code"
-                  @click="copyCode"
+                  @click="copy('recovery_code')"
                 />
               </div>
 
@@ -283,23 +287,15 @@ async function retry(): Promise<void> {
 
 // ─── New-project key/recovery-code reveal ──────────────────────────────────
 
-const copyKeyFeedback = ref(false)
-const copyCodeFeedback = ref(false)
+const copied = ref<'key' | 'recovery_code' | null>(null)
 const savedConfirmed = ref(false)
 const finishing = ref(false)
 
-function copyKey(): void {
+function copy(field: 'key' | 'recovery_code'): void {
   if (!revealKey.value) return
-  void navigator.clipboard?.writeText(revealKey.value.key)
-  copyKeyFeedback.value = true
-  setTimeout(() => { copyKeyFeedback.value = false }, 1_500)
-}
-
-function copyCode(): void {
-  if (!revealKey.value) return
-  void navigator.clipboard?.writeText(revealKey.value.recovery_code)
-  copyCodeFeedback.value = true
-  setTimeout(() => { copyCodeFeedback.value = false }, 1_500)
+  void navigator.clipboard?.writeText(revealKey.value[field])
+  copied.value = field
+  setTimeout(() => { if (copied.value === field) copied.value = null }, 1_500)
 }
 
 async function finishNewProject(): Promise<void> {

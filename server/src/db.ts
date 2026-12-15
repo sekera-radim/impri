@@ -469,6 +469,11 @@ export function createDb(path: string): Db {
   return db;
 }
 
+/** "?, ?, ?" for an `IN (...)` list of these values — bound as parameters, never inlined. */
+export function sqlPlaceholders(values: readonly unknown[]): string {
+  return values.map(() => '?').join(', ');
+}
+
 export function nowSec(): number {
   return Math.floor(Date.now() / 1000);
 }

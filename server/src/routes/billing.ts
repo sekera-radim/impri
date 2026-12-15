@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type Stripe from 'stripe';
 import type { Db } from '../db.js';
-import { nowSec } from '../db.js';
+import { nowSec, sqlPlaceholders } from '../db.js';
 import { hasScope } from '../auth.js';
 import {
   billingActive, getStripe, webhookSecret,
@@ -55,10 +55,9 @@ function applySubscription(db: Db, customerId: string, sub: Stripe.Subscription)
   // A lifetime (AppSumo) tier is never Stripe's to change: checkout refuses
   // lifetime projects, but a late event for a subscription the project had
   // before (e.g. customer.subscription.deleted) must not drop it to Free.
-  const lifetimeIn = LIFETIME_TIERS.map(() => '?').join(', ');
   db.prepare(
     `UPDATE projects
-        SET tier = CASE WHEN tier IN (${lifetimeIn}) THEN tier ELSE ? END,
+        SET tier = CASE WHEN tier IN (${sqlPlaceholders(LIFETIME_TIERS)}) THEN tier ELSE ? END,
             stripe_subscription_id = ?, subscription_status = ?, current_period_end = ?
       WHERE stripe_customer_id = ?`,
   ).run(...LIFETIME_TIERS, active ? tier : 'free', sub.id, sub.status, periodEnd, customerId);
@@ -102,7 +101,8 @@ export function registerBillingRoutes(app: FastifyInstance, db: Db): void {
     }
     const parsed = CheckoutBody.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'Bad Request', issues: parsed.error.issues });
-    if (isLifetimeTier(getProjectBilling(db, key.projectId).tier)) return sendLifetimePlan(reply);
+    const billing = getProjectBilling(db, key.projectId);
+    if (isLifetimeTier(billing.tier)) return sendLifetimePlan(reply);
 
     const priceId = priceIdFor(parsed.data.plan, parsed.data.period);
     if (!priceId) {
@@ -110,7 +110,7 @@ export function registerBillingRoutes(app: FastifyInstance, db: Db): void {
     }
 
     // Reuse or create the project's Stripe customer.
-    let customerId = getProjectBilling(db, key.projectId).stripe_customer_id;
+    let customerId = billing.stripe_customer_id;
     try {
       if (!customerId) {
         const customer = await stripe.customers.create({ metadata: { project_id: key.projectId } });

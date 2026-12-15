@@ -1,8 +1,9 @@
 import type { AppSumoLicense } from '../types'
+import { lifetimeTierLabel } from './billing'
 
 /** "Lifetime Tier 2 (AppSumo)" from a redeemed license. */
-export function appsumoLicenseLabel(license: Pick<AppSumoLicense, 'tier'>): string {
-  return `Lifetime Tier ${license.tier} (AppSumo)`
+export function appsumoLicenseLabel(license: Pick<AppSumoLicense, 'plan'>): string {
+  return `${lifetimeTierLabel(license.plan)} (AppSumo)`
 }
 
 /**
@@ -51,6 +52,13 @@ export function claimReasonMessage(status: number, reason?: string): string {
       if (status === 429) return 'Too many attempts — please wait a minute and try again.'
       return 'Could not complete activation. Please try again.'
   }
+}
+
+/** Claim answers after which the stored claim token can never succeed: the
+ *  buyer has to start again from AppSumo, so the pending claim is dropped. */
+export function isTerminalClaimReason(status: number, reason?: string): boolean {
+  if (status === 404) return true
+  return reason === 'license_deactivated' || reason === 'license_tier_unknown' || reason === 'test_license'
 }
 
 /** 409 license_not_active means AppSumo hasn't confirmed the purchase yet —

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAppSumoStore } from '../src/stores/appsumo'
-import { redeemReasonMessage, claimReasonMessage, isRetryableClaimReason } from '../src/utils/appsumo'
+import { redeemReasonMessage, claimReasonMessage, isRetryableClaimReason, isTerminalClaimReason } from '../src/utils/appsumo'
 import type { AppSumoLicense } from '../src/types'
 
 const LICENSE: AppSumoLicense = {
@@ -300,5 +300,57 @@ describe('useAppSumoStore.claim', () => {
     expect((opts.headers as Record<string, string>)['Authorization']).toBe('Bearer im_admin')
     expect(res?.project_id).toBe('proj_1')
     expect(store.claimError).toBeNull()
+  })
+})
+
+// ─── stale claims and the way out ──────────────────────────────────────────
+
+describe('useAppSumoStore stale claims', () => {
+  it('a fresh activation code replaces a stored claim', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'old_claim', license: LICENSE, bound: false }))
+    setLocation('/appsumo?code=fresh')
+    mockFetch(200, { claim_token: 'new_claim', license: LICENSE, bound: true })
+    const store = useAppSumoStore()
+    await store.redeemFromUrl()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(store.claimToken).toBe('new_claim')
+    expect(JSON.parse(sessionStorage.getItem('impri_appsumo_claim') as string).claim_token).toBe('new_claim')
+  })
+
+  it('a claim that can never succeed drops the stored claim and shows why', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'used_claim', license: LICENSE, bound: false }))
+    setLocation('/')
+    const store = useAppSumoStore()
+    expect(store.active).toBe(true)
+    mockFetch(404, { error: 'Not Found', reason: 'no_pending_license' })
+    expect(await store.claim({ newProject: {} })).toBeNull()
+    expect(store.claimToken).toBeNull()
+    expect(sessionStorage.getItem('impri_appsumo_claim')).toBeNull()
+    expect(store.redeemError).toMatch(/expired or was already used/)
+    store.finish()
+    expect(store.active).toBe(false)
+  })
+
+  it('a retryable claim error keeps the stored claim', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'claim_1', license: LICENSE, bound: false }))
+    const store = useAppSumoStore()
+    mockFetch(409, { error: 'Conflict', reason: 'license_not_active' })
+    await store.claim({ newProject: {} })
+    expect(store.claimToken).toBe('claim_1')
+    expect(store.claimRetryable).toBe(true)
+  })
+})
+
+describe('isTerminalClaimReason', () => {
+  it('is true only when the claim token can never succeed', () => {
+    expect(isTerminalClaimReason(404, 'no_pending_license')).toBe(true)
+    expect(isTerminalClaimReason(404)).toBe(true)
+    expect(isTerminalClaimReason(409, 'license_deactivated')).toBe(true)
+    expect(isTerminalClaimReason(409, 'license_tier_unknown')).toBe(true)
+    expect(isTerminalClaimReason(400, 'test_license')).toBe(true)
+    expect(isTerminalClaimReason(409, 'license_not_active')).toBe(false)
+    expect(isTerminalClaimReason(409, 'project_has_plan')).toBe(false)
+    expect(isTerminalClaimReason(403, 'admin_required')).toBe(false)
+    expect(isTerminalClaimReason(429, 'rate_limited')).toBe(false)
   })
 })

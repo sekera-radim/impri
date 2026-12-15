@@ -15,9 +15,9 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db.js';
-import { nowSec } from '../db.js';
+import { nowSec, sqlPlaceholders } from '../db.js';
 import { checkRateLimit, createProjectWithAdminKey, hasScope } from '../auth.js';
-import { LIFETIME_TIERS, LIVE_SUBSCRIPTION_STATUSES, type Tier } from '../billing.js';
+import { LIFETIME_TIERS, LIVE_SUBSCRIPTION_STATUSES, hasLiveSubscription, type Tier } from '../billing.js';
 import {
   APPSUMO_EVENTS,
   AppSumoApiError,
@@ -122,8 +122,6 @@ function clientIp(request: FastifyRequest): string {
   );
 }
 
-const placeholders = (values: readonly unknown[]) => values.map(() => '?').join(', ');
-
 function getLicense(db: Db, licenseKey: string): LicenseRow | undefined {
   return db.prepare('SELECT * FROM appsumo_licenses WHERE license_key = ?').get(licenseKey) as LicenseRow | undefined;
 }
@@ -169,14 +167,14 @@ function syncProjectFromLicense(
   const written =
     target === 'free'
       ? db
-          .prepare(`UPDATE projects SET tier = 'free' WHERE id = ? AND tier IN (${placeholders(LIFETIME_TIERS)})`)
+          .prepare(`UPDATE projects SET tier = 'free' WHERE id = ? AND tier IN (${sqlPlaceholders(LIFETIME_TIERS)})`)
           .run(projectId, ...LIFETIME_TIERS)
       : db
           .prepare(
             `UPDATE projects SET tier = ?
               WHERE id = ?
-                AND (tier = 'free' OR tier IN (${placeholders(LIFETIME_TIERS)}))
-                AND (subscription_status IS NULL OR subscription_status NOT IN (${placeholders(LIVE_SUBSCRIPTION_STATUSES)}))`,
+                AND (tier = 'free' OR tier IN (${sqlPlaceholders(LIFETIME_TIERS)}))
+                AND (subscription_status IS NULL OR subscription_status NOT IN (${sqlPlaceholders(LIVE_SUBSCRIPTION_STATUSES)}))`,
           )
           .run(target, projectId, ...LIFETIME_TIERS, ...LIVE_SUBSCRIPTION_STATUSES);
 
@@ -329,7 +327,7 @@ function touchesRealLicense(db: Db, body: WebhookBody): boolean {
   const keys = body.prev_license_key ? [body.license_key, body.prev_license_key] : [body.license_key];
   return (
     db
-      .prepare(`SELECT 1 FROM appsumo_licenses WHERE license_key IN (${placeholders(keys)}) AND is_test = 0 LIMIT 1`)
+      .prepare(`SELECT 1 FROM appsumo_licenses WHERE license_key IN (${sqlPlaceholders(keys)}) AND is_test = 0 LIMIT 1`)
       .get(...keys) !== undefined
   );
 }
@@ -364,9 +362,7 @@ function assertLicenseClaimable(license: LicenseRow | undefined, now: number): a
       'No pending AppSumo license to activate. Start the activation again from your AppSumo account.',
     );
   }
-  if (license.is_test) {
-    throw new AppSumoRefusal(400, 'test_license', 'Test licenses cannot be activated on a real project.');
-  }
+  if (license.is_test) throw testLicense();
   // AppSumo activates a license once this server has answered its `activate`
   // webhook, and only then sends the buyer here — so an inactive license
   // means that webhook has not got through yet and AppSumo is retrying it.
@@ -379,6 +375,10 @@ function assertLicenseClaimable(license: LicenseRow | undefined, now: number): a
     );
   }
   if (license.tier == null || !mapAppSumoTier(license.tier)) throw tierUnknown();
+}
+
+function testLicense(): AppSumoRefusal {
+  return new AppSumoRefusal(400, 'test_license', 'Test licenses cannot be activated on a real project.');
 }
 
 function tierUnknown(): AppSumoRefusal {
@@ -423,7 +423,8 @@ function bindLicense(db: Db, tokenHash: string, projectId: string, log: FastifyB
     return { plan: projectTierForLicense(license), tier, moved: false };
   }
 
-  if (project.subscription_status && (LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(project.subscription_status)) {
+  // Same rule syncProjectFromLicense enforces in SQL; checked here first for a specific answer.
+  if (hasLiveSubscription(project.subscription_status)) {
     throw new AppSumoRefusal(
       409,
       'project_has_subscription',
@@ -580,9 +581,7 @@ export function registerAppsumoRoutes(app: FastifyInstance, db: Db): void {
       ).run(licenseKey, status, tier, now, now);
     }
 
-    if (existing?.is_test) {
-      return sendRefusal(reply, new AppSumoRefusal(400, 'test_license', 'Test licenses cannot be activated on a real project.'));
-    }
+    if (existing?.is_test) return sendRefusal(reply, testLicense());
     if (status === 'deactivated') {
       return sendRefusal(reply, new AppSumoRefusal(409, 'license_deactivated', 'This license has been deactivated.'));
     }

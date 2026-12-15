@@ -39,6 +39,10 @@ export function isLifetimeTier(tier: string): tier is LifetimeTier {
 // lifetime plan, and a lifetime plan never overwrites a tier Stripe owns.
 export const LIVE_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'] as const;
 
+export function hasLiveSubscription(subscriptionStatus: string | null): boolean {
+  return subscriptionStatus !== null && (LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(subscriptionStatus);
+}
+
 // null = unlimited
 export interface TierLimits {
   watchers: number | null;

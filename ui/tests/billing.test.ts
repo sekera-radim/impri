@@ -104,11 +104,6 @@ describe('checkoutErrorMessage', () => {
     expect(checkoutErrorMessage(err)).toMatch(/lifetime plan/i)
   })
 
-  it('gives a friendly message for 409 lifetime_plan (error field)', () => {
-    const err = new ApiClientError(409, { error: 'lifetime_plan' })
-    expect(checkoutErrorMessage(err)).toMatch(/lifetime plan/i)
-  })
-
   it('falls back to the server message for other API errors', () => {
     const err = new ApiClientError(500, { error: 'Internal Server Error', message: 'boom' })
     expect(checkoutErrorMessage(err)).toBe('boom')

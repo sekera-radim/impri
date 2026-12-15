@@ -61,15 +61,20 @@ export class ApiClient {
     this.baseUrl = baseUrl
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  /** `bearer` defaults to this client's key; null sends no Authorization header (public endpoints). */
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    bearer: string | null = this.apiKey,
+  ): Promise<T> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (bearer !== null) headers['Authorization'] = `Bearer ${bearer}`
     let response: Response
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         method,
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       })
     } catch (err) {
@@ -315,16 +320,7 @@ export class ApiClient {
 
   /** Exchange an AppSumo activation code for a claim token (public — no auth). */
   async appsumoRedeem(code: string): Promise<AppSumoRedeemResponse> {
-    const response = await fetch(`${this.baseUrl}/appsumo/redeem`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
-    })
-    const json = await response.json() as AppSumoRedeemResponse | ApiError
-    if (!response.ok) {
-      throw new ApiClientError(response.status, json as ApiError)
-    }
-    return json as AppSumoRedeemResponse
+    return this.request<AppSumoRedeemResponse>('POST', '/appsumo/redeem', { code }, null)
   }
 
   /**
@@ -338,20 +334,9 @@ export class ApiClient {
     claimToken: string,
     opts: { adminKey?: string; newProject?: AppSumoClaimNewProject } = {},
   ): Promise<AppSumoClaimResponse> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (opts.adminKey) headers['Authorization'] = `Bearer ${opts.adminKey}`
     const body: { claim_token: string; new_project?: AppSumoClaimNewProject } = { claim_token: claimToken }
     if (opts.newProject !== undefined) body.new_project = opts.newProject
-    const response = await fetch(`${this.baseUrl}/appsumo/claim`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-    })
-    const json = await response.json() as AppSumoClaimResponse | ApiError
-    if (!response.ok) {
-      throw new ApiClientError(response.status, json as ApiError)
-    }
-    return json as AppSumoClaimResponse
+    return this.request<AppSumoClaimResponse>('POST', '/appsumo/claim', body, opts.adminKey ?? null)
   }
 
   async exportAudit(params: {

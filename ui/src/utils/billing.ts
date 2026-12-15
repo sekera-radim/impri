@@ -44,7 +44,7 @@ export function showsPurchaseOptions(billing: Pick<Billing, 'billing_enabled' | 
  */
 export function checkoutErrorMessage(err: unknown): string {
   if (err instanceof ApiClientError) {
-    if (err.status === 409 && (err.body.error === 'lifetime_plan' || err.body.reason === 'lifetime_plan')) {
+    if (err.status === 409 && err.body.reason === 'lifetime_plan') {
       return 'This project is on a lifetime plan from AppSumo — there is nothing to upgrade. Contact support@impri.dev with questions.'
     }
     return err.message
