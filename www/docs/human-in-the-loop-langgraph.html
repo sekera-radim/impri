@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-langgraph">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Checkpoints in LangGraph","description":"LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.","url":"https://impri.dev/docs/human-in-the-loop-langgraph","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-12-13","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Checkpoints in LangGraph"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Checkpoints in LangGraph","description":"LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.","url":"https://impri.dev/docs/human-in-the-loop-langgraph","inLanguage":"en","datePublished":"2026-07-14","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Checkpoints in LangGraph"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop Checkpoints in LangGraph</span>
     </nav>
     <h1>Human-in-the-Loop Checkpoints in LangGraph</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-13">2026-12-13</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
 <p>LangGraph human-in-the-loop that survives restarts: create the approval card in its own node, pause on interrupt(), resume from any process once Impri decides.</p>
 <hr>
 <h2 id="why-the-obvious-version-opens-a-second-card">Why the obvious version opens a second card</h2>
@@ -303,7 +303,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri stores the proposed refund, notifies a reviewer and holds the decision. It doesn&#39;t know LangGraph, never calls <code>resume</code> for you and never touches the payment provider: the refund happens in your process, after your code reads the approval. The gate is only real if <code>issueRefund</code> is the sole path to <code>payments.refund</code>. If another node or another agent can call it directly, this checkpoint is decorative.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, and run the graph with a stand-in <code>payments.refund</code>: the card appears in your inbox, and approving it lets the next <code>wake()</code> finish the run. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. For a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>; with <code>createDeepAgent</code>, <a href="human-in-the-loop-langchain-deep-agents">Deep Agents with `interruptOn`</a> pauses before the tool runs.</p>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, and run the graph with a stand-in <code>payments.refund</code>: the card appears in your inbox, and approving it lets the next <code>wake()</code> finish the run. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. For a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>; with <code>createDeepAgent</code>, <a href="human-in-the-loop-langchain-deep-agents">Deep Agents with `interruptOn`</a> pauses before the tool runs; in Python with <code>create_agent</code>, <a href="human-in-the-loop-for-langchain-agents">LangChain's HumanInTheLoopMiddleware with an approval inbox</a> does the pause for you, one card per tool call.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -319,8 +319,8 @@ pre code.hljs{display:block;overflow-x:auto}
   <ul>
 <li><a href="../docs/hitl-tools-for-llm-agents-compared">Human-in-the-Loop Tools for AI Agents, Compared</a></li>
 <li><a href="../docs/human-in-the-loop-agentspan-and-durable-agent-runtimes">Human-in-the-Loop for Durable Agent Runtimes: Pause, Approve, Resume</a></li>
-<li><a href="../docs/human-in-the-loop-for-langchain-agents">LangChain Human-in-the-Loop With an Approval Inbox</a></li>
 <li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
+<li><a href="../docs/human-approval-n8n-ai-agent">Human Approval for n8n AI Agent Workflows</a></li>
 <li><a href="../docs/human-in-the-loop-copilotkit-ag-ui">Human-in-the-Loop for CopilotKit and AG-UI Agents</a></li>
   </ul>
 </nav>

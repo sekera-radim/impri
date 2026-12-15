@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/hitl-tools-for-llm-agents-compared">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Tools for AI Agents, Compared","description":"Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Tools for AI Agents, Compared"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Tools for AI Agents, Compared","description":"Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.","url":"https://impri.dev/docs/hitl-tools-for-llm-agents-compared","inLanguage":"en","datePublished":"2026-08-08","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Tools for AI Agents, Compared"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop Tools for AI Agents, Compared</span>
     </nav>
     <h1>Human-in-the-Loop Tools for AI Agents, Compared</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-14">2026-12-14</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
 <p>Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.</p>
 <p>Most agent frameworks can now pause a tool call until a person approves it: the OpenAI Agents SDK, Microsoft Agent Framework, LangGraph, LangChain and Cloudflare Agents. n8n, UiPath Maestro and Temporal do it as a workflow step. They differ in where the reviewer answers, whether a waiting approval survives a restart, whether the reviewer can edit the arguments, and when it expires.</p>
 <hr>
@@ -253,7 +253,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p><strong>Restarts need storage you choose.</strong> A pause held in process memory is lost on deploy. LangGraph needs a durable checkpointer, the OpenAI SDK needs you to save <code>RunState</code>, Temporal and Cloudflare persist it for you.</p>
 <hr>
 <h2 id="a-framework-pause-with-an-approval-inbox-behind-it">A framework pause with an approval inbox behind it</h2>
-<p>These aren&#39;t exclusive. A common setup keeps the framework&#39;s pause and lets a dedicated approval gate own the reviewer&#39;s side: the agent pushes the proposed action, a person approves, edits or rejects it from the inbox or a chat message, and the agent executes only after it reads the approval.</p>
+<p>These aren&#39;t exclusive. A common setup keeps the framework&#39;s pause and lets a dedicated approval gate own the reviewer&#39;s side: the agent pushes the proposed action, a person approves, edits or rejects it from the inbox or a chat message, and the agent executes only after it reads the approval. <a href="human-in-the-loop-for-langchain-agents">LangChain's HumanInTheLoopMiddleware with an approval inbox</a> shows this end to end in Python, edits included.</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Push a proposed action from any agent, any framework</span>
 curl -X POST https://api.impri.dev/v1/actions \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
