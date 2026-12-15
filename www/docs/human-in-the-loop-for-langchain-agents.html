@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human-in-the-Loop Approval for LangChain Agents — Impri Docs</title>
-<meta name="description" content="Add a human approval gate to any LangChain agent tool in under 40 lines — block side effects until a human approves the draft, with full edit support and an…">
+<title>LangChain Human-in-the-Loop With an Approval Inbox — Impri Docs</title>
+<meta name="description" content="LangChain's HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human-in-the-Loop Approval for LangChain Agents — Impri Docs">
-<meta property="og:description" content="Add a human approval gate to any LangChain agent tool in under 40 lines — block side effects until a human approves the draft, with full edit support and an…">
+<meta property="og:title" content="LangChain Human-in-the-Loop With an Approval Inbox — Impri Docs">
+<meta property="og:description" content="LangChain's HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-for-langchain-agents">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-for-langchain-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Approval for LangChain Agents","description":"Add a human approval gate to any LangChain agent tool in under 40 lines — block side effects until a human approves the draft, with full edit support and an…","url":"https://impri.dev/docs/human-in-the-loop-for-langchain-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-07-13","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Approval for LangChain Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"LangChain Human-in-the-Loop With an Approval Inbox","description":"LangChain's HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.","url":"https://impri.dev/docs/human-in-the-loop-for-langchain-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"LangChain Human-in-the-Loop With an Approval Inbox"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,132 +151,159 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human-in-the-Loop Approval for LangChain Agents</span>
+      <span>LangChain Human-in-the-Loop With an Approval Inbox</span>
     </nav>
-    <h1>Human-in-the-Loop Approval for LangChain Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-07-13">2026-07-13</time></p>
-<p>Add a human approval gate to any LangChain agent tool in under 40 lines — block side effects until a human approves the draft, with full edit support and an audit record.</p>
+    <h1>LangChain Human-in-the-Loop With an Approval Inbox</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
+<p>LangChain&#39;s HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.</p>
 <hr>
-<h2 id="the-problem-with-tool-calling-agents">The problem with tool-calling agents</h2>
-<p>LangChain agents using ReAct or function-calling loops can invoke tools many times in a single run. That is fine for read-only tools. When a tool sends an email, posts a comment, modifies a record, or calls an external API, every invocation is a permanent side effect.</p>
-<p>The typical mitigations — restrictive system prompts, dry-run flags, verbose logging — reduce the frequency of mistakes. They do not eliminate them, and they leave no enforced gate. A model can reason itself past a &quot;please confirm before sending&quot; instruction. Logging after the fact does not undo the action.</p>
-<p>What works structurally is replacing the tool&#39;s direct executor with a version that <strong>cannot complete without a human decision</strong>. The agent continues to function normally; it simply cannot reach the final action.</p>
-<hr>
-<h2 id="where-to-hook-in">Where to hook in</h2>
-<p>LangChain&#39;s tool abstraction is the right integration point. A <code>BaseTool</code> subclass controls what happens when the agent calls the tool — including the ability to pause, wait for an external signal, and return a result based on that signal.</p>
-<p>The pattern:</p>
-<ol>
-<li>The agent invokes the tool with its proposed inputs (recipient, subject, body — whatever the action needs).</li>
-<li>The tool pushes the proposal to Impri and receives an <code>action_id</code>.</li>
-<li>The tool polls <code>GET /v1/actions/:id</code> until the human decides.</li>
-<li>On <code>approved</code>, it executes using <code>decision.final_preview</code> (which carries any edits the human made).</li>
-<li>On <code>rejected</code> or <code>expired</code>, it returns a string explaining the outcome — the agent can then decide what to do next.</li>
-</ol>
-<p>The key property: execution is gated on a data dependency (the API returning <code>status: &quot;approved&quot;</code>), not on a prompt instruction the model could rationalize away.</p>
-<hr>
-<h2 id="implementation">Implementation</h2>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
-<span class="hljs-keyword">import</span> time
-<span class="hljs-keyword">import</span> requests
-<span class="hljs-keyword">from</span> langchain.tools <span class="hljs-keyword">import</span> BaseTool
+<h2 id="what-the-middleware-does-and-what-it-leaves-to-you">What the middleware does, and what it leaves to you</h2>
+<p>In LangChain 1.x you add <code>HumanInTheLoopMiddleware</code> to <code>create_agent</code> and list the tools that need a person. When the model calls one, the run stops <strong>before the tool executes</strong> and the checkpointer saves the thread. LangChain&#39;s <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop" target="_blank" rel="noopener">human-in-the-loop docs</a> recommend <code>interrupt_mode=&quot;per_call&quot;</code> (langchain 1.4.6 or later): &quot;Use per-call mode for new agents. LangChain plans to make it the default in the next major release.&quot; Each gated call then raises its own interrupt whose value is <code>{&quot;type&quot;: &quot;tool_approval&quot;, &quot;tool_call_id&quot;, &quot;name&quot;, &quot;args&quot;, &quot;description&quot;}</code>, and you resume it with <code>Command(resume={interrupt.id: decision})</code>.</p>
+<p>A decision is <code>approve</code>, <code>edit</code> (new arguments), <code>reject</code> (a message for the model) or <code>respond</code>. Use <code>reject</code> to deny a side effect. The docs warn that a <code>respond</code> message &quot;is treated as a successful tool result&quot;.</p>
+<p>The middleware stops there. Who sees the paused call, who decided, what happens when nobody answers and which process resumes the thread are yours to build.</p>
+<h2 id="what-happened-to-agent-inbox">What happened to Agent Inbox</h2>
+<p>LangChain&#39;s answer to &quot;where does the reviewer see it&quot; used to be <a href="https://github.com/langchain-ai/agent-inbox" target="_blank" rel="noopener">Agent Inbox</a>, a Next.js app that reads interrupts from a LangGraph deployment with a LangSmith API key. On 2026-12-15 its GitHub repository is archived; the last commit is from 2026-09-18. It reads its own <code>HumanInterrupt</code> schema (<code>action_request</code>, plus <code>allow_accept</code>, <code>allow_edit</code>, <code>allow_respond</code>, <code>allow_ignore</code>), not the <code>tool_approval</code> value above. LangGraph 1.x marks those types deprecated and points to <code>langchain.agents.interrupt</code>.</p>
+<p>If your agent runs outside a LangGraph deployment, or you want the decision on a phone with an audit trail, the bridge below turns each paused call into an Impri card.</p>
+<h2 id="the-agent">The agent</h2>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># agent.py</span>
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> sqlite3
 
-IMPRI_API_KEY = os.environ[<span class="hljs-string">&quot;IMPRI_API_KEY&quot;</span>]
-IMPRI_BASE = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
-
-<span class="hljs-keyword">class</span> <span class="hljs-title class_">ApprovedEmailTool</span>(<span class="hljs-title class_ inherited__">BaseTool</span>):
-    name = <span class="hljs-string">&quot;send_email&quot;</span>
-    description = (
-        <span class="hljs-string">&quot;Sends an email to a recipient. &quot;</span>
-        <span class="hljs-string">&quot;The draft must be approved by a human before it is sent.&quot;</span>
-    )
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">_run</span>(<span class="hljs-params">self, to: <span class="hljs-built_in">str</span>, subject: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
-        <span class="hljs-comment"># 1. Push the proposed action for human review</span>
-        resp = requests.post(
-            <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions&quot;</span>,
-            headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
-            json={
-                <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;email.send&quot;</span>,
-                <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Email to <span class="hljs-subst">{to}</span>: <span class="hljs-subst">{subject}</span>&quot;</span>,
-                <span class="hljs-string">&quot;preview&quot;</span>: {
-                    <span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>,
-                    <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">f&quot;**To:** <span class="hljs-subst">{to}</span>\n**Subject:** <span class="hljs-subst">{subject}</span>\n\n---\n\n<span class="hljs-subst">{body}</span>&quot;</span>,
-                },
-                <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
-                <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">3600</span>,
-            },
-        )
-        resp.raise_for_status()
-        action_id = resp.json()[<span class="hljs-string">&quot;id&quot;</span>]
-
-        <span class="hljs-comment"># 2. Poll until the human decides</span>
-        <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
-            result = requests.get(
-                <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>,
-                headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
-            ).json()
-
-            <span class="hljs-keyword">if</span> result[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
-                <span class="hljs-keyword">break</span>
-            time.sleep(<span class="hljs-number">10</span>)
-
-        <span class="hljs-comment"># 3. Execute only on approval — use final_preview in case the human edited</span>
-        <span class="hljs-keyword">if</span> result[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
-            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Action <span class="hljs-subst">{result[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>. Email not sent.&quot;</span>
-
-        approved_body = result[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>]
-        _send_via_smtp(to, subject, approved_body)  <span class="hljs-comment"># your sending function</span>
-
-        <span class="hljs-comment"># 4. Report the outcome back to Impri</span>
-        requests.post(
-            <span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,
-            headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_API_KEY}</span>&quot;</span>},
-            json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>},
-        )
-        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Email sent to <span class="hljs-subst">{to}</span>.&quot;</span>
-
-    <span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">_arun</span>(<span class="hljs-params">self, *args, **kwargs</span>):
-        <span class="hljs-keyword">raise</span> NotImplementedError(<span class="hljs-string">&quot;Use _run (synchronous) for this tool.&quot;</span>)
+<span class="hljs-keyword">from</span> langchain.agents <span class="hljs-keyword">import</span> create_agent
+<span class="hljs-keyword">from</span> langchain.agents.middleware <span class="hljs-keyword">import</span> HumanInTheLoopMiddleware
+<span class="hljs-keyword">from</span> langchain.tools <span class="hljs-keyword">import</span> tool
+<span class="hljs-keyword">from</span> langgraph.checkpoint.sqlite <span class="hljs-keyword">import</span> SqliteSaver
 
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">_send_via_smtp</span>(<span class="hljs-params">to: <span class="hljs-built_in">str</span>, subject: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    <span class="hljs-comment"># your actual email sending logic</span>
-    ...</code></pre></div>
-<p>Wire it into your agent the same way any other tool would be used:</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">from</span> langchain.agents <span class="hljs-keyword">import</span> initialize_agent, AgentType
-<span class="hljs-keyword">from</span> langchain.chat_models <span class="hljs-keyword">import</span> ChatOpenAI
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">deliver</span>(<span class="hljs-params">to: <span class="hljs-built_in">str</span>, subject: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-comment"># Stand-in for your mail provider&#x27;s API call.</span>
+    <span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;outbox.jsonl&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>) <span class="hljs-keyword">as</span> f:
+        f.write(json.dumps({<span class="hljs-string">&quot;to&quot;</span>: to, <span class="hljs-string">&quot;subject&quot;</span>: subject, <span class="hljs-string">&quot;body&quot;</span>: body}) + <span class="hljs-string">&quot;\n&quot;</span>)
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;msg-local&quot;</span>
 
-llm = ChatOpenAI(model=<span class="hljs-string">&quot;gpt-4o&quot;</span>)
-tools = [ApprovedEmailTool()]
 
-agent = initialize_agent(
-    tools=tools,
-    llm=llm,
-    agent=AgentType.OPENAI_FUNCTIONS,
-    verbose=<span class="hljs-literal">True</span>,
+<span class="hljs-meta">@tool</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">send_email</span>(<span class="hljs-params">to: <span class="hljs-built_in">str</span>, subject: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Send an email to a customer.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Sent <span class="hljs-subst">{deliver(to, subject, body)}</span> to <span class="hljs-subst">{to}</span>&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">build_agent</span>(<span class="hljs-params">db_path: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;checkpoints.db&quot;</span></span>):
+    <span class="hljs-keyword">return</span> create_agent(
+        model=os.environ.get(<span class="hljs-string">&quot;AGENT_MODEL&quot;</span>, <span class="hljs-string">&quot;anthropic:claude-sonnet-5-5&quot;</span>),
+        tools=[send_email],
+        middleware=[
+            HumanInTheLoopMiddleware(
+                interrupt_on={<span class="hljs-string">&quot;send_email&quot;</span>: {<span class="hljs-string">&quot;allowed_decisions&quot;</span>: [<span class="hljs-string">&quot;approve&quot;</span>, <span class="hljs-string">&quot;edit&quot;</span>, <span class="hljs-string">&quot;reject&quot;</span>]}},
+                interrupt_mode=<span class="hljs-string">&quot;per_call&quot;</span>,
+            )
+        ],
+        <span class="hljs-comment"># Not InMemorySaver: the resume runs in another process, maybe a day later.</span>
+        checkpointer=SqliteSaver(sqlite3.connect(db_path, check_same_thread=<span class="hljs-literal">False</span>)),
+    )</code></pre></div>
+<p><code>SqliteSaver</code> comes from <code>pip install langgraph-checkpoint-sqlite</code>. Across several machines, use a shared checkpointer such as the Postgres one.</p>
+<h2 id="the-bridge-one-card-per-paused-call">The bridge: one card per paused call</h2>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># approvals.py</span>
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> sqlite3
+<span class="hljs-keyword">import</span> sys
+<span class="hljs-keyword">import</span> uuid
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">from</span> langgraph.types <span class="hljs-keyword">import</span> Command
+
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> build_agent
+
+impri = httpx.Client(
+    base_url=os.environ.get(<span class="hljs-string">&quot;IMPRI_BASE_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>),
+    headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>},
+    timeout=<span class="hljs-number">10</span>,
 )
+agent = build_agent()
+claims = sqlite3.connect(<span class="hljs-string">&quot;claims.db&quot;</span>, isolation_level=<span class="hljs-literal">None</span>)
+claims.execute(<span class="hljs-string">&quot;CREATE TABLE IF NOT EXISTS resumed (action_id TEXT PRIMARY KEY)&quot;</span>)
 
-agent.run(<span class="hljs-string">&quot;Draft a follow-up email to alice@example.com about the Q3 contract renewal.&quot;</span>)</code></pre></div>
-<p>The agent composes the email and calls <code>send_email</code>. <code>send_email</code> pauses, waits for approval, and only proceeds when a human says yes. The agent&#39;s reasoning loop is unchanged; the gate is structural.</p>
-<hr>
-<h2 id="human-edits-and-finalpreview">Human edits and final_preview</h2>
-<p>Setting <code>&quot;editable&quot;: [&quot;preview.body&quot;]</code> lets the reviewer modify the body text before approving. When they do, <code>decision.final_preview.body</code> holds the edited version and <code>decision.diff</code> holds a unified diff of what changed.</p>
-<p>Always use <code>final_preview.body</code> for execution, never the original <code>body</code> argument passed to the tool. That is the version the human actually approved.</p>
-<hr>
-<h2 id="expiry-and-polling-behavior">Expiry and polling behavior</h2>
-<p>The <code>expires_in</code> field sets how long Impri holds the action open (in seconds; minimum 300, maximum 30 days, default 72 hours). After expiry the status becomes <code>expired</code> and the action cannot be approved.</p>
-<p>For a live agent loop, short expiries (an hour or less) are usually right — a draft that sat overnight has likely lost its context. Treat <code>expired</code> the same as <code>rejected</code> in the tool&#39;s return value: the agent will see the string and can decide whether to retry, escalate, or give up.</p>
-<hr>
-<h2 id="what-impri-is-not">What Impri is not</h2>
-<p>Impri stores the proposed action, notifies the human via inbox card (with optional Slack, Discord, or Telegram), and holds the decision. It does not generate content, interpret what the action does, or execute anything itself.</p>
-<p>It is a genuine gate only as long as <code>ApprovedEmailTool</code> is the agent&#39;s <strong>only</strong> path to sending email. If the agent also holds a raw SMTP credential or a direct API key with email-sending access, it can route around this wrapper. Confine the side-effect credential to the tool; give the agent no other way to reach it.</p>
-<hr>
-<h2 id="next-steps">Next steps</h2>
-<ul>
-<li><a href="quickstart">Quickstart</a> — API key and first action in five minutes</li>
-<li><a href="sdk-python">Python SDK</a> — typed client wrapping the REST calls above</li>
-<li><a href="slack-approval">Slack and Telegram approval</a> — get notified and approve from your phone instead of the inbox UI</li>
-</ul>
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">open_cards</span>(<span class="hljs-params">thread_id, interrupts</span>):
+    <span class="hljs-keyword">for</span> intr <span class="hljs-keyword">in</span> interrupts:
+        call = intr.value  <span class="hljs-comment"># {&quot;type&quot;: &quot;tool_approval&quot;, &quot;tool_call_id&quot;, &quot;name&quot;, &quot;args&quot;, &quot;description&quot;}</span>
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-built_in">isinstance</span>(call, <span class="hljs-built_in">dict</span>) <span class="hljs-keyword">or</span> call.get(<span class="hljs-string">&quot;type&quot;</span>) != <span class="hljs-string">&quot;tool_approval&quot;</span>:
+            <span class="hljs-keyword">continue</span>
+        args = call[<span class="hljs-string">&quot;args&quot;</span>]
+        r = impri.post(<span class="hljs-string">&quot;/v1/actions&quot;</span>, json={
+            <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;email.send&quot;</span>,
+            <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Email to <span class="hljs-subst">{args[<span class="hljs-string">&#x27;to&#x27;</span>]}</span>: <span class="hljs-subst">{args[<span class="hljs-string">&#x27;subject&#x27;</span>]}</span>&quot;</span>,
+            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: args[<span class="hljs-string">&quot;body&quot;</span>]},
+            <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;thread_id&quot;</span>: thread_id, <span class="hljs-string">&quot;interrupt_id&quot;</span>: intr.<span class="hljs-built_in">id</span>,
+                        <span class="hljs-string">&quot;tool&quot;</span>: call[<span class="hljs-string">&quot;name&quot;</span>], <span class="hljs-string">&quot;args&quot;</span>: args},
+            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;payload.args.subject&quot;</span>, <span class="hljs-string">&quot;payload.args.body&quot;</span>],
+            <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{thread_id}</span>:<span class="hljs-subst">{call[<span class="hljs-string">&#x27;tool_call_id&#x27;</span>]}</span>&quot;</span>,
+            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+        })
+        r.raise_for_status()
+        <span class="hljs-keyword">if</span> r.status_code == <span class="hljs-number">201</span>:  <span class="hljs-comment"># 200 = this pause already has a card</span>
+            <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;card&quot;</span>, r.json()[<span class="hljs-string">&quot;id&quot;</span>], r.json()[<span class="hljs-string">&quot;inbox_url&quot;</span>])
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">start</span>(<span class="hljs-params">request: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    thread_id = <span class="hljs-built_in">str</span>(uuid.uuid4())
+    config = {<span class="hljs-string">&quot;configurable&quot;</span>: {<span class="hljs-string">&quot;thread_id&quot;</span>: thread_id}}
+    result = agent.invoke({<span class="hljs-string">&quot;messages&quot;</span>: [{<span class="hljs-string">&quot;role&quot;</span>: <span class="hljs-string">&quot;user&quot;</span>, <span class="hljs-string">&quot;content&quot;</span>: request}]},
+                          config, version=<span class="hljs-string">&quot;v2&quot;</span>)
+    open_cards(thread_id, result.interrupts)
+    <span class="hljs-keyword">return</span> thread_id
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">wake</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    r = impri.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>)
+    r.raise_for_status()
+    card = r.json()
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>, <span class="hljs-string">&quot;expired&quot;</span>):
+        <span class="hljs-keyword">return</span>  <span class="hljs-comment"># still pending, or already reported</span>
+    <span class="hljs-keyword">if</span> claims.execute(<span class="hljs-string">&quot;INSERT OR IGNORE INTO resumed VALUES (?)&quot;</span>, (action_id,)).rowcount == <span class="hljs-number">0</span>:
+        <span class="hljs-keyword">return</span>  <span class="hljs-comment"># another process resumed this card</span>
+    p = card[<span class="hljs-string">&quot;payload&quot;</span>]
+    config = {<span class="hljs-string">&quot;configurable&quot;</span>: {<span class="hljs-string">&quot;thread_id&quot;</span>: p[<span class="hljs-string">&quot;thread_id&quot;</span>]}}
+    waiting = {i.<span class="hljs-built_in">id</span>: i.value <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> agent.get_state(config).interrupts}
+    proposed = waiting.get(p[<span class="hljs-string">&quot;interrupt_id&quot;</span>])
+    <span class="hljs-keyword">if</span> proposed <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span>  <span class="hljs-comment"># this pause was already answered</span>
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
+        why = <span class="hljs-string">&quot;A reviewer rejected it&quot;</span> <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;rejected&quot;</span> <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;Nobody decided in time&quot;</span>
+        decision = {<span class="hljs-string">&quot;type&quot;</span>: <span class="hljs-string">&quot;reject&quot;</span>, <span class="hljs-string">&quot;message&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{why}</span> in Impri. Do not retry it.&quot;</span>}
+    <span class="hljs-keyword">elif</span> p[<span class="hljs-string">&quot;args&quot;</span>] == proposed[<span class="hljs-string">&quot;args&quot;</span>]:
+        decision = {<span class="hljs-string">&quot;type&quot;</span>: <span class="hljs-string">&quot;approve&quot;</span>}
+    <span class="hljs-keyword">else</span>:
+        decision = {<span class="hljs-string">&quot;type&quot;</span>: <span class="hljs-string">&quot;edit&quot;</span>, <span class="hljs-string">&quot;edited_action&quot;</span>: {<span class="hljs-string">&quot;name&quot;</span>: p[<span class="hljs-string">&quot;tool&quot;</span>], <span class="hljs-string">&quot;args&quot;</span>: p[<span class="hljs-string">&quot;args&quot;</span>]}}
+    result = agent.invoke(Command(resume={p[<span class="hljs-string">&quot;interrupt_id&quot;</span>]: decision}), config, version=<span class="hljs-string">&quot;v2&quot;</span>)
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;approved&quot;</span>:
+        sent = [m <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> result.value[<span class="hljs-string">&quot;messages&quot;</span>]
+                <span class="hljs-keyword">if</span> <span class="hljs-built_in">getattr</span>(m, <span class="hljs-string">&quot;tool_call_id&quot;</span>, <span class="hljs-literal">None</span>) == proposed[<span class="hljs-string">&quot;tool_call_id&quot;</span>]]
+        failed = <span class="hljs-keyword">not</span> sent <span class="hljs-keyword">or</span> sent[-<span class="hljs-number">1</span>].status == <span class="hljs-string">&quot;error&quot;</span>
+        impri.post(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,
+                   json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;execute_failed&quot;</span> <span class="hljs-keyword">if</span> failed <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;executed&quot;</span>,
+                         <span class="hljs-string">&quot;detail&quot;</span>: <span class="hljs-built_in">str</span>(sent[-<span class="hljs-number">1</span>].content)[:<span class="hljs-number">500</span>] <span class="hljs-keyword">if</span> sent <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;no tool result&quot;</span>})
+    open_cards(p[<span class="hljs-string">&quot;thread_id&quot;</span>], result.interrupts)  <span class="hljs-comment"># the agent may pause again</span>
+
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    <span class="hljs-keyword">if</span> sys.argv[<span class="hljs-number">1</span>] == <span class="hljs-string">&quot;start&quot;</span>:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;thread&quot;</span>, start(sys.argv[<span class="hljs-number">2</span>]))
+    <span class="hljs-keyword">else</span>:
+        wake(sys.argv[<span class="hljs-number">2</span>])</code></pre></div>
+<p><code>python approvals.py start &quot;...&quot;</code> runs the agent until it pauses and opens a card per paused call. <code>python approvals.py wake &lt;action_id&gt;</code> resumes one card. Run it for the cards you opened: from a cron job that keeps their ids (a decided card no longer shows in the <code>pending</code> list), or from a <a href="webhooks">webhook</a> receiver. For webhooks, add <code>callback_url</code> to the <code>POST</code>, check the signature and pass the delivery&#39;s <code>action_id</code> to <code>wake()</code>. Deliveries go out on a 60-second tick.</p>
+<p>The reviewer can change the subject and body on the card. When the approved arguments differ from the proposed ones, the bridge sends <code>edit</code>, and the middleware tells the model that a person replaced the call. A rejected or expired card becomes <code>reject</code>, so the email is never sent.</p>
+<p>When the model calls two gated tools in one turn, you get two cards. After the first resume, <code>result.interrupts</code> still lists the call that waits, and the idempotency key turns the repeated <code>POST</code> into a <code>200</code> with the existing card. The model isn&#39;t called again until both calls have an answer.</p>
+<h2 id="two-wakes-at-once-send-the-email-twice">Two wakes at once send the email twice</h2>
+<p>A webhook retry and a cron pass can wake the same card at the same moment. Without the <code>claims</code> table, we resumed one interrupt from two processes at once six times. Each time, both calls returned normally and the email went out twice. With the claim, three parallel wakes sent it once. A resume of a finished thread does nothing and raises no error. So the claim, not LangGraph, stops the second send. Across machines, put that table in your shared database.</p>
+<p>The claim is written before the resume. If the process dies between the two, the card stays approved and nothing is sent: check the thread with <code>agent.get_state()</code> and resume it by hand.</p>
+<h2 id="what-we-ran">What we ran</h2>
+<p>On 2026-12-15, with langchain 1.7.0, langgraph 1.3.3, langgraph-checkpoint-sqlite 3.2.0, a scripted chat model and a local Impri server, we ran the two files above unmodified. Every <code>wake</code> ran in a new process. Approved: one email. Approved with an edited body: one email with the edited body. Rejected: no email, and the model got the rejection message. Two calls in one turn: two cards, two emails after both decisions. Three parallel wakes: one email. Six paused calls opened six cards, none twice.</p>
+<h2 id="what-impri-doesn39t-do-here">What Impri doesn&#39;t do here</h2>
+<p>Impri doesn&#39;t run your tool, hold the agent&#39;s state or resume the thread. The checkpointer keeps the paused run and <code>wake()</code> resumes it. Impri holds the pending call, shows it in the inbox and on the reviewer&#39;s phone, records who decided and when, and expires it after <code>expires_in</code>. The result you report sits next to the decision in the <a href="audit-log">audit log</a>. For the same pattern in a Deep Agents project, see <a href="human-in-the-loop-langchain-deep-agents">Deep Agents human-in-the-loop</a>. For a hand-built graph, see <a href="human-in-the-loop-langgraph">LangGraph checkpoints</a>.</p>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put the API key in <code>IMPRI_API_KEY</code> and run <code>python approvals.py start &quot;Email the customer about their refund&quot;</code>: the paused call shows up as a card in the inbox. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and set <code>IMPRI_BASE_URL</code>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -290,10 +317,10 @@ agent.run(<span class="hljs-string">&quot;Draft a follow-up email to alice@examp
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/human-in-the-loop-langchain-deep-agents">Human-in-the-Loop for LangChain Deep Agents</a></li>
-<li><a href="../docs/edit-ai-agent-drafts-before-approving">Edit AI Agent Drafts Before You Approve Them</a></li>
-<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
-<li><a href="../docs/human-in-the-loop-ai-customer-support">Human-in-the-Loop for AI Customer Support Agents</a></li>
+<li><a href="../docs/approval-inbox-for-ai-agents">One Approval Inbox for All Your AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-pydantic-ai">Pydantic AI Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/human-in-the-loop-temporal-workflows-for-ai-agents">Temporal Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/human-approval-for-crewai-agents">CrewAI Human-in-the-Loop with an Approval Inbox</a></li>
   </ul>
 </nav>
   </main>
@@ -365,13 +392,14 @@ agent.run(<span class="hljs-string">&quot;Draft a follow-up email to alice@examp
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-problem-with-tool-calling-agents">The problem with tool-calling agents</a></li>
-<li class="ptoc-h2"><a href="#where-to-hook-in">Where to hook in</a></li>
-<li class="ptoc-h2"><a href="#implementation">Implementation</a></li>
-<li class="ptoc-h2"><a href="#human-edits-and-finalpreview">Human edits and final_preview</a></li>
-<li class="ptoc-h2"><a href="#expiry-and-polling-behavior">Expiry and polling behavior</a></li>
-<li class="ptoc-h2"><a href="#what-impri-is-not">What Impri is not</a></li>
-<li class="ptoc-h2"><a href="#next-steps">Next steps</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#what-the-middleware-does-and-what-it-leaves-to-you">What the middleware does, and what it leaves to you</a></li>
+<li class="ptoc-h2"><a href="#what-happened-to-agent-inbox">What happened to Agent Inbox</a></li>
+<li class="ptoc-h2"><a href="#the-agent">The agent</a></li>
+<li class="ptoc-h2"><a href="#the-bridge-one-card-per-paused-call">The bridge: one card per paused call</a></li>
+<li class="ptoc-h2"><a href="#two-wakes-at-once-send-the-email-twice">Two wakes at once send the email twice</a></li>
+<li class="ptoc-h2"><a href="#what-we-ran">What we ran</a></li>
+<li class="ptoc-h2"><a href="#what-impri-doesn39t-do-here">What Impri doesn't do here</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
