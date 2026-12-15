@@ -178,36 +178,36 @@
                   color="primary"
                   variant="outlined"
                   block
+                  class="mb-3"
                   :disabled="store.claiming"
                   :loading="store.claiming && claimMode === 'currentKey'"
                   @click="claimWithCurrentKey"
                 >
                   Use this project
                 </v-btn>
+                <p class="text-body-2 text-medium-emphasis mb-2">Or another project's admin key:</p>
               </template>
-              <template v-else>
-                <v-text-field
-                  v-model="adminKeyInput"
-                  label="Admin API key"
-                  placeholder="im_..."
-                  type="password"
-                  variant="outlined"
-                  density="comfortable"
-                  autocomplete="off"
-                  class="mb-2"
-                  :disabled="store.claiming"
-                />
-                <v-btn
-                  color="primary"
-                  variant="outlined"
-                  block
-                  :disabled="store.claiming || !adminKeyInput.trim()"
-                  :loading="store.claiming && claimMode === 'pastedKey'"
-                  @click="claimWithPastedKey"
-                >
-                  Claim with this key
-                </v-btn>
-              </template>
+              <v-text-field
+                v-model="adminKeyInput"
+                label="Admin API key"
+                placeholder="im_..."
+                type="password"
+                variant="outlined"
+                density="comfortable"
+                autocomplete="off"
+                class="mb-2"
+                :disabled="store.claiming"
+              />
+              <v-btn
+                color="primary"
+                variant="outlined"
+                block
+                :disabled="store.claiming || !adminKeyInput.trim()"
+                :loading="store.claiming && claimMode === 'pastedKey'"
+                @click="claimWithPastedKey"
+              >
+                Claim with this key
+              </v-btn>
             </div>
           </v-card-text>
         </v-card>

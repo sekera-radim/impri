@@ -46,6 +46,10 @@ export function claimReasonMessage(status: number, reason?: string): string {
       return "We don't recognize this license tier. Contact support@impri.dev."
     case 'license_deactivated':
       return 'This license has been deactivated. Contact AppSumo support.'
+    case 'test_license':
+      return 'This is a test license and cannot be activated here.'
+    case 'project_not_found':
+      return 'That project no longer exists. Create a new project instead.'
     default:
       if (status === 403) return 'This API key does not have admin access. Use an admin key for this project.'
       if (status === 404) return 'This activation has expired or was already used. Go back to AppSumo and click Activate again.'

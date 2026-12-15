@@ -23,7 +23,7 @@ Open-core (MIT), self-hostable. Source: https://gitlab.com/sekera.radim/impri  D
 
 ## Authentication
 
-All API endpoints require the header below, except: health and spec (/healthz, /readyz, /v1/openapi.json; /metrics uses its own METRICS_TOKEN), account (/v1/signup, /v1/recover), callbacks that carry their own signature or token (/v1/billing/webhook, /v1/appsumo/webhook, /v1/appsumo/redeem, /v1/appsumo/claim, /v1/notification-channels/verify, /v1/integrations/telegram/webhook/:id, /v1/integrations/slack/interactions and /v1/integrations/slack/interactions/:id, /v1/integrations/slack/oauth/callback, /v1/integrations/discord/interactions/:id), and public discovery (/v1/push/vapid-public-key, /v1/integrations/slack/app-info, /.well-known/mcp/server-card.json):
+All API endpoints require the header below, except: health and spec (/healthz, /readyz, /v1/openapi.json; /metrics uses its own METRICS_TOKEN), account (/v1/signup, /v1/recover, /v1/appsumo/redeem, /v1/appsumo/claim — claim takes an admin key or creates a project), callbacks that carry their own signature or token (/v1/billing/webhook, /v1/appsumo/webhook, /v1/notification-channels/verify, /v1/integrations/telegram/webhook/:id, /v1/integrations/slack/interactions and /v1/integrations/slack/interactions/:id, /v1/integrations/slack/oauth/callback, /v1/integrations/discord/interactions/:id), and public discovery (/v1/push/vapid-public-key, /v1/integrations/slack/app-info, /.well-known/mcp/server-card.json):
 
   Authorization: Bearer im_<key>
 

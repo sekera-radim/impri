@@ -195,8 +195,10 @@ function upsertLicenseState(
   state: { status: AppSumoLicenseStatus; tier: number | null; order: LicenseEventOrder; prevLicenseKey?: string | null },
 ): void {
   const now = nowSec();
-  // is_test is fixed when the row is created: a later event never turns a
-  // test license into one a buyer could claim, or the other way round.
+  // is_test is fixed by the first event applied to a row: a later event never
+  // turns a test license into one a buyer could claim, or the other way round.
+  // A row redeem created from the REST API (which carries no test flag) has
+  // no event yet and no project, so the first event still decides it.
   db.prepare(
     `INSERT INTO appsumo_licenses
        (license_key, tier, status, prev_license_key, last_event_created_at, last_event_rank, is_test, created_at, updated_at)
@@ -207,6 +209,10 @@ function upsertLicenseState(
        prev_license_key = COALESCE(excluded.prev_license_key, appsumo_licenses.prev_license_key),
        last_event_created_at = excluded.last_event_created_at,
        last_event_rank = excluded.last_event_rank,
+       is_test = CASE
+         WHEN appsumo_licenses.last_event_created_at IS NULL AND appsumo_licenses.project_id IS NULL THEN excluded.is_test
+         ELSE appsumo_licenses.is_test
+       END,
        updated_at = excluded.updated_at`,
   ).run(
     licenseKey,
@@ -322,12 +328,18 @@ function applyUpgradeOrDowngrade(
 }
 
 /** A test event must never reach a license a real buyer holds — a test
- *  `deactivate` would otherwise take a paid plan away. */
+ *  `deactivate` would otherwise take a paid plan away. A row only redeem has
+ *  seen (no event applied, no project) is not established as real yet. */
 function touchesRealLicense(db: Db, body: WebhookBody): boolean {
   const keys = body.prev_license_key ? [body.license_key, body.prev_license_key] : [body.license_key];
   return (
     db
-      .prepare(`SELECT 1 FROM appsumo_licenses WHERE license_key IN (${sqlPlaceholders(keys)}) AND is_test = 0 LIMIT 1`)
+      .prepare(
+        `SELECT 1 FROM appsumo_licenses
+          WHERE license_key IN (${sqlPlaceholders(keys)}) AND is_test = 0
+            AND (last_event_created_at IS NOT NULL OR project_id IS NOT NULL)
+          LIMIT 1`,
+      )
       .get(...keys) !== undefined
   );
 }

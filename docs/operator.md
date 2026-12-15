@@ -89,7 +89,7 @@ the numbers.
 | `first_decision` | Projects with at least one **human** decision on a **real** action — see below |
 | `demo_decided` | Projects that decided their onboarding demo action (any decision, human or auto) — the onboarding "aha" signal, tracked separately, see below |
 | `integration_connected` | Projects with at least one notification channel (Slack, Discord, Telegram, ntfy, email or webhook) |
-| `paid` | Projects with `tier != 'free'` |
+| `paid` | Projects with `tier != 'free'` — any plan other than Free: subscriptions, operator comps and lifetime (AppSumo) plans. The top-level `paid` counts subscriptions only. |
 | `activated_last_7d` / `activated_last_30d` | Projects with at least one human decision on a **real** action in the last 7 / 30 days |
 
 The funnel is deliberately monotonic — each step is a subset of projects that

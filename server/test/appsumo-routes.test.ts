@@ -99,6 +99,15 @@ const tierOf = (db: Db, projectId: string) =>
   (db.prepare('SELECT tier FROM projects WHERE id = ?').get(projectId) as { tier: string }).tier;
 
 describe('AppSumo routes when not configured', () => {
+  it('answer 404 when any one of the three secrets is missing', async () => {
+    for (const missing of ['APPSUMO_API_KEY', 'APPSUMO_CLIENT_ID', 'APPSUMO_CLIENT_SECRET']) {
+      const { app } = await setup();
+      delete process.env[missing];
+      const res = await app.inject({ method: 'POST', url: '/v1/appsumo/redeem', payload: { code: GOOD_CODE } });
+      expect(res.statusCode, missing).toBe(404);
+    }
+  });
+
   it('answer 404', async () => {
     const { app } = await setup();
     delete process.env.APPSUMO_API_KEY;
@@ -383,5 +392,104 @@ describe('license lifecycle after the claim', () => {
     expect(res.statusCode).toBe(200);
     expect(tierOf(db, projectId)).toBe('ltd_tier1');
     expect((db.prepare('SELECT subscription_status FROM projects WHERE id = ?').get(projectId) as { subscription_status: string }).subscription_status).toBe('canceled');
+  });
+});
+
+describe('webhook edge cases', () => {
+  async function claimedProject(tier = 1) {
+    const ctx = await setup();
+    const licenseKey = randomUUID();
+    await purchaseAndActivate(ctx.app, licenseKey, tier);
+    stubAppSumo(licenseKey);
+    await claim(ctx.app, (await redeem(ctx.app)).json().claim_token, { key: ctx.adminKey });
+    return { ...ctx, licenseKey };
+  }
+  const outcomeOf = (db: Db, event: string) =>
+    (db.prepare('SELECT outcome FROM appsumo_webhook_events WHERE event = ? ORDER BY id DESC').get(event) as { outcome: string }).outcome;
+
+  it('records a migrate (add-on) event as ignored and changes nothing', async () => {
+    const { app, db, projectId, licenseKey } = await claimedProject(2);
+    const res = await webhook(app, { license_key: licenseKey, event: 'migrate', created_at: nextCreatedAt() });
+    expect(res.statusCode).toBe(200);
+    expect(outcomeOf(db, 'migrate')).toBe('ignored');
+    expect(tierOf(db, projectId)).toBe('ltd_tier2');
+  });
+
+  it('ignores an upgrade without a usable prev_license_key', async () => {
+    const { app, db, projectId, licenseKey } = await claimedProject(1);
+    await webhook(app, { license_key: randomUUID(), event: 'upgrade', tier: 3, created_at: nextCreatedAt() });
+    expect(outcomeOf(db, 'upgrade')).toBe('ignored');
+    await webhook(app, { license_key: licenseKey, prev_license_key: licenseKey, event: 'upgrade', tier: 3, created_at: nextCreatedAt() });
+    expect(tierOf(db, projectId)).toBe('ltd_tier1');
+  });
+
+  it('a tier number we do not sell never changes the project', async () => {
+    const { app, db, projectId, licenseKey } = await claimedProject(2);
+    await webhook(app, { license_key: licenseKey, event: 'activate', tier: 9, created_at: nextCreatedAt() });
+    expect(tierOf(db, projectId)).toBe('ltd_tier2');
+    const newKey = randomUUID();
+    await webhook(app, { license_key: newKey, prev_license_key: licenseKey, event: 'upgrade', tier: 9, created_at: nextCreatedAt() });
+    expect(tierOf(db, projectId)).toBe('ltd_tier2');
+    expect((db.prepare('SELECT project_id FROM appsumo_licenses WHERE license_key = ?').get(licenseKey) as { project_id: string }).project_id).toBe(projectId);
+  });
+});
+
+describe('delivery order', () => {
+  it('a redeem that beats the test webhook does not make a test license real', async () => {
+    const { app, db, adminKey, projectId } = await setup();
+    const key = randomUUID();
+    stubAppSumo(key, { status: 'active', tier: 1 });
+    const r = await redeem(app);
+    expect(r.statusCode).toBe(200);
+    await webhook(app, { license_key: key, event: 'activate', tier: 1, test: true, created_at: nextCreatedAt() });
+    expect((db.prepare('SELECT is_test FROM appsumo_licenses WHERE license_key = ?').get(key) as { is_test: number }).is_test).toBe(1);
+    const c = await claim(app, r.json().claim_token, { key: adminKey });
+    expect(c.statusCode).toBe(400);
+    expect(c.json().reason).toBe('test_license');
+    expect(tierOf(db, projectId)).toBe('free');
+  });
+
+  it('the old key deactivated before its upgrade arrives: Free meanwhile, the new tier once it does', async () => {
+    const { app, db, adminKey, projectId } = await setup();
+    const oldKey = randomUUID();
+    await purchaseAndActivate(app, oldKey, 1);
+    stubAppSumo(oldKey);
+    await claim(app, (await redeem(app)).json().claim_token, { key: adminKey });
+    const t = nextCreatedAt();
+    nextCreatedAt();
+    await webhook(app, { license_key: oldKey, event: 'deactivate', created_at: t + 1 });
+    expect(tierOf(db, projectId)).toBe('free');
+    const newKey = randomUUID();
+    await webhook(app, { license_key: newKey, prev_license_key: oldKey, event: 'upgrade', tier: 2, created_at: t });
+    expect(tierOf(db, projectId)).toBe('ltd_tier2');
+  });
+});
+
+describe('claim body', () => {
+  it('needs exactly one of an admin key and new_project', async () => {
+    const { app, adminKey } = await setup();
+    const token = 'x'.repeat(43);
+    const both = await claim(app, token, { key: adminKey, newProject: {} });
+    expect(both.statusCode).toBe(400);
+    const neither = await claim(app, token);
+    expect(neither.statusCode).toBe(400);
+  });
+});
+
+describe('operator stats', () => {
+  it('count lifetime projects separately from subscriptions', async () => {
+    const { app, adminKey, projectId } = await setup();
+    process.env.OPERATOR_PROJECT_ID = projectId;
+    try {
+      const licenseKey = randomUUID();
+      await purchaseAndActivate(app, licenseKey, 3);
+      stubAppSumo(licenseKey);
+      await claim(app, (await redeem(app)).json().claim_token, { newProject: {} });
+      const stats = await app.inject({ method: 'GET', url: '/v1/admin/stats', headers: { authorization: `Bearer ${adminKey}` } });
+      expect(stats.statusCode).toBe(200);
+      expect(stats.json()).toMatchObject({ lifetime: 1, paid: 0, by_tier: { ltd_tier3: 1 } });
+    } finally {
+      delete process.env.OPERATOR_PROJECT_ID;
+    }
   });
 });

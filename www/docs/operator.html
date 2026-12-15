@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/operator">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Operator / Multi-tenant Self-hosting","description":"When you run Impri as a shared platform for multiple teams or users, you need visibility into the whole instance — not just your own project. The operator…","url":"https://impri.dev/docs/operator","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-09-13","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Operator / Multi-tenant Self-hosting"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Operator / Multi-tenant Self-hosting","description":"When you run Impri as a shared platform for multiple teams or users, you need visibility into the whole instance — not just your own project. The operator…","url":"https://impri.dev/docs/operator","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Operator / Multi-tenant Self-hosting"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Operator / Multi-tenant Self-hosting</span>
     </nav>
     <h1>Operator / Multi-tenant Self-hosting</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-13">2026-09-13</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
 <p>When you run Impri as a shared platform for multiple teams or users, you need visibility into the whole instance — not just your own project. The operator endpoint provides platform-wide stats without exposing individual project data.</p>
 <hr>
 <h2 id="setup">Setup</h2>
@@ -285,7 +285,7 @@ the numbers.</p>
 </tr>
 <tr>
 <td><code>paid</code></td>
-<td>Projects with <code>tier != &#39;free&#39;</code></td>
+<td>Projects with <code>tier != &#39;free&#39;</code> — any plan other than Free: subscriptions, operator comps and lifetime (AppSumo) plans. The top-level <code>paid</code> counts subscriptions only.</td>
 </tr>
 <tr>
 <td><code>activated_last_7d</code> / <code>activated_last_30d</code></td>
