@@ -147,7 +147,7 @@ The honest caveat: this is a real gate only as long as the approved path is the 
 
 ## Self-host or cloud
 
-**Cloud** — signup above, inbox at [app.impri.dev](https://app.impri.dev?utm_source=github&utm_medium=readme&utm_campaign=impri), early beta.
+**Cloud** — signup above, inbox at [app.impri.dev](https://app.impri.dev?utm_source=github&utm_medium=readme&utm_campaign=impri).
 
 **Self-host** — full core, MIT, no license key:
 

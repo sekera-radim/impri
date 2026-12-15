@@ -474,7 +474,7 @@ Full signature algorithm and retry schedule: [webhooks.md](webhooks.md).
 
 | | Self-hosted | Cloud (api.impri.dev) |
 |---|---|---|
-| Status | Complete, MIT | Early beta |
+| Status | Complete, MIT | Managed, without an SLA |
 | Base URL | `http://localhost:8484` (default) | `https://api.impri.dev` |
 | Setup | `docker compose up` | Create account at app.impri.dev |
 | API surface | Full | Full |
