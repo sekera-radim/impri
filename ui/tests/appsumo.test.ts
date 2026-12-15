@@ -378,3 +378,34 @@ describe('useAppSumoStore new-project result', () => {
     expect(sessionStorage.getItem('impri_appsumo_result')).toBeNull()
   })
 })
+
+describe('useAppSumoStore second code before the first key is saved', () => {
+  it('shows the saved-key step first, then continues with the newer license', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'claim_1', license: LICENSE, bound: false }))
+    const first = { plan: 'ltd_tier2', tier: 2, project_id: 'proj_1', moved: false, key: 'im_first', recovery_code: 'imr_first' }
+    mockFetch(200, first)
+    const store = useAppSumoStore()
+    await store.claim({ newProject: {} })
+    expect(store.claimToken).toBeNull()
+
+    setLocation('/appsumo?code=second')
+    mockFetch(200, { claim_token: 'claim_2', license: LICENSE, bound: false })
+    await store.redeemFromUrl()
+    expect(store.claimResult).toEqual(first)
+    expect(store.claimToken).toBe('claim_2')
+
+    expect(store.acknowledgeResult()).toBe(false)
+    expect(store.claimResult).toBeNull()
+    expect(store.claimToken).toBe('claim_2')
+    expect(store.active).toBe(true)
+  })
+
+  it('acknowledging the only result ends the flow', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'claim_1', license: LICENSE, bound: false }))
+    mockFetch(200, { plan: 'ltd_tier2', tier: 2, project_id: 'proj_1', moved: false, key: 'im_k', recovery_code: 'imr_k' })
+    const store = useAppSumoStore()
+    await store.claim({ newProject: {} })
+    expect(store.acknowledgeResult()).toBe(true)
+    expect(store.active).toBe(false)
+  })
+})

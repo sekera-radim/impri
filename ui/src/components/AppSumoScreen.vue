@@ -304,8 +304,8 @@ async function finishNewProject(): Promise<void> {
   finishing.value = true
   try {
     await auth.login(revealKey.value.key)
-    store.finish()
-    emit('done')
+    savedConfirmed.value = false
+    if (store.acknowledgeResult()) emit('done')
   } finally {
     finishing.value = false
   }

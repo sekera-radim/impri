@@ -117,6 +117,9 @@ export const useAppSumoStore = defineStore('appsumo', () => {
     claimRetryable.value = false
     try {
       const res = await publicClient().appsumoClaim(pendingClaim.value.claim_token, opts)
+      // The token is spent; what is left to show is the result. A code
+      // redeemed later in this tab then waits as its own pending claim.
+      setPendingClaim(null)
       setClaimResult(res)
       return res
     } catch (err) {
@@ -139,6 +142,16 @@ export const useAppSumoStore = defineStore('appsumo', () => {
 
   async function retryClaim(): Promise<AppSumoClaimResponse | null> {
     return lastClaimOpts ? claim(lastClaimOpts) : null
+  }
+
+  /** The buyer saved the new project's key and recovery code. Returns true
+   *  when the flow is over; false when a license redeemed meanwhile still
+   *  waits for its project, and the screen goes on with that one. */
+  function acknowledgeResult(): boolean {
+    setClaimResult(null)
+    if (pendingClaim.value) return false
+    finish()
+    return true
   }
 
   /** Leaves the activation flow (done or abandoned): drops the pending claim
@@ -168,6 +181,7 @@ export const useAppSumoStore = defineStore('appsumo', () => {
     redeemFromUrl,
     claim,
     retryClaim,
+    acknowledgeResult,
     finish,
   }
 })
