@@ -68,7 +68,7 @@
           variant="tonal"
           class="text-capitalize"
         >
-          {{ store.usage.tier }}
+          {{ lifetimeTierLabel(store.usage.tier) }}
         </v-chip>
         <v-chip
           v-if="store.usage.subscription_status && store.usage.subscription_status !== 'none'"
@@ -363,7 +363,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useUsageStore } from '../stores/usage'
-import { usagePercent, usageColor } from '../utils/billing'
+import { usagePercent, usageColor, lifetimeTierLabel } from '../utils/billing'
 
 const store = useUsageStore()
 

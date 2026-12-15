@@ -21,7 +21,7 @@ export function usageColor(percent: number): string {
 
 /** "Lifetime Tier 2" from a billing tier like "ltd_tier2". Falls back to the
  *  raw tier string for anything that isn't a lifetime plan. */
-export function lifetimeTierLabel(tier: Tier): string {
+export function lifetimeTierLabel(tier: Tier | string): string {
   const match = /^ltd_tier(\d)$/.exec(tier)
   return match ? `Lifetime Tier ${match[1]}` : tier
 }
