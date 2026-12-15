@@ -409,3 +409,15 @@ describe('useAppSumoStore second code before the first key is saved', () => {
     expect(store.active).toBe(false)
   })
 })
+
+describe('useAppSumoStore existing-project claim', () => {
+  it('keeps the pending claim until finish, so the screen does not fall back to the help text', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'claim_1', license: LICENSE, bound: false }))
+    mockFetch(200, { plan: 'ltd_tier1', tier: 1, project_id: 'proj_1', moved: false })
+    const store = useAppSumoStore()
+    await store.claim({ adminKey: 'im_admin' })
+    expect(store.license).toEqual(LICENSE)
+    store.finish()
+    expect(store.active).toBe(false)
+  })
+})

@@ -17,6 +17,10 @@
           <!-- New project created: reveal key + recovery code once -->
           <template v-else-if="revealKey">
             <v-card-text class="pa-6">
+              <!-- A second activation code redeemed while this key is still shown. -->
+              <v-alert v-if="store.redeemError" type="error" variant="tonal" density="compact" class="mb-4">
+                {{ store.redeemError }}
+              </v-alert>
               <v-alert type="warning" variant="tonal" density="compact" class="mb-4">
                 Neither of these will be shown again. Save both now, somewhere like a password
                 manager — the recovery code is your only way back in if you lose the key.

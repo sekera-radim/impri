@@ -117,9 +117,10 @@ export const useAppSumoStore = defineStore('appsumo', () => {
     claimRetryable.value = false
     try {
       const res = await publicClient().appsumoClaim(pendingClaim.value.claim_token, opts)
-      // The token is spent; what is left to show is the result. A code
-      // redeemed later in this tab then waits as its own pending claim.
-      setPendingClaim(null)
+      // A new project's token is spent and what is left to show is its key;
+      // a code redeemed later in this tab then waits as its own pending claim.
+      // An existing project's claim ends with finish() right after login.
+      if (res.key) setPendingClaim(null)
       setClaimResult(res)
       return res
     } catch (err) {
