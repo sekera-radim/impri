@@ -38,7 +38,7 @@ Each row is from the vendor's own human-in-the-loop page, read on 2026-12-14 ([O
 
 ## A framework pause with an approval inbox behind it
 
-These aren't exclusive. A common setup keeps the framework's pause and lets a dedicated approval gate own the reviewer's side: the agent pushes the proposed action, a person approves, edits or rejects it from the inbox or a chat message, and the agent executes only after it reads the approval.
+These aren't exclusive. A common setup keeps the framework's pause and lets a dedicated approval gate own the reviewer's side: the agent pushes the proposed action, a person approves, edits or rejects it from the inbox or a chat message, and the agent executes only after it reads the approval. [LangChain's HumanInTheLoopMiddleware with an approval inbox](human-in-the-loop-for-langchain-agents.md) shows this end to end in Python, edits included.
 
 ```bash
 # Push a proposed action from any agent, any framework
