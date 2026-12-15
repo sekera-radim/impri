@@ -8,7 +8,7 @@ The Impri Python SDK lets an agent ask before it acts: it puts a proposed action
 pip install "impri @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=sdk/python"
 ```
 
-> **Status — v0.1, pre-release.** The package is not on PyPI yet: the command above installs it straight from the public repository. In a clone of the repo, `pip install -e sdk/python` from the repo root does the same. The REST API it wraps is stable and works the same against the hosted cloud (`api.impri.dev`, early beta) or a self-hosted instance.
+> **Status — v0.1, pre-release.** The package is not on PyPI yet: the command above installs it straight from the public repository. In a clone of the repo, `pip install -e sdk/python` from the repo root does the same. The REST API it wraps is stable and works the same against the hosted cloud (`api.impri.dev`) or a self-hosted instance.
 
 ---
 

@@ -2,7 +2,7 @@
 
 The `impri` CLI runs the Impri approval inbox from a terminal: push actions, watch for new ones, approve or reject them, and manage watchers and API keys.
 
-> **Status — v0.1, pre-release.** `@impri/cli` is not on npm yet: build it from a clone of the repository with the steps below (Node 18+). It works against the hosted cloud (`api.impri.dev`, early beta) or a self-hosted instance; `impri init --cloud --signup` creates a free cloud project and key in one step.
+> **Status — v0.1, pre-release.** `@impri/cli` is not on npm yet: build it from a clone of the repository with the steps below (Node 18+). It works against the hosted cloud (`api.impri.dev`) or a self-hosted instance; `impri init --cloud --signup` creates a free cloud project and key in one step.
 
 ---
 

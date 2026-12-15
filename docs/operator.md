@@ -39,6 +39,7 @@ Response:
     "team":    5
   },
   "paid": 27,
+  "lifetime": 0,
   "activity": {
     "actions_total": 9842,
     "actions_7d":    1203,
@@ -67,6 +68,7 @@ Fields:
 | `signups.last_24h/7d/30d` | Projects created in the last N days |
 | `by_tier` | Breakdown of projects by current tier |
 | `paid` | Count of indie + team projects |
+| `lifetime` | Count of projects on a lifetime plan (`ltd_tier1`–`ltd_tier3`, AppSumo); not included in `paid` |
 | `activity.actions_total` | Total actions ever created across all projects |
 | `activity.actions_7d` | Actions created in the last 7 days |
 | `activity.watchers` | Active (non-paused) watchers across all projects |
@@ -87,7 +89,7 @@ the numbers.
 | `first_decision` | Projects with at least one **human** decision on a **real** action — see below |
 | `demo_decided` | Projects that decided their onboarding demo action (any decision, human or auto) — the onboarding "aha" signal, tracked separately, see below |
 | `integration_connected` | Projects with at least one notification channel (Slack, Discord, Telegram, ntfy, email or webhook) |
-| `paid` | Projects with `tier != 'free'` |
+| `paid` | Projects with `tier != 'free'` — any plan other than Free: subscriptions, operator comps and lifetime (AppSumo) plans. The top-level `paid` counts subscriptions only. |
 | `activated_last_7d` / `activated_last_30d` | Projects with at least one human decision on a **real** action in the last 7 / 30 days |
 
 The funnel is deliberately monotonic — each step is a subset of projects that

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Db } from '../db.js';
 import { nowSec } from '../db.js';
 import { hasScope, checkRateLimit } from '../auth.js';
-import type { Tier } from '../billing.js';
+import { LIFETIME_TIERS, type Tier } from '../billing.js';
 
 // The onboarding "Send a test approval" button (ui/src/components/GettingStarted.vue)
 // and `impri init --demo` (cli/src/commands/init.ts) create actions with kind 'demo' or
@@ -107,6 +107,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db): void {
       },
       by_tier: byTier,
       paid: (byTier.indie ?? 0) + (byTier.team ?? 0),
+      lifetime: LIFETIME_TIERS.reduce((sum, t) => sum + (byTier[t] ?? 0), 0),
       activity: {
         actions_total: count('SELECT COUNT(*) AS c FROM actions'),
         actions_7d: count('SELECT COUNT(*) AS c FROM actions WHERE created_at > ?', now - 604_800),

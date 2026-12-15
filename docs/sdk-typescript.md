@@ -4,7 +4,7 @@ The Impri TypeScript SDK lets a Node.js agent ask before it acts: it puts a prop
 
 `createAction` files the card, `awaitDecision` waits for the verdict (it throws `ImpriRejected`, `ImpriExpired` or `ImpriTimeout` when there is nothing to run), `reportResult` records what the agent did, and `verifyWebhook` checks a signed decision webhook. Requires **Node 18+** (native `fetch`); ESM and CommonJS builds, no runtime dependencies.
 
-> **Status — v0.1, pre-release.** `@impri/sdk` is not on npm yet. Build it in a clone of the repository, then install that folder into your project. The package ships only `dist/`, so a folder installed before `npm run build` fails at import with `ERR_MODULE_NOT_FOUND`. The REST API it wraps is stable and works the same against the hosted cloud (`api.impri.dev`, early beta) or a self-hosted instance.
+> **Status — v0.1, pre-release.** `@impri/sdk` is not on npm yet. Build it in a clone of the repository, then install that folder into your project. The package ships only `dist/`, so a folder installed before `npm run build` fails at import with `ERR_MODULE_NOT_FOUND`. The REST API it wraps is stable and works the same against the hosted cloud (`api.impri.dev`) or a self-hosted instance.
 
 ```bash
 git clone https://gitlab.com/sekera.radim/impri.git

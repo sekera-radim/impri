@@ -276,6 +276,50 @@ CREATE TABLE IF NOT EXISTS feedback (
   context    TEXT,
   created_at INTEGER NOT NULL
 );
+
+-- AppSumo lifetime-deal licenses (Licensing API v2, see src/appsumo.ts).
+-- The license -> project link lives only here; projects.tier is derived from
+-- it (routes/appsumo.ts syncProjectFromLicense), never set independently.
+-- tier is AppSumo's raw tier number, so a tier we do not sell is still
+-- recorded as received. Event times are AppSumo's created_at, epoch ms.
+CREATE TABLE IF NOT EXISTS appsumo_licenses (
+  license_key           TEXT PRIMARY KEY,
+  project_id            TEXT REFERENCES projects(id),
+  tier                  INTEGER,
+  status                TEXT NOT NULL CHECK(status IN ('inactive','active','deactivated')),
+  prev_license_key      TEXT,
+  last_event_created_at INTEGER,
+  last_event_rank       INTEGER,
+  is_test               INTEGER NOT NULL DEFAULT 0,
+  claim_token_hash      TEXT,
+  claim_expires_at      INTEGER,
+  claimed_at            INTEGER,
+  created_at            INTEGER NOT NULL,
+  updated_at            INTEGER NOT NULL
+);
+
+-- One live license per project; a refunded (deactivated) one stays linked
+-- for history and does not block a new one.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appsumo_licenses_project
+  ON appsumo_licenses(project_id)
+  WHERE project_id IS NOT NULL AND status != 'deactivated';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appsumo_licenses_claim
+  ON appsumo_licenses(claim_token_hash)
+  WHERE claim_token_hash IS NOT NULL;
+
+-- Dedupe log of AppSumo webhook deliveries: AppSumo retries a delivery up to
+-- 5 times, and the same (license_key, event, created_at) must apply once.
+CREATE TABLE IF NOT EXISTS appsumo_webhook_events (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  license_key      TEXT    NOT NULL,
+  event            TEXT    NOT NULL,
+  event_created_at INTEGER NOT NULL,
+  is_test          INTEGER NOT NULL DEFAULT 0,
+  outcome          TEXT    NOT NULL CHECK(outcome IN ('applied','stale','ignored')),
+  reason           TEXT,
+  received_at      INTEGER NOT NULL,
+  UNIQUE(license_key, event, event_created_at)
+);
 `;
 
 // Idempotent column adds for DBs created before these columns existed.
@@ -423,6 +467,11 @@ export function createDb(path: string): Db {
   db.exec(SCHEMA_SQL);
   migrate(db);
   return db;
+}
+
+/** "?, ?, ?" for an `IN (...)` list of these values — bound as parameters, never inlined. */
+export function sqlPlaceholders(values: readonly unknown[]): string {
+  return values.map(() => '?').join(', ');
 }
 
 export function nowSec(): number {

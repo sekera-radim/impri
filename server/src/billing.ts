@@ -22,7 +22,26 @@ export function getStripe(): Stripe | null {
   return _stripe;
 }
 
-export type Tier = 'free' | 'indie' | 'team';
+// Lifetime plans sold as an AppSumo deal (see src/appsumo.ts). Separate slots
+// rather than aliases of indie/team, so a change to the subscription plans
+// never changes what a lifetime buyer already paid for, and the other way round.
+export const LIFETIME_TIERS = ['ltd_tier1', 'ltd_tier2', 'ltd_tier3'] as const;
+export type LifetimeTier = (typeof LIFETIME_TIERS)[number];
+
+export type Tier = 'free' | 'indie' | 'team' | LifetimeTier;
+
+export function isLifetimeTier(tier: string): tier is LifetimeTier {
+  return (LIFETIME_TIERS as readonly string[]).includes(tier);
+}
+
+// Stripe subscription states in which the subscription still exists and can
+// (again) be what decides the tier. A project in one of these never takes a
+// lifetime plan, and a lifetime plan never overwrites a tier Stripe owns.
+export const LIVE_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'] as const;
+
+export function hasLiveSubscription(subscriptionStatus: string | null): boolean {
+  return subscriptionStatus !== null && (LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(subscriptionStatus);
+}
 
 // null = unlimited
 export interface TierLimits {
@@ -35,6 +54,12 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
   free: { watchers: 3, approvalsPerMonth: 100, minWatcherIntervalSec: 15 * 60 },
   indie: { watchers: 20, approvalsPerMonth: 2000, minWatcherIntervalSec: 5 * 60 },
   team: { watchers: null, approvalsPerMonth: null, minWatcherIntervalSec: 60 },
+  // Paid once, kept for as long as the service runs — so every limit is a
+  // finite number, never null: no buyer can turn a one-off price into an
+  // unbounded, recurring cost (email notifications, watcher fetches).
+  ltd_tier1: { watchers: 10, approvalsPerMonth: 1000, minWatcherIntervalSec: 5 * 60 },
+  ltd_tier2: { watchers: 25, approvalsPerMonth: 3000, minWatcherIntervalSec: 5 * 60 },
+  ltd_tier3: { watchers: 50, approvalsPerMonth: 10000, minWatcherIntervalSec: 60 },
 };
 
 // Map a Stripe price id to a tier (both billing periods point at the same tier).

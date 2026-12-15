@@ -63,7 +63,12 @@
       <v-card variant="outlined" class="mb-6">
         <v-card-title class="text-body-1 font-weight-semibold pb-0">Current plan</v-card-title>
         <v-card-text>
-          <div class="d-flex align-center flex-wrap gap-2 mb-5">
+          <!-- Lifetime (AppSumo) plan: no status/renewal, nothing to manage -->
+          <div v-if="store.billing.lifetime" class="d-flex align-center flex-wrap gap-2 mb-2">
+            <span class="text-h5 font-weight-bold">{{ lifetimeTierLabel(store.billing.tier) }}</span>
+            <v-chip color="primary" size="small" variant="tonal" label>Purchased on AppSumo</v-chip>
+          </div>
+          <div v-else class="d-flex align-center flex-wrap gap-2 mb-5">
             <span class="text-h5 text-capitalize font-weight-bold">{{ store.billing.tier }}</span>
             <v-chip :color="statusColor(store.billing.status)" size="small" variant="tonal" label>
               {{ store.billing.status.replace('_', ' ') }}
@@ -72,6 +77,11 @@
               Renews {{ formatDate(store.billing.current_period_end) }}
             </span>
           </div>
+
+          <p v-if="store.billing.lifetime" class="text-body-2 text-medium-emphasis mb-5">
+            Questions about your lifetime plan? Contact
+            <a href="mailto:support@impri.dev">support@impri.dev</a>.
+          </p>
 
           <!-- Watchers usage bar -->
           <div class="mb-4">
@@ -172,8 +182,9 @@
         </v-card-text>
       </v-card>
 
-      <!-- Plan cards (only when billing is enabled) -->
-      <template v-if="store.billing.billing_enabled">
+      <!-- Plan cards (hidden for self-hosted and for lifetime/AppSumo projects —
+           neither has a purchase or Stripe-portal path) -->
+      <template v-if="showsPurchaseOptions(store.billing)">
         <!-- Plan cards -->
         <v-row class="mb-4">
           <v-col
@@ -249,7 +260,7 @@
 import { ref, onMounted } from 'vue'
 import { useBillingStore } from '../stores/billing'
 import { useAuthStore } from '../stores/auth'
-import { usagePercent, usageColor } from '../utils/billing'
+import { usagePercent, usageColor, lifetimeTierLabel, showsPurchaseOptions, checkoutErrorMessage } from '../utils/billing'
 import {
   isPushSupported,
   subscribeToPush,
@@ -392,7 +403,7 @@ async function upgradeToPlan(plan: 'indie' | 'team'): Promise<void> {
   try {
     await store.checkout(plan, 'monthly')
   } catch (err) {
-    actionError.value = err instanceof Error ? err.message : 'Failed to start checkout'
+    actionError.value = checkoutErrorMessage(err)
   } finally {
     checkingOut.value = null
   }

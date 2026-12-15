@@ -7,8 +7,15 @@
       <span class="orb orb-3"></span>
     </div>
 
+    <!-- AppSumo activation: takes priority over both login and the main app —
+         a pending claim (even for an already-logged-in buyer picking "use an
+         existing project") must not be lost behind either screen. -->
+    <template v-if="appsumo.active">
+      <AppSumoScreen @done="onAppSumoDone" />
+    </template>
+
     <!-- Login screen (not authenticated) -->
-    <template v-if="!auth.isLoggedIn">
+    <template v-else-if="!auth.isLoggedIn">
       <LoginScreen />
     </template>
 
@@ -177,7 +184,9 @@ import { useTheme } from 'vuetify'
 import { useAuthStore } from './stores/auth'
 import { useInboxStore } from './stores/inbox'
 import { useUsageStore } from './stores/usage'
+import { useAppSumoStore } from './stores/appsumo'
 import LoginScreen from './components/LoginScreen.vue'
+import AppSumoScreen from './components/AppSumoScreen.vue'
 import InboxList from './components/InboxList.vue'
 import WatchersScreen from './components/WatchersScreen.vue'
 import NotificationsScreen from './components/NotificationsScreen.vue'
@@ -192,6 +201,7 @@ import RecoveryCodeDialog from './components/RecoveryCodeDialog.vue'
 const auth = useAuthStore()
 const inbox = useInboxStore()
 const usageStore = useUsageStore()
+const appsumo = useAppSumoStore()
 
 const activeTab = ref<'inbox' | 'watchers' | 'notifications' | 'billing' | 'usage' | 'audit'>('inbox')
 const pendingTotal = computed(() => inbox.pendingTotal)
@@ -241,7 +251,18 @@ function onRecoveryCodeGenerated(): void {
   void usageStore.fetchUsage()
 }
 
+// AppSumo activation finished (project created or claimed and logged in) —
+// land on Billing so the buyer immediately sees the lifetime plan take effect.
+function onAppSumoDone(): void {
+  activeTab.value = 'billing'
+}
+
 onMounted(() => {
+  // Handles ?code=... from an AppSumo "Activate" redirect — strips it from
+  // the URL/history itself (see useAppSumoStore.redeemFromUrl), independent
+  // of the checkout query-param handling below.
+  void appsumo.redeemFromUrl()
+
   const checkout = new URLSearchParams(window.location.search).get('checkout')
   if (checkout === 'success') {
     activeTab.value = 'billing'

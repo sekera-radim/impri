@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { ApiClient } from '../src/api/client'
+import { ApiClient, ApiClientError } from '../src/api/client'
 import { useBillingStore } from '../src/stores/billing'
 import { useAuthStore } from '../src/stores/auth'
-import { usagePercent, usageColor } from '../src/utils/billing'
+import { usagePercent, usageColor, lifetimeTierLabel, showsPurchaseOptions, checkoutErrorMessage } from '../src/utils/billing'
 import type { Billing } from '../src/types'
 
 // Helper to mock fetch with a given status + body
@@ -66,6 +66,55 @@ describe('usageColor', () => {
   })
 })
 
+// ─── lifetimeTierLabel ──────────────────────────────────────────────────────
+
+describe('lifetimeTierLabel', () => {
+  it('formats a lifetime tier', () => {
+    expect(lifetimeTierLabel('ltd_tier1')).toBe('Lifetime Tier 1')
+    expect(lifetimeTierLabel('ltd_tier3')).toBe('Lifetime Tier 3')
+  })
+
+  it('returns the raw tier for a non-lifetime plan', () => {
+    expect(lifetimeTierLabel('indie')).toBe('indie')
+    expect(lifetimeTierLabel('free')).toBe('free')
+  })
+})
+
+// ─── showsPurchaseOptions ───────────────────────────────────────────────────
+
+describe('showsPurchaseOptions', () => {
+  it('is true for a billed, non-lifetime project', () => {
+    expect(showsPurchaseOptions({ billing_enabled: true, lifetime: false })).toBe(true)
+  })
+
+  it('is false for a self-hosted project (billing disabled)', () => {
+    expect(showsPurchaseOptions({ billing_enabled: false, lifetime: false })).toBe(false)
+  })
+
+  it('is false for a lifetime (AppSumo) project even though billing is enabled', () => {
+    expect(showsPurchaseOptions({ billing_enabled: true, lifetime: true })).toBe(false)
+  })
+})
+
+// ─── checkoutErrorMessage ───────────────────────────────────────────────────
+
+describe('checkoutErrorMessage', () => {
+  it('gives a friendly message for 409 lifetime_plan (reason field)', () => {
+    const err = new ApiClientError(409, { error: 'Conflict', reason: 'lifetime_plan' })
+    expect(checkoutErrorMessage(err)).toMatch(/lifetime plan/i)
+  })
+
+  it('falls back to the server message for other API errors', () => {
+    const err = new ApiClientError(500, { error: 'Internal Server Error', message: 'boom' })
+    expect(checkoutErrorMessage(err)).toBe('boom')
+  })
+
+  it('falls back to a generic message for a non-API error', () => {
+    expect(checkoutErrorMessage(new Error('network down'))).toBe('network down')
+    expect(checkoutErrorMessage('not an error')).toBe('Failed to start checkout')
+  })
+})
+
 // ─── ApiClient billing methods ────────────────────────────────────────────────
 
 describe('ApiClient.getBilling', () => {
@@ -75,6 +124,7 @@ describe('ApiClient.getBilling', () => {
       status: 'active',
       usage: { watchers: { used: 2, limit: 3 }, approvals: { used: 40, limit: 100 } },
       billing_enabled: true,
+      lifetime: false,
     }
     mockFetch(200, billingData)
     const client = new ApiClient('im_key')
@@ -92,6 +142,7 @@ describe('ApiClient.getBilling', () => {
       status: 'none',
       usage: { watchers: { used: 0, limit: null }, approvals: { used: 0, limit: null } },
       billing_enabled: false,
+      lifetime: false,
     }
     mockFetch(200, billingData)
     const client = new ApiClient('im_key')
@@ -149,6 +200,7 @@ describe('useBillingStore.fetchBilling', () => {
       current_period_end: 1800000000,
       usage: { watchers: { used: 5, limit: 20 }, approvals: { used: 300, limit: 2000 } },
       billing_enabled: true,
+      lifetime: false,
     }
     mockFetch(200, billingData)
 
@@ -172,6 +224,7 @@ describe('useBillingStore.fetchBilling', () => {
       status: 'none',
       usage: { watchers: { used: 1, limit: null }, approvals: { used: 10, limit: null } },
       billing_enabled: false,
+      lifetime: false,
     }
     mockFetch(200, billingData)
 

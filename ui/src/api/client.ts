@@ -29,6 +29,9 @@ import type {
   UsageResponse,
   RecoverResponse,
   RecoveryCodeResponse,
+  AppSumoRedeemResponse,
+  AppSumoClaimResponse,
+  AppSumoClaimNewProject,
 } from '../types'
 import { NetworkFailureTracker, reportUnexpectedApiFailure } from '../utils/sentryReporting'
 
@@ -58,15 +61,20 @@ export class ApiClient {
     this.baseUrl = baseUrl
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  /** `bearer` defaults to this client's key; null sends no Authorization header (public endpoints). */
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    bearer: string | null = this.apiKey,
+  ): Promise<T> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (bearer !== null) headers['Authorization'] = `Bearer ${bearer}`
     let response: Response
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         method,
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       })
     } catch (err) {
@@ -306,6 +314,29 @@ export class ApiClient {
       throw new ApiClientError(response.status, json as ApiError)
     }
     return json as RecoverResponse
+  }
+
+  // --- AppSumo lifetime deal ---
+
+  /** Exchange an AppSumo activation code for a claim token (public — no auth). */
+  async appsumoRedeem(code: string): Promise<AppSumoRedeemResponse> {
+    return this.request<AppSumoRedeemResponse>('POST', '/appsumo/redeem', { code }, null)
+  }
+
+  /**
+   * Finalize an AppSumo claim onto a project. Pass `adminKey` to apply it to
+   * an existing project (sent as the Authorization header) — omit it and pass
+   * `newProject` to create a brand-new project instead (no Authorization
+   * header at all, even if the caller happens to have a key). The two are
+   * mutually exclusive per the server contract.
+   */
+  async appsumoClaim(
+    claimToken: string,
+    opts: { adminKey?: string; newProject?: AppSumoClaimNewProject } = {},
+  ): Promise<AppSumoClaimResponse> {
+    const body: { claim_token: string; new_project?: AppSumoClaimNewProject } = { claim_token: claimToken }
+    if (opts.newProject !== undefined) body.new_project = opts.newProject
+    return this.request<AppSumoClaimResponse>('POST', '/appsumo/claim', body, opts.adminKey ?? null)
   }
 
   async exportAudit(params: {

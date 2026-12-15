@@ -17,6 +17,23 @@ Impri is **open-core**: the self-hosted version has no billing, no limits, and n
 
 **Active watchers** are watchers with `status != "paused"`.
 
+### Lifetime plans (AppSumo)
+
+Lifetime plans are a one-time purchase, sold only on AppSumo and only while a deal runs there; they cannot be bought from Impri directly. Each license activates one project, and every limit is finite:
+
+| | Lifetime Tier 1 | Lifetime Tier 2 | Lifetime Tier 3 |
+|---|---|---|---|
+| `tier` value | `ltd_tier1` | `ltd_tier2` | `ltd_tier3` |
+| Approvals per month | 1 000 | 3 000 | 10 000 |
+| Active watchers | 10 | 25 | 50 |
+| Minimum watcher interval | 5 min | 5 min | 1 min |
+
+- **Activation:** from your AppSumo account (Products → Impri → Activate). AppSumo sends you to `app.impri.dev/appsumo`, where you either create a new project (its admin key and recovery code are shown once) or paste the admin key of an existing project on the Free tier without a subscription.
+- **Lost keys:** activating the license again from AppSumo lets you move it to a new project; the previous project returns to Free.
+- **Tier changes and refunds** happen in your AppSumo account. A refund returns the project to Free and deletes nothing — existing watchers and actions stay, new ones are checked against the Free limits.
+- A lifetime project has nothing to buy or manage in Stripe: checkout and the customer portal answer `409` with `"reason": "lifetime_plan"`.
+- What "lifetime" means, refunds and the rest: [Terms of Service §7a](terms.md#7a-lifetime-plans-bought-through-appsumo). Questions: [support@impri.dev](mailto:support@impri.dev).
+
 ---
 
 ## Self-hosting
@@ -51,6 +68,7 @@ Response:
   "status": "none",
   "current_period_end": null,
   "billing_enabled": true,
+  "lifetime": false,
   "usage": {
     "approvals": { "used": 12, "limit": 100 },
     "watchers":  { "used": 1,  "limit": 3 }
@@ -68,6 +86,8 @@ Response:
 `current_period_end` is a Unix timestamp for when the current billing period ends, or `null` for free/self-host.
 
 `limit: null` means unlimited (team tier, or self-hosted).
+
+`lifetime` is `true` when `tier` is one of the [lifetime plans](#lifetime-plans-appsumo) (`ltd_tier1`, `ltd_tier2`, `ltd_tier3`).
 
 **Error responses:**
 
@@ -104,7 +124,7 @@ Response:
 
 Redirect the user to `url`. On success, Stripe redirects back to `APP_URL/?checkout=success`. On cancel, back to `APP_URL/?checkout=canceled`.
 
-Returns `400 Bad Request` when billing is disabled (self-hosted with no `STRIPE_SECRET_KEY`).
+Returns `400 Bad Request` when billing is disabled (self-hosted with no `STRIPE_SECRET_KEY`), and `409 Conflict` with `"reason": "lifetime_plan"` for a project on a lifetime plan.
 
 **Stripe error hardening:** if the project's stored `stripe_customer_id` no longer
 exists on Stripe's side (e.g. a test-mode customer id left over after switching an
@@ -137,7 +157,7 @@ Response:
 { "url": "https://billing.stripe.com/p/session/..." }
 ```
 
-Returns `400 Bad Request` if the project has no Stripe customer yet (never subscribed).
+Returns `400 Bad Request` if the project has no Stripe customer yet (never subscribed), and `409 Conflict` with `"reason": "lifetime_plan"` for a project on a lifetime plan.
 
 ---
 
@@ -153,6 +173,8 @@ Handled events:
 | `customer.subscription.created` | Updates project tier to match the subscribed price |
 | `customer.subscription.updated` | Updates tier / status / period_end |
 | `customer.subscription.deleted` | Downgrades project to `free` |
+
+Stripe events never change a lifetime tier: a late event for a subscription the project had before it took a lifetime plan updates the stored subscription status only.
 
 Configure in the Stripe Dashboard as `POST https://api.impri.dev/v1/billing/webhook` (or your self-hosted URL). Required env vars: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
 
@@ -191,3 +213,5 @@ When a project hits a limit, the relevant endpoint returns `402 Payment Required
 | `APP_URL` | Redirect base after Stripe Checkout (defaults to `BASE_URL`) |
 
 When none of the `STRIPE_PRICE_*` vars are set, checkout calls for that plan/period return `400 Bad Request`.
+
+Lifetime plans need the AppSumo partner credentials (`APPSUMO_API_KEY`, `APPSUMO_CLIENT_ID`, `APPSUMO_CLIENT_SECRET`, optional `APPSUMO_REDIRECT_URL`, default `${APP_URL}/appsumo`). Without them the `/v1/appsumo/*` routes answer `404`; a self-hosted instance never needs them.
