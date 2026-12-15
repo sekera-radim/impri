@@ -10,6 +10,7 @@ import { registerProjectRoutes } from './routes/project.js';
 import { registerBillingRoutes } from './routes/billing.js';
 import { registerPushRoutes } from './routes/push.js';
 import { registerSignupRoutes } from './routes/signup.js';
+import { registerAppsumoRoutes } from './routes/appsumo.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerFeedbackRoutes } from './routes/feedback.js';
 import { registerRuleRoutes } from './routes/rules.js';
@@ -327,6 +328,8 @@ export async function createApp(db: Db, reporter: ErrorReporter = errorReporter)
 
   // Public self-serve signup — creates a project + admin key (gated on ALLOW_SIGNUP)
   registerSignupRoutes(app, db);
+  // AppSumo lifetime-deal licensing — 404 unless APPSUMO_* secrets are set
+  registerAppsumoRoutes(app, db);
 
   // Operator-only platform stats (gated on OPERATOR_PROJECT_ID)
   registerAdminRoutes(app, db);

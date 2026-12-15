@@ -1,0 +1,339 @@
+<template>
+  <v-container class="fill-height" fluid>
+    <v-row justify="center" align="center">
+      <v-col cols="12" sm="8" md="6" lg="5">
+        <v-card elevation="2" rounded="lg">
+          <v-card-title class="pa-6 pb-2">
+            <div class="text-h5 font-weight-bold">Impri</div>
+            <div class="text-body-2 text-medium-emphasis">AppSumo activation</div>
+          </v-card-title>
+
+          <!-- Redeeming the activation code -->
+          <v-card-text v-if="store.redeeming" class="pa-6 text-center">
+            <v-progress-circular indeterminate color="primary" class="mb-4" />
+            <p class="text-body-2 text-medium-emphasis">Activating your license…</p>
+          </v-card-text>
+
+          <!-- Redeem failed -->
+          <v-card-text v-else-if="store.redeemError" class="pa-6">
+            <v-alert type="error" variant="tonal" density="compact">{{ store.redeemError }}</v-alert>
+          </v-card-text>
+
+          <!-- Nothing redeemed and no code in the URL: help text -->
+          <v-card-text v-else-if="!store.license" class="pa-6">
+            <p class="text-body-2 text-medium-emphasis">
+              Open your AppSumo account → Products → Impri → Activate to start.
+            </p>
+          </v-card-text>
+
+          <!-- New project created: reveal key + recovery code once -->
+          <template v-else-if="revealKey">
+            <v-card-text class="pa-6">
+              <v-alert type="warning" variant="tonal" density="compact" class="mb-4">
+                Neither of these will be shown again. Save both now, somewhere like a password
+                manager — the recovery code is your only way back in if you lose the key.
+              </v-alert>
+
+              <p class="text-body-2 text-medium-emphasis mb-2">
+                API key — how you and your agents access Impri:
+              </p>
+              <div class="d-flex align-center gap-2 mb-4">
+                <code class="key-box">{{ revealKey.key }}</code>
+                <v-btn
+                  :icon="copyKeyFeedback ? 'mdi-check' : 'mdi-content-copy'"
+                  variant="text"
+                  size="small"
+                  title="Copy API key"
+                  aria-label="Copy API key"
+                  @click="copyKey"
+                />
+              </div>
+
+              <p class="text-body-2 text-medium-emphasis mb-2">
+                Recovery code — regains access if you ever lose all your API keys:
+              </p>
+              <div class="d-flex align-center gap-2 mb-4">
+                <code class="key-box">{{ revealKey.recovery_code }}</code>
+                <v-btn
+                  :icon="copyCodeFeedback ? 'mdi-check' : 'mdi-content-copy'"
+                  variant="text"
+                  size="small"
+                  title="Copy recovery code"
+                  aria-label="Copy recovery code"
+                  @click="copyCode"
+                />
+              </div>
+
+              <v-checkbox
+                v-model="savedConfirmed"
+                density="compact"
+                hide-details
+                color="primary"
+                label="I've saved both the API key and the recovery code"
+              />
+            </v-card-text>
+            <v-card-actions class="pa-4 pt-0">
+              <v-spacer />
+              <v-btn
+                color="primary"
+                variant="flat"
+                :disabled="!savedConfirmed"
+                :loading="finishing"
+                @click="finishNewProject"
+              >
+                Continue to billing
+              </v-btn>
+            </v-card-actions>
+          </template>
+
+          <!-- License redeemed: choose where it goes -->
+          <v-card-text v-else class="pa-6">
+            <div class="text-h6 font-weight-bold mb-3">{{ tierLabel }}</div>
+            <v-list density="compact" class="pa-0 mb-4">
+              <v-list-item class="px-0" min-height="24">
+                <template #prepend>
+                  <v-icon size="14" color="success" class="mr-2">mdi-check</v-icon>
+                </template>
+                <v-list-item-title class="text-body-2">
+                  {{ store.license!.limits.approvals_per_month }} approvals / month
+                </v-list-item-title>
+              </v-list-item>
+              <v-list-item class="px-0" min-height="24">
+                <template #prepend>
+                  <v-icon size="14" color="success" class="mr-2">mdi-check</v-icon>
+                </template>
+                <v-list-item-title class="text-body-2">
+                  {{ store.license!.limits.watchers }} active watchers
+                </v-list-item-title>
+              </v-list-item>
+              <v-list-item class="px-0" min-height="24">
+                <template #prepend>
+                  <v-icon size="14" color="success" class="mr-2">mdi-check</v-icon>
+                </template>
+                <v-list-item-title class="text-body-2">
+                  Checks as often as every {{ minWatcherIntervalMinutes }} min
+                </v-list-item-title>
+              </v-list-item>
+            </v-list>
+
+            <v-alert v-if="store.bound" type="warning" variant="tonal" density="compact" class="mb-4">
+              This license is already active on another Impri project. Claiming it now will move
+              it here, and that other project will return to the Free plan.
+            </v-alert>
+
+            <v-alert
+              v-if="store.claimError"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mb-4"
+              closable
+              @click:close="store.claimError = null"
+            >
+              {{ store.claimError }}
+              <div v-if="store.claimRetryable" class="mt-2">
+                <v-btn size="small" variant="text" color="error" :loading="store.claiming" @click="retry">
+                  Retry
+                </v-btn>
+              </div>
+            </v-alert>
+
+            <v-divider class="mb-4" />
+
+            <div class="mb-4">
+              <div class="text-subtitle-2 font-weight-medium mb-2">Create a new project</div>
+              <v-text-field
+                v-model="newProjectName"
+                label="Project name (optional)"
+                variant="outlined"
+                density="comfortable"
+                class="mb-2"
+                :disabled="store.claiming"
+              />
+              <v-btn
+                color="primary"
+                block
+                :disabled="store.claiming"
+                :loading="store.claiming && claimMode === 'new'"
+                @click="claimNew"
+              >
+                Create project
+              </v-btn>
+            </div>
+
+            <v-divider class="mb-4" />
+
+            <div>
+              <div class="text-subtitle-2 font-weight-medium mb-2">Use an existing project</div>
+
+              <template v-if="auth.isLoggedIn">
+                <p class="text-body-2 text-medium-emphasis mb-2">
+                  This applies the lifetime plan to your currently signed-in project.
+                </p>
+                <v-btn
+                  color="primary"
+                  variant="outlined"
+                  block
+                  :disabled="store.claiming"
+                  :loading="store.claiming && claimMode === 'currentKey'"
+                  @click="claimWithCurrentKey"
+                >
+                  Use this project
+                </v-btn>
+              </template>
+              <template v-else>
+                <v-text-field
+                  v-model="adminKeyInput"
+                  label="Admin API key"
+                  placeholder="im_..."
+                  type="password"
+                  variant="outlined"
+                  density="comfortable"
+                  autocomplete="off"
+                  class="mb-2"
+                  :disabled="store.claiming"
+                />
+                <v-btn
+                  color="primary"
+                  variant="outlined"
+                  block
+                  :disabled="store.claiming || !adminKeyInput.trim()"
+                  :loading="store.claiming && claimMode === 'pastedKey'"
+                  @click="claimWithPastedKey"
+                >
+                  Claim with this key
+                </v-btn>
+              </template>
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { useAppSumoStore } from '../stores/appsumo'
+import { useAuthStore } from '../stores/auth'
+import { appsumoLicenseLabel } from '../utils/appsumo'
+
+const emit = defineEmits<{ done: [] }>()
+
+const store = useAppSumoStore()
+const auth = useAuthStore()
+
+const tierLabel = computed(() => (store.license ? appsumoLicenseLabel(store.license) : ''))
+const minWatcherIntervalMinutes = computed(() =>
+  store.license ? Math.max(1, Math.round(store.license.limits.min_watcher_interval_sec / 60)) : 0,
+)
+
+const newProjectName = ref('')
+const adminKeyInput = ref('')
+const claimMode = ref<'new' | 'currentKey' | 'pastedKey' | null>(null)
+
+const revealKey = computed(() =>
+  store.claimResult?.key && store.claimResult.recovery_code
+    ? { key: store.claimResult.key, recovery_code: store.claimResult.recovery_code }
+    : null,
+)
+
+async function claimNew(): Promise<void> {
+  claimMode.value = 'new'
+  const name = newProjectName.value.trim()
+  await store.claim({ newProject: name ? { name } : {} })
+  // On success, store.claimResult carries key/recovery_code — the reveal
+  // card takes over; nothing else to do here until the buyer confirms it.
+}
+
+async function claimWithCurrentKey(): Promise<void> {
+  if (!auth.apiKey) return
+  claimMode.value = 'currentKey'
+  const res = await store.claim({ adminKey: auth.apiKey })
+  if (res) {
+    // Already logged in with this project's key — nothing left to do.
+    store.finish()
+    emit('done')
+  }
+}
+
+async function claimWithPastedKey(): Promise<void> {
+  const key = adminKeyInput.value.trim()
+  if (!key) return
+  claimMode.value = 'pastedKey'
+  const res = await store.claim({ adminKey: key })
+  if (res) {
+    await auth.login(key)
+    store.finish()
+    emit('done')
+  }
+}
+
+async function retry(): Promise<void> {
+  const res = await store.retryClaim()
+  if (!res) return
+  if (revealKey.value) return // new-project reveal card takes over on its own
+  // An existing-project retry (current key or pasted key) succeeded.
+  if (claimMode.value === 'pastedKey') {
+    await auth.login(adminKeyInput.value.trim())
+  }
+  store.finish()
+  emit('done')
+}
+
+// ─── New-project key/recovery-code reveal ──────────────────────────────────
+
+const copyKeyFeedback = ref(false)
+const copyCodeFeedback = ref(false)
+const savedConfirmed = ref(false)
+const finishing = ref(false)
+
+function copyKey(): void {
+  if (!revealKey.value) return
+  void navigator.clipboard?.writeText(revealKey.value.key)
+  copyKeyFeedback.value = true
+  setTimeout(() => { copyKeyFeedback.value = false }, 1_500)
+}
+
+function copyCode(): void {
+  if (!revealKey.value) return
+  void navigator.clipboard?.writeText(revealKey.value.recovery_code)
+  copyCodeFeedback.value = true
+  setTimeout(() => { copyCodeFeedback.value = false }, 1_500)
+}
+
+async function finishNewProject(): Promise<void> {
+  if (!revealKey.value) return
+  finishing.value = true
+  try {
+    await auth.login(revealKey.value.key)
+    store.finish()
+    emit('done')
+  } finally {
+    finishing.value = false
+  }
+}
+</script>
+
+<style scoped>
+.key-box {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.v-theme--dark .key-box {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gap-2 {
+  gap: 8px;
+}
+</style>

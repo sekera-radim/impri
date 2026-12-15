@@ -195,6 +195,50 @@ pre code.hljs{display:block;overflow-x:auto}
 </div>
 <p><strong>Approvals</strong> are counted as decisions made (approved or rejected) in the current UTC calendar month, not actions created. Expired actions do not count.</p>
 <p><strong>Active watchers</strong> are watchers with <code>status != &quot;paused&quot;</code>.</p>
+<h3 id="lifetime-plans-appsumo">Lifetime plans (AppSumo)</h3>
+<p>Lifetime plans are a one-time purchase, sold only on AppSumo and only while a deal runs there; they cannot be bought from Impri directly. Each license activates one project, and every limit is finite:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Lifetime Tier 1</th>
+<th>Lifetime Tier 2</th>
+<th>Lifetime Tier 3</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tier</code> value</td>
+<td><code>ltd_tier1</code></td>
+<td><code>ltd_tier2</code></td>
+<td><code>ltd_tier3</code></td>
+</tr>
+<tr>
+<td>Approvals per month</td>
+<td>1 000</td>
+<td>3 000</td>
+<td>10 000</td>
+</tr>
+<tr>
+<td>Active watchers</td>
+<td>10</td>
+<td>25</td>
+<td>50</td>
+</tr>
+<tr>
+<td>Minimum watcher interval</td>
+<td>5 min</td>
+<td>5 min</td>
+<td>1 min</td>
+</tr>
+</tbody></table>
+</div>
+<ul>
+<li><strong>Activation:</strong> from your AppSumo account (Products → Impri → Activate). AppSumo sends you to <code>app.impri.dev/appsumo</code>, where you either create a new project (its admin key and recovery code are shown once) or paste the admin key of an existing project on the Free tier without a subscription.</li>
+<li><strong>Lost keys:</strong> activating the license again from AppSumo lets you move it to a new project; the previous project returns to Free.</li>
+<li><strong>Tier changes and refunds</strong> happen in your AppSumo account. A refund returns the project to Free and deletes nothing — existing watchers and actions stay, new ones are checked against the Free limits.</li>
+<li>A lifetime project has nothing to buy or manage in Stripe: checkout and the customer portal answer <code>409</code> with <code>&quot;reason&quot;: &quot;lifetime_plan&quot;</code>.</li>
+<li>What &quot;lifetime&quot; means, refunds and the rest: <a href="terms#7a-lifetime-plans-bought-through-appsumo">Terms of Service §7a</a>. Questions: <a href="mailto:support@impri.dev">support@impri.dev</a>.</li>
+</ul>
 <hr>
 <h2 id="self-hosting">Self-hosting</h2>
 <p>When <code>STRIPE_SECRET_KEY</code> is not set in the server environment, billing is fully disabled:</p>
@@ -217,6 +261,7 @@ pre code.hljs{display:block;overflow-x:auto}
   <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;none&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;current_period_end&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;billing_enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lifetime&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;approvals&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;used&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">12</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;limit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">100</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;watchers&quot;</span><span class="hljs-punctuation">:</span>  <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;used&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>  <span class="hljs-attr">&quot;limit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span> <span class="hljs-punctuation">}</span>
@@ -232,6 +277,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </ul>
 <p><code>current_period_end</code> is a Unix timestamp for when the current billing period ends, or <code>null</code> for free/self-host.</p>
 <p><code>limit: null</code> means unlimited (team tier, or self-hosted).</p>
+<p><code>lifetime</code> is <code>true</code> when <code>tier</code> is one of the <a href="#lifetime-plans-appsumo">lifetime plans</a> (<code>ltd_tier1</code>, <code>ltd_tier2</code>, <code>ltd_tier3</code>).</p>
 <p><strong>Error responses:</strong></p>
 <div class="table-wrap"><table>
 <thead>
@@ -266,7 +312,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Response:</p>
 <div class="code-block"><span class="code-lang">json</span><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://checkout.stripe.com/c/pay/...&quot;</span> <span class="hljs-punctuation">}</span></code></pre></div>
 <p>Redirect the user to <code>url</code>. On success, Stripe redirects back to <code>APP_URL/?checkout=success</code>. On cancel, back to <code>APP_URL/?checkout=canceled</code>.</p>
-<p>Returns <code>400 Bad Request</code> when billing is disabled (self-hosted with no <code>STRIPE_SECRET_KEY</code>).</p>
+<p>Returns <code>400 Bad Request</code> when billing is disabled (self-hosted with no <code>STRIPE_SECRET_KEY</code>), and <code>409 Conflict</code> with <code>&quot;reason&quot;: &quot;lifetime_plan&quot;</code> for a project on a lifetime plan.</p>
 <p><strong>Stripe error hardening:</strong> if the project&#39;s stored <code>stripe_customer_id</code> no longer
 exists on Stripe&#39;s side (e.g. a test-mode customer id left over after switching an
 account to live keys), the server clears it, creates a fresh customer, and retries
@@ -283,7 +329,7 @@ for debugging, not returned to the client.</p>
 <span class="hljs-attribute">Authorization</span><span class="hljs-punctuation">: </span>Bearer im_...</code></pre></div>
 <p>Response:</p>
 <div class="code-block"><span class="code-lang">json</span><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://billing.stripe.com/p/session/...&quot;</span> <span class="hljs-punctuation">}</span></code></pre></div>
-<p>Returns <code>400 Bad Request</code> if the project has no Stripe customer yet (never subscribed).</p>
+<p>Returns <code>400 Bad Request</code> if the project has no Stripe customer yet (never subscribed), and <code>409 Conflict</code> with <code>&quot;reason&quot;: &quot;lifetime_plan&quot;</code> for a project on a lifetime plan.</p>
 <hr>
 <h3 id="post-v1billingwebhook-stripe-event-receiver"><code>POST /v1/billing/webhook</code> — Stripe event receiver</h3>
 <p>Public endpoint (no auth header). Stripe calls this when a subscription event occurs. The server verifies the <code>Stripe-Signature</code> header before processing.</p>
@@ -313,6 +359,7 @@ for debugging, not returned to the client.</p>
 </tr>
 </tbody></table>
 </div>
+<p>Stripe events never change a lifetime tier: a late event for a subscription the project had before it took a lifetime plan updates the stored subscription status only.</p>
 <p>Configure in the Stripe Dashboard as <code>POST https://api.impri.dev/v1/billing/webhook</code> (or your self-hosted URL). Required env vars: <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code>.</p>
 <hr>
 <h2 id="limit-enforcement">Limit enforcement</h2>
@@ -368,6 +415,7 @@ for debugging, not returned to the client.</p>
 </tbody></table>
 </div>
 <p>When none of the <code>STRIPE_PRICE_*</code> vars are set, checkout calls for that plan/period return <code>400 Bad Request</code>.</p>
+<p>Lifetime plans need the AppSumo partner credentials (<code>APPSUMO_API_KEY</code>, <code>APPSUMO_CLIENT_ID</code>, <code>APPSUMO_CLIENT_SECRET</code>, optional <code>APPSUMO_REDIRECT_URL</code>, default <code>${APP_URL}/appsumo</code>). Without them the <code>/v1/appsumo/*</code> routes answer <code>404</code>; a self-hosted instance never needs them.</p>
 
     
     
@@ -441,6 +489,7 @@ for debugging, not returned to the client.</p>
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#tiers">Tiers</a></li>
+<li class="ptoc-h3"><a href="#lifetime-plans-appsumo">Lifetime plans (AppSumo)</a></li>
 <li class="ptoc-h2"><a href="#self-hosting">Self-hosting</a></li>
 <li class="ptoc-h2"><a href="#api-reference">API reference</a></li>
 <li class="ptoc-h3"><a href="#get-v1billing-current-tier-and-usage">GET /v1/billing — current tier and usage</a></li>

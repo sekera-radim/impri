@@ -29,6 +29,9 @@ import type {
   UsageResponse,
   RecoverResponse,
   RecoveryCodeResponse,
+  AppSumoRedeemResponse,
+  AppSumoClaimResponse,
+  AppSumoClaimNewProject,
 } from '../types'
 import { NetworkFailureTracker, reportUnexpectedApiFailure } from '../utils/sentryReporting'
 
@@ -306,6 +309,49 @@ export class ApiClient {
       throw new ApiClientError(response.status, json as ApiError)
     }
     return json as RecoverResponse
+  }
+
+  // --- AppSumo lifetime deal ---
+
+  /** Exchange an AppSumo activation code for a claim token (public — no auth). */
+  async appsumoRedeem(code: string): Promise<AppSumoRedeemResponse> {
+    const response = await fetch(`${this.baseUrl}/appsumo/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    })
+    const json = await response.json() as AppSumoRedeemResponse | ApiError
+    if (!response.ok) {
+      throw new ApiClientError(response.status, json as ApiError)
+    }
+    return json as AppSumoRedeemResponse
+  }
+
+  /**
+   * Finalize an AppSumo claim onto a project. Pass `adminKey` to apply it to
+   * an existing project (sent as the Authorization header) — omit it and pass
+   * `newProject` to create a brand-new project instead (no Authorization
+   * header at all, even if the caller happens to have a key). The two are
+   * mutually exclusive per the server contract.
+   */
+  async appsumoClaim(
+    claimToken: string,
+    opts: { adminKey?: string; newProject?: AppSumoClaimNewProject } = {},
+  ): Promise<AppSumoClaimResponse> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (opts.adminKey) headers['Authorization'] = `Bearer ${opts.adminKey}`
+    const body: { claim_token: string; new_project?: AppSumoClaimNewProject } = { claim_token: claimToken }
+    if (opts.newProject !== undefined) body.new_project = opts.newProject
+    const response = await fetch(`${this.baseUrl}/appsumo/claim`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    })
+    const json = await response.json() as AppSumoClaimResponse | ApiError
+    if (!response.ok) {
+      throw new ApiClientError(response.status, json as ApiError)
+    }
+    return json as AppSumoClaimResponse
   }
 
   async exportAudit(params: {

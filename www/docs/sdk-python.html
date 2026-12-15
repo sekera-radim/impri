@@ -159,7 +159,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p><code>create_action</code> files the card, <code>await_decision</code> waits for the verdict (it raises <code>ImpriRejected</code> on a rejection and <code>ImpriTimeout</code> when the wait runs out), and <code>report_result</code> records what the agent did after an approval. Python 3.9+, no third-party dependencies (stdlib <code>urllib</code>).</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">pip install <span class="hljs-string">&quot;impri @ git+https://gitlab.com/sekera.radim/impri.git#subdirectory=sdk/python&quot;</span></code></pre></div>
 <blockquote>
-<p><strong>Status — v0.1, pre-release.</strong> The package is not on PyPI yet: the command above installs it straight from the public repository. In a clone of the repo, <code>pip install -e sdk/python</code> from the repo root does the same. The REST API it wraps is stable and works the same against the hosted cloud (<code>api.impri.dev</code>, early beta) or a self-hosted instance.</p>
+<p><strong>Status — v0.1, pre-release.</strong> The package is not on PyPI yet: the command above installs it straight from the public repository. In a clone of the repo, <code>pip install -e sdk/python</code> from the repo root does the same. The REST API it wraps is stable and works the same against the hosted cloud (<code>api.impri.dev</code>) or a self-hosted instance.</p>
 </blockquote>
 <hr>
 <h2 id="setup">Setup</h2>

@@ -155,14 +155,16 @@ pre code.hljs{display:block;overflow-x:auto}
     </nav>
     <h1>Terms of Service</h1>
 <p class="doc-updated">Updated <time datetime="2026-07-12">2026-07-12</time></p>
-<p><em>Last updated: 2026-07-12</em></p>
+<p><em>Last updated: 2026-12-15</em></p>
 <p>Plain-language terms for the hosted Impri cloud (<code>app.impri.dev</code> / <code>api.impri.dev</code>). The self-hosted server is separate — it is licensed under the <a href="https://gitlab.com/sekera.radim/impri/-/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> and these terms do not apply to it. Impri is an early-stage product; this is a starting-point agreement, not exhaustive legal boilerplate.</p>
+<p>The 2026-12-15 update names the operator (§1), drops the &quot;beta&quot; label from §3 without changing what it says about warranties and availability, and adds lifetime plans bought through AppSumo (§7a, and a paragraph in §8). Nothing else changed.</p>
 <h2 id="1-acceptance">1. Acceptance</h2>
+<p>The hosted service is operated by <strong>Radim Sekera</strong>, a Czech sole trader (OSVČ) (IČO: 04217764, registered address: Kostelní 2022/18, 741 01 Nový Jičín, Czech Republic) — &quot;Impri&quot;, &quot;we&quot;, &quot;us&quot; in these terms.</p>
 <p>By creating a project or using the hosted service, you agree to these terms. If you don&#39;t agree, don&#39;t use the hosted service (self-hosting is always an option).</p>
 <h2 id="2-the-service">2. The service</h2>
 <p>Impri is a human-in-the-loop approval gate for AI agents: an agent proposes an action, a human approves or rejects it, and the agent executes only after approval. The hosted service provides this as a managed instance.</p>
-<h2 id="3-beta-status-provided-quotas-isquot">3. Beta status — provided &quot;as is&quot;</h2>
-<p>The hosted service is in <strong>early beta</strong>. It is provided <strong>as is</strong>, without warranties of any kind. We do our best to keep it available and correct, but we do not guarantee uptime, and there is no SLA during beta. For anything critical, self-host — you keep full control and your data stays on your infrastructure.</p>
+<h2 id="3-provided-quotas-isquot">3. Provided &quot;as is&quot;</h2>
+<p>The hosted service is provided <strong>as is</strong>, without warranties of any kind. We do our best to keep it available and correct, but we do not guarantee uptime, and there is no SLA. For anything critical, self-host — you keep full control and your data stays on your infrastructure.</p>
 <h2 id="4-your-account-and-api-keys">4. Your account and API keys</h2>
 <ul>
 <li>A project is identified by an <strong>API key</strong> — there is no email or password. <strong>The key is your only credential; keep it secret.</strong></li>
@@ -175,8 +177,19 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri holds a proposed action until a human approves it, then hands the decision back to your agent. <strong>Once you approve an action, the action and its consequences are yours.</strong> Impri is a tool that surfaces and gates decisions; it does not make them for you and is not responsible for what an approved action does.</p>
 <h2 id="7-billing">7. Billing</h2>
 <p>Paid tiers are processed by <strong>Stripe</strong>. You can cancel at any time; access continues until the end of the current billing period. Card data is handled by Stripe and never stored by us.</p>
+<h2 id="7a-lifetime-plans-bought-through-appsumo">7a. Lifetime plans bought through AppSumo</h2>
+<p>A lifetime plan is a one-time purchase made on AppSumo instead of a subscription. You buy it from AppSumo and pay AppSumo, and AppSumo handles refunds under its own terms. These terms govern your use of Impri once the plan is active on a project. The lifetime tiers and their limits are in the <a href="billing#lifetime-plans-appsumo">billing docs</a>.</p>
+<ul>
+<li><strong>What &quot;lifetime&quot; means.</strong> The plan stays active for as long as we operate the hosted Impri service. It is not tied to a number of years, and it does not outlast the service itself. If we ever decide to discontinue the hosted service, we will announce it at least <strong>90 days</strong> before it ends — in the dashboard, on impri.dev, and by email to your project&#39;s verified email notification channels — and the service keeps running until that date, so you can export your data or move to a self-hosted instance (the open-source core stays available under the MIT License).</li>
+<li><strong>What the plan includes.</strong> The limits of the tier you bought, as listed on the AppSumo deal page on the day of purchase, and all future updates to the features available on that tier. We do not lower the limits of a tier you hold. Features introduced later only for subscription plans are not included unless we say so.</li>
+<li><strong>One project, one license.</strong> A license is activated from your AppSumo account onto one Impri project. A project holds one lifetime plan at a time, a license cannot be split across projects, and a lifetime plan cannot be combined with a subscription on the same project. If you lose access to the project (for example, all of its keys and its recovery code), you can move the license to a new project by activating it again from your AppSumo account; the previous project then returns to the Free tier.</li>
+<li><strong>Changing tier.</strong> Upgrades and downgrades between lifetime tiers are made in your AppSumo account under AppSumo&#39;s rules. The new limits apply once AppSumo confirms the change to Impri.</li>
+<li><strong>Refunds.</strong> A lifetime plan is refunded through AppSumo, within the refund period AppSumo states for the deal (60 days at the time of writing). Impri does not refund a lifetime plan directly. After a refund the project returns to the Free tier; nothing in it is deleted.</li>
+<li><strong>Termination.</strong> If we terminate a project for a violation of these terms (§5, §9), the lifetime plan on it ends too. Any refund is a matter between you and AppSumo.</li>
+</ul>
 <h2 id="8-limitation-of-liability">8. Limitation of liability</h2>
 <p>To the maximum extent permitted by law, Impri and its operator are not liable for any indirect, incidental, or consequential damages, or for loss of data, revenue, or profits. Total liability for any claim is limited to the fees you paid for the service in the three months before the claim.</p>
+<p><strong>Lifetime plans.</strong> A lifetime plan (§7a) is paid to AppSumo once, not to Impri each period, so on its own it would never count toward the limit above. For this limit, what you paid AppSumo for your lifetime plan — the total across any tier changes, less anything refunded to you — is treated as an amount paid to Impri in the three months before the claim, whenever you bought it.</p>
 <h2 id="9-termination">9. Termination</h2>
 <p>You can stop using the service at any time and erase your data (<code>DELETE /v1/project/data</code>). We may suspend or terminate access for violations of these terms or to protect the service.</p>
 <h2 id="10-changes">10. Changes</h2>
@@ -184,7 +197,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <h2 id="11-governing-law">11. Governing law</h2>
 <p>These terms are governed by the laws of the Czech Republic, where the operator is based.</p>
 <h2 id="12-contact">12. Contact</h2>
-<p>Questions about these terms: <a href="https://sekera.dev" target="_blank" rel="noopener">sekera.dev</a>.</p>
+<p>Questions about these terms: <a href="mailto:support@impri.dev">support@impri.dev</a> or <a href="https://sekera.dev" target="_blank" rel="noopener">sekera.dev</a>.</p>
 
     
     
@@ -259,11 +272,12 @@ pre code.hljs{display:block;overflow-x:auto}
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#1-acceptance">1. Acceptance</a></li>
 <li class="ptoc-h2"><a href="#2-the-service">2. The service</a></li>
-<li class="ptoc-h2"><a href="#3-beta-status-provided-quotas-isquot">3. Beta status — provided &quot;as is&quot;</a></li>
+<li class="ptoc-h2"><a href="#3-provided-quotas-isquot">3. Provided &quot;as is&quot;</a></li>
 <li class="ptoc-h2"><a href="#4-your-account-and-api-keys">4. Your account and API keys</a></li>
 <li class="ptoc-h2"><a href="#5-acceptable-use">5. Acceptable use</a></li>
 <li class="ptoc-h2"><a href="#6-approvals-are-your-decision">6. Approvals are your decision</a></li>
 <li class="ptoc-h2"><a href="#7-billing">7. Billing</a></li>
+<li class="ptoc-h2"><a href="#7a-lifetime-plans-bought-through-appsumo">7a. Lifetime plans bought through AppSumo</a></li>
 <li class="ptoc-h2"><a href="#8-limitation-of-liability">8. Limitation of liability</a></li>
 <li class="ptoc-h2"><a href="#9-termination">9. Termination</a></li>
 <li class="ptoc-h2"><a href="#10-changes">10. Changes</a></li>

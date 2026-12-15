@@ -114,7 +114,7 @@ The response is `{ id, status: "pending", inbox_url }` — the same shape as the
 | Slack approval | Yes — create your own Slack app | Yes |
 | Telegram / Discord approval | Yes — your own bot | Yes — your own bot |
 | Infrastructure management | You | Managed |
-| Availability | Your infra | Managed, early beta without an SLA |
+| Availability | Your infra | Managed, without an SLA |
 
 The split is operational, not functional. A self-hosted instance accepts the same requests, stores decisions in the same schema, and exposes the same inbox UI. You configure your own notification channels — see [notifications](notifications.md) for the available options.
 

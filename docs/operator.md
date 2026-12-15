@@ -39,6 +39,7 @@ Response:
     "team":    5
   },
   "paid": 27,
+  "lifetime": 0,
   "activity": {
     "actions_total": 9842,
     "actions_7d":    1203,
@@ -67,6 +68,7 @@ Fields:
 | `signups.last_24h/7d/30d` | Projects created in the last N days |
 | `by_tier` | Breakdown of projects by current tier |
 | `paid` | Count of indie + team projects |
+| `lifetime` | Count of projects on a lifetime plan (`ltd_tier1`–`ltd_tier3`, AppSumo); not included in `paid` |
 | `activity.actions_total` | Total actions ever created across all projects |
 | `activity.actions_7d` | Actions created in the last 7 days |
 | `activity.watchers` | Active (non-paused) watchers across all projects |

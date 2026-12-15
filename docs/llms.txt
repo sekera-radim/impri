@@ -23,7 +23,7 @@ Open-core (MIT), self-hostable. Source: https://gitlab.com/sekera.radim/impri  D
 
 ## Authentication
 
-All API endpoints require the header below, except: health and spec (/healthz, /readyz, /v1/openapi.json; /metrics uses its own METRICS_TOKEN), account (/v1/signup, /v1/recover), callbacks that carry their own signature or token (/v1/billing/webhook, /v1/notification-channels/verify, /v1/integrations/telegram/webhook/:id, /v1/integrations/slack/interactions and /v1/integrations/slack/interactions/:id, /v1/integrations/slack/oauth/callback, /v1/integrations/discord/interactions/:id), and public discovery (/v1/push/vapid-public-key, /v1/integrations/slack/app-info, /.well-known/mcp/server-card.json):
+All API endpoints require the header below, except: health and spec (/healthz, /readyz, /v1/openapi.json; /metrics uses its own METRICS_TOKEN), account (/v1/signup, /v1/recover), callbacks that carry their own signature or token (/v1/billing/webhook, /v1/appsumo/webhook, /v1/appsumo/redeem, /v1/appsumo/claim, /v1/notification-channels/verify, /v1/integrations/telegram/webhook/:id, /v1/integrations/slack/interactions and /v1/integrations/slack/interactions/:id, /v1/integrations/slack/oauth/callback, /v1/integrations/discord/interactions/:id), and public discovery (/v1/push/vapid-public-key, /v1/integrations/slack/app-info, /.well-known/mcp/server-card.json):
 
   Authorization: Bearer im_<key>
 
@@ -251,9 +251,13 @@ GET    /v1/billing               Current tier, status, period_end, usage counts 
 POST   /v1/billing/checkout      Stripe Checkout session for indie/team plans (admin scope)
 POST   /v1/billing/portal        Stripe customer portal URL (admin scope)
 POST   /v1/billing/webhook       Stripe event receiver (public; signature-verified)
+POST   /v1/appsumo/webhook       AppSumo license event receiver (public; HMAC-verified)
+POST   /v1/appsumo/redeem        Exchange an AppSumo activation code for a one-time claim token (public; used by app.impri.dev/appsumo)
+POST   /v1/appsumo/claim         Bind the claimed license to the admin key's project, or to a new project (claim token)
 ```
 
 Tiers: free (100 approvals/month, 3 watchers, 15-min min interval), indie (2000, 20, 5-min), team (unlimited, unlimited, 1-min).
+Lifetime tiers (one-time purchase, sold only on AppSumo while a deal runs; one license = one project): ltd_tier1 (1000, 10, 5-min), ltd_tier2 (3000, 25, 5-min), ltd_tier3 (10000, 50, 1-min). GET /v1/billing returns `lifetime: true` for them; checkout and portal answer 409 `reason: lifetime_plan`. Guide: https://impri.dev/docs/billing#lifetime-plans-appsumo
 `billing_enabled: false` on self-hosted instances without STRIPE_SECRET_KEY — no limits enforced.
 `POST /v1/billing/checkout` body: `{"plan": "indie|team", "period": "monthly|yearly"}`
 Stripe webhook handles: checkout.session.completed, customer.subscription.{created,updated,deleted}.
@@ -300,7 +304,7 @@ POST   /v1/admin/comp-tier    Grant a project a tier {project_id, tier, expires_
 ```
 
 Gate: OPERATOR_PROJECT_ID env var must be set; caller's key must belong to that project.
-Returns: `{signups: {total, last_24h, last_7d, last_30d}, by_tier: {free, indie, team}, paid, activity: {actions_total, actions_7d, watchers}, ts}`
+Returns: `{signups: {total, last_24h, last_7d, last_30d}, by_tier: {free, indie, team, ltd_tier1, ltd_tier2, ltd_tier3}, paid, lifetime, activity: {actions_total, actions_7d, watchers}, ts}`
 
 ### System
 
@@ -349,6 +353,7 @@ Key environment variables:
 - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT   Browser web push (optional)
 - STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / STRIPE_PRICE_INDIE* / STRIPE_PRICE_TEAM*   Billing (optional)
 - APP_URL             Stripe Checkout redirect base (defaults to BASE_URL)
+- APPSUMO_API_KEY / APPSUMO_CLIENT_ID / APPSUMO_CLIENT_SECRET / APPSUMO_REDIRECT_URL   AppSumo lifetime licenses (optional; /v1/appsumo/* answer 404 without them)
 
 ## SDKs
 

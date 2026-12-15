@@ -90,6 +90,9 @@ export interface ApiError {
   invalid_keys?: string[]
   editable?: string[]
   current_status?: ActionStatus
+  /** Machine-readable sub-code for error bodies that need one (see AppSumo
+   *  redeem/claim and the `lifetime_plan` checkout error). */
+  reason?: string
 }
 
 // --- Watchers ---
@@ -395,7 +398,8 @@ export interface RecoveryCodeResponse {
 
 // --- Billing ---
 
-export type Tier = 'free' | 'indie' | 'team'
+export type LifetimePlan = 'ltd_tier1' | 'ltd_tier2' | 'ltd_tier3'
+export type Tier = 'free' | 'indie' | 'team' | LifetimePlan
 export type BillingStatus = 'active' | 'past_due' | 'canceled' | 'none'
 
 export interface BillingUsage {
@@ -409,4 +413,47 @@ export interface Billing {
   current_period_end?: number
   usage: BillingUsage
   billing_enabled: boolean
+  /** True for a project running on an AppSumo lifetime deal — no Stripe
+   *  subscription, no purchase path, support instead of self-serve billing. */
+  lifetime: boolean
+}
+
+// --- AppSumo lifetime deal ---
+
+export type AppSumoTier = 1 | 2 | 3
+
+export interface AppSumoLicenseLimits {
+  approvals_per_month: number
+  watchers: number
+  min_watcher_interval_sec: number
+}
+
+export interface AppSumoLicense {
+  tier: AppSumoTier
+  plan: LifetimePlan
+  limits: AppSumoLicenseLimits
+}
+
+/** Response from POST /appsumo/redeem (public — no auth). */
+export interface AppSumoRedeemResponse {
+  claim_token: string
+  license: AppSumoLicense
+  /** true = this license is already active on another Impri project; claiming
+   *  moves it here and that other project drops back to Free. */
+  bound: boolean
+}
+
+export interface AppSumoClaimNewProject {
+  name?: string
+}
+
+/** Response from POST /appsumo/claim. `key`/`recovery_code` are present only
+ *  when claiming created a brand-new project, and shown once. */
+export interface AppSumoClaimResponse {
+  plan: LifetimePlan
+  tier: AppSumoTier
+  project_id: string
+  moved: boolean
+  key?: string
+  recovery_code?: string
 }
