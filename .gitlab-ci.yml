@@ -20,6 +20,7 @@ server:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes: &server_paths
         - server/**/*
+        - mcp/**/*
         - package.json
         - package-lock.json
         - .gitlab-ci.yml
@@ -36,6 +37,9 @@ server:
   before_script:
     - npm ci --cache .npm --prefer-offline
   script:
+    # server imports the @impri/mcp workspace through its package exports,
+    # which point at mcp/dist — build it first, as docker/server.Dockerfile does.
+    - npm run build --workspace=@impri/mcp
     - npm run typecheck --workspace=@impri/server
     - npm run lint --workspace=@impri/server
     - npm test --workspace=@impri/server
