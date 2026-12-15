@@ -354,3 +354,27 @@ describe('isTerminalClaimReason', () => {
     expect(isTerminalClaimReason(429, 'rate_limited')).toBe(false)
   })
 })
+
+describe('useAppSumoStore new-project result', () => {
+  it('keeps the one-time key and recovery code across a reload until finish', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'claim_1', license: LICENSE, bound: false }))
+    const result = { plan: 'ltd_tier1', tier: 1, project_id: 'proj_1', moved: false, key: 'im_new', recovery_code: 'imr_new' }
+    mockFetch(200, result)
+    await useAppSumoStore().claim({ newProject: {} })
+
+    setActivePinia(createPinia())
+    const reloaded = useAppSumoStore()
+    expect(reloaded.claimResult).toEqual(result)
+    expect(reloaded.active).toBe(true)
+    reloaded.finish()
+    expect(sessionStorage.getItem('impri_appsumo_result')).toBeNull()
+    expect(reloaded.active).toBe(false)
+  })
+
+  it('does not keep an existing-project result (it carries no secret)', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'claim_1', license: LICENSE, bound: false }))
+    mockFetch(200, { plan: 'ltd_tier1', tier: 1, project_id: 'proj_1', moved: false })
+    await useAppSumoStore().claim({ adminKey: 'im_admin' })
+    expect(sessionStorage.getItem('impri_appsumo_result')).toBeNull()
+  })
+})

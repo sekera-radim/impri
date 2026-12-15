@@ -198,7 +198,8 @@ function upsertLicenseState(
   // is_test is fixed by the first event applied to a row: a later event never
   // turns a test license into one a buyer could claim, or the other way round.
   // A row redeem created from the REST API (which carries no test flag) has
-  // no event yet and no project, so the first event still decides it.
+  // no event yet, and claim refuses it until one arrives, so that first event
+  // decides it. The project_id guard covers rows bound before that rule.
   db.prepare(
     `INSERT INTO appsumo_licenses
        (license_key, tier, status, prev_license_key, last_event_created_at, last_event_rank, is_test, created_at, updated_at)
@@ -376,9 +377,11 @@ function assertLicenseClaimable(license: LicenseRow | undefined, now: number): a
   }
   if (license.is_test) throw testLicense();
   // AppSumo activates a license once this server has answered its `activate`
-  // webhook, and only then sends the buyer here — so an inactive license
-  // means that webhook has not got through yet and AppSumo is retrying it.
-  if (license.status !== 'active') {
+  // webhook, and only then sends the buyer here — so an inactive license, or
+  // one only redeem has seen (no webhook applied), means that webhook has not
+  // got through yet and AppSumo is retrying it. Waiting for it also settles
+  // is_test: the REST API redeem falls back to carries no test flag.
+  if (license.status !== 'active' || license.last_event_created_at == null) {
     throw new AppSumoRefusal(
       409,
       'license_not_active',

@@ -11,6 +11,10 @@ import {
 
 // Survives a reload or a key login between redeem and claim.
 const SESSION_KEY = 'impri_appsumo_claim'
+// A new project's key and recovery code are shown once; kept for the tab's
+// session until the buyer confirms saving them, so a reload does not lose
+// them (the same tab already keeps the signed-in key in localStorage).
+const RESULT_KEY = 'impri_appsumo_result'
 
 interface PendingClaim {
   claim_token: string
@@ -18,13 +22,18 @@ interface PendingClaim {
   bound: boolean
 }
 
-function loadPendingClaim(): PendingClaim | null {
+function loadSession<T>(key: string): T | null {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
-    return raw ? (JSON.parse(raw) as PendingClaim) : null
+    const raw = sessionStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
   }
+}
+
+function saveSession(key: string, value: unknown): void {
+  if (value === null) sessionStorage.removeItem(key)
+  else sessionStorage.setItem(key, JSON.stringify(value))
 }
 
 type ClaimOpts = { adminKey?: string; newProject?: AppSumoClaimNewProject }
@@ -33,12 +42,11 @@ type ClaimOpts = { adminKey?: string; newProject?: AppSumoClaimNewProject }
 const publicClient = () => new ApiClient('')
 
 export const useAppSumoStore = defineStore('appsumo', () => {
-  const pendingClaim = ref<PendingClaim | null>(loadPendingClaim())
+  const pendingClaim = ref<PendingClaim | null>(loadSession<PendingClaim>(SESSION_KEY))
 
   function setPendingClaim(claim: PendingClaim | null): void {
     pendingClaim.value = claim
-    if (claim) sessionStorage.setItem(SESSION_KEY, JSON.stringify(claim))
-    else sessionStorage.removeItem(SESSION_KEY)
+    saveSession(SESSION_KEY, claim)
   }
 
   const claimToken = computed(() => pendingClaim.value?.claim_token ?? null)
@@ -56,12 +64,18 @@ export const useAppSumoStore = defineStore('appsumo', () => {
   const claiming = ref(false)
   const claimError = ref<string | null>(null)
   const claimRetryable = ref(false)
-  const claimResult = ref<AppSumoClaimResponse | null>(null)
+  const claimResult = ref<AppSumoClaimResponse | null>(loadSession<AppSumoClaimResponse>(RESULT_KEY))
+
+  function setClaimResult(result: AppSumoClaimResponse | null): void {
+    claimResult.value = result
+    // Only a new project's result carries secrets worth surviving a reload.
+    saveSession(RESULT_KEY, result?.key ? result : null)
+  }
   let lastClaimOpts: ClaimOpts | null = null
 
   // Show the activation screen instead of login/main app while on /appsumo
   // or while a redeemed license waits for its project (also after a reload).
-  const active = computed(() => pendingClaim.value !== null || onAppSumoPath.value)
+  const active = computed(() => pendingClaim.value !== null || claimResult.value !== null || onAppSumoPath.value)
 
   /** Reads `?code=` once, strips it (and `state=`) from the URL/history
    *  before any await, then redeems it. A fresh code from AppSumo replaces
@@ -103,7 +117,7 @@ export const useAppSumoStore = defineStore('appsumo', () => {
     claimRetryable.value = false
     try {
       const res = await publicClient().appsumoClaim(pendingClaim.value.claim_token, opts)
-      claimResult.value = res
+      setClaimResult(res)
       return res
     } catch (err) {
       if (!(err instanceof ApiClientError)) {
@@ -131,7 +145,7 @@ export const useAppSumoStore = defineStore('appsumo', () => {
    *  and leaves /appsumo behind. */
   function finish(): void {
     setPendingClaim(null)
-    claimResult.value = null
+    setClaimResult(null)
     claimError.value = null
     claimRetryable.value = false
     redeemError.value = null

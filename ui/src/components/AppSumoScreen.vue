@@ -14,22 +14,6 @@
             <p class="text-body-2 text-medium-emphasis">Activating your license…</p>
           </v-card-text>
 
-          <!-- Redeem failed -->
-          <v-card-text v-else-if="store.redeemError" class="pa-6">
-            <v-alert type="error" variant="tonal" density="compact">{{ store.redeemError }}</v-alert>
-          </v-card-text>
-
-          <!-- Nothing redeemed and no code in the URL: help text -->
-          <v-card-text v-else-if="!store.license" class="pa-6">
-            <p class="text-body-2 text-medium-emphasis">
-              Open your AppSumo account → Products → Impri → Activate to start.
-            </p>
-          </v-card-text>
-
-          <v-card-actions v-if="!store.redeeming && !revealKey" class="pa-4 pt-0">
-            <v-btn variant="text" :disabled="store.claiming" @click="store.finish()">Back to Impri</v-btn>
-          </v-card-actions>
-
           <!-- New project created: reveal key + recovery code once -->
           <template v-else-if="revealKey">
             <v-card-text class="pa-6">
@@ -89,6 +73,19 @@
               </v-btn>
             </v-card-actions>
           </template>
+
+          <!-- Redeem failed -->
+          <v-card-text v-else-if="store.redeemError" class="pa-6">
+            <v-alert type="error" variant="tonal" density="compact">{{ store.redeemError }}</v-alert>
+          </v-card-text>
+
+          <!-- Nothing redeemed and no code in the URL: help text -->
+          <v-card-text v-else-if="!store.license" class="pa-6">
+            <p class="text-body-2 text-medium-emphasis">
+              Open your AppSumo account → Products → Impri → Activate to start.
+            </p>
+          </v-card-text>
+
 
           <!-- License redeemed: choose where it goes -->
           <v-card-text v-else class="pa-6">
@@ -210,6 +207,10 @@
               </v-btn>
             </div>
           </v-card-text>
+
+          <v-card-actions v-if="!store.redeeming && !revealKey" class="pa-4 pt-0">
+            <v-btn variant="text" :disabled="store.claiming" @click="store.finish()">Back to Impri</v-btn>
+          </v-card-actions>
         </v-card>
       </v-col>
     </v-row>

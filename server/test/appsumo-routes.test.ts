@@ -465,6 +465,48 @@ describe('delivery order', () => {
   });
 });
 
+describe('claim waits for an applied webhook', () => {
+  it('a license only the REST API knows cannot be claimed until its webhook lands', async () => {
+    const { app, db, adminKey, projectId } = await setup();
+    const key = randomUUID();
+    stubAppSumo(key, { status: 'active', tier: 2 });
+    const r = await redeem(app);
+    expect(r.statusCode).toBe(200);
+    const early = await claim(app, r.json().claim_token, { key: adminKey });
+    expect(early.statusCode).toBe(409);
+    expect(early.json().reason).toBe('license_not_active');
+
+    await webhook(app, { license_key: key, event: 'activate', tier: 2, created_at: nextCreatedAt() });
+    const later = await claim(app, r.json().claim_token, { key: adminKey });
+    expect(later.statusCode).toBe(200);
+    expect(tierOf(db, projectId)).toBe('ltd_tier2');
+  });
+
+  it('a test license redeemed ahead of its webhook is never bound, whatever the order', async () => {
+    const { app, db, adminKey, projectId } = await setup();
+    const key = randomUUID();
+    stubAppSumo(key, { status: 'active', tier: 1 });
+    const r = await redeem(app);
+    expect((await claim(app, r.json().claim_token, { key: adminKey })).json().reason).toBe('license_not_active');
+    await webhook(app, { license_key: key, event: 'activate', tier: 1, test: true, created_at: nextCreatedAt() });
+    expect((await claim(app, r.json().claim_token, { key: adminKey })).json().reason).toBe('test_license');
+    expect(tierOf(db, projectId)).toBe('free');
+  });
+
+  it('two concurrent new-project claims with one token leave exactly one project', async () => {
+    const { app, db } = await setup();
+    const key = randomUUID();
+    await purchaseAndActivate(app, key);
+    stubAppSumo(key);
+    const token = (await redeem(app)).json().claim_token;
+    const before = (db.prepare('SELECT COUNT(*) AS c FROM projects').get() as { c: number }).c;
+    const results = await Promise.all([claim(app, token, { newProject: {} }), claim(app, token, { newProject: {} })]);
+    expect(results.map(r => r.statusCode).sort()).toEqual([200, 404]);
+    expect((db.prepare('SELECT COUNT(*) AS c FROM projects').get() as { c: number }).c).toBe(before + 1);
+    expect((db.prepare('SELECT COUNT(*) AS c FROM api_keys').get() as { c: number }).c).toBe(before + 1);
+  });
+});
+
 describe('claim body', () => {
   it('needs exactly one of an admin key and new_project', async () => {
     const { app, adminKey } = await setup();
