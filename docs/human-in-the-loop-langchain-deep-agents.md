@@ -8,7 +8,7 @@ Deep Agents pause a tool call with `interruptOn` and resume on approve, edit or 
 
 `createDeepAgent` adds LangChain's human-in-the-loop middleware when you pass `interruptOn` (`interrupt_on` in the Python package). When the model proposes a call to a listed tool, the run stops **before the tool executes**, saves its state to the checkpointer and returns `__interrupt__`. Each interrupt's `value` holds `actionRequests` (tool name and arguments, one per paused call) and `reviewConfigs` (the decisions allowed for each).
 
-The run continues only when you invoke the agent again on the same `thread_id` with `new Command({ resume: { decisions } })`: one decision per action request, in the same order.
+The run continues only when you invoke the agent again on the same `thread_id` with `new Command({ resume: { decisions } })`: one decision per action request, in the same order. For a Python agent built with `create_agent` and one interrupt per tool call, see [LangChain human-in-the-loop with an approval inbox](human-in-the-loop-for-langchain-agents.md).
 
 - `{ type: "approve" }` runs the call as proposed.
 - `{ type: "edit", editedAction: { name, args } }` runs it with different arguments.
