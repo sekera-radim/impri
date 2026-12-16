@@ -50,4 +50,4 @@ The agent works through its whole backlog overnight instead of blocking on the f
 
 ## CTA
 
-Free tier covers 100 approvals a month — plenty for a nightly run. [Try it free](https://app.impri.dev) or [read the human approval pattern](/docs/how-to-add-human-approval-to-an-ai-agent).
+Free tier covers 100 approvals a month — plenty for a nightly run. [Try it free](https://app.impri.dev/?signup=1) or [read the human approval pattern](/docs/how-to-add-human-approval-to-an-ai-agent).

@@ -48,4 +48,4 @@ The agent keeps drafting on its own schedule; nothing reaches a public channel u
 
 ## CTA
 
-Related: [Human approval before an agent posts to social media](/docs/human-approval-before-an-agent-posts-to-social-media) and [Approve AI-generated content before publishing](/docs/approve-ai-generated-content-before-publishing). [Try Impri free](https://app.impri.dev).
+Related: [Human approval before an agent posts to social media](/docs/human-approval-before-an-agent-posts-to-social-media) and [Approve AI-generated content before publishing](/docs/approve-ai-generated-content-before-publishing). [Try Impri free](https://app.impri.dev/?signup=1).

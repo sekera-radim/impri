@@ -312,13 +312,13 @@ CANCEL = (<span class="hljs-string">&quot;UPDATE orders SET status = &#x27;cance
 <p>On 2026-12-06: PostgreSQL 18.6 in Docker, Python 3.12 with psycopg 3.3.9 and httpx 0.29.0, and a local Impri server built from the repository. A script called the two functions above in place of a model (the agent&#39;s side is the same with any framework), and a reviewer key made the decisions through the API the inbox uses. Nine cards and 19 permission probes; every result above is what we observed.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="self-hosting">Self-host Impri</a> next to your database (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">start free on Impri Cloud</a>. Create an <code>actions</code> key for the agent and an admin key for the executor, call <code>propose_cancel</code> once, and the card appears in your inbox. The pattern behind it: <a href="the-propose-approve-execute-pattern">propose, approve, execute</a>; when the agent writes SQL itself, see <a href="approve-database-writes-from-an-ai-agent">gating database writes from an AI agent</a>.</p>
+<p><a href="self-hosting">Self-host Impri</a> next to your database (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fread-only-ai-agents-with-human-write-approval" target="_blank" rel="noopener">start free on Impri Cloud</a>. Create an <code>actions</code> key for the agent and an admin key for the executor, call <code>propose_cancel</code> once, and the card appears in your inbox. The pattern behind it: <a href="the-propose-approve-execute-pattern">propose, approve, execute</a>; when the agent writes SQL itself, see <a href="approve-database-writes-from-an-ai-agent">gating database writes from an AI agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fread-only-ai-agents-with-human-write-approval">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

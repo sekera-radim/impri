@@ -178,6 +178,14 @@ pre code.hljs{display:block;overflow-x:auto}
     <span class="hljs-attr">&quot;indie&quot;</span><span class="hljs-punctuation">:</span>  <span class="hljs-number">22</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;team&quot;</span><span class="hljs-punctuation">:</span>    <span class="hljs-number">5</span>
   <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;by_src&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;window_days&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;counts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+      <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;src&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>                     <span class="hljs-attr">&quot;count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">40</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;src&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/docs/quickstart&quot;</span><span class="hljs-punctuation">,</span>       <span class="hljs-attr">&quot;count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">12</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;src&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/&quot;</span><span class="hljs-punctuation">,</span>                      <span class="hljs-attr">&quot;count&quot;</span><span class="hljs-punctuation">:</span>  <span class="hljs-number">9</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;paid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">27</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;lifetime&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;activity&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
@@ -219,6 +227,10 @@ pre code.hljs{display:block;overflow-x:auto}
 <td>Breakdown of projects by current tier</td>
 </tr>
 <tr>
+<td><code>by_src</code></td>
+<td>Sign-ups by the impri.dev page that brought them, over <code>by_src.window_days</code> (default 30, <code>?days=1</code>–<code>90</code> on the request) — see below</td>
+</tr>
+<tr>
 <td><code>paid</code></td>
 <td>Count of indie + team projects</td>
 </tr>
@@ -248,6 +260,18 @@ pre code.hljs{display:block;overflow-x:auto}
 </tr>
 </tbody></table>
 </div>
+<h3 id="bysrc-sign-ups-by-page"><code>by_src</code> — sign-ups by page</h3>
+<p>Which page of impri.dev (an article, a use case, the homepage, …) the sign-up
+link was on, aggregated over a date window — counts only, never an e-mail,
+project id or key. The window defaults to the last 30 days; pass <code>?days=N</code>
+(1–90) on the request to change it, same clamp as <code>/v1/admin/stats/daily</code>.</p>
+<p><code>src</code> is <code>null</code> for sign-ups with no <code>src</code> (the curl example in
+<a href="quickstart">Quickstart</a>, the CLI, or any value that didn&#39;t pass
+<code>POST /v1/signup</code>&#39;s site-relative-path check: optional, max 200 chars,
+<code>/[A-Za-z0-9/_-]*</code> only — anything else is stored as <code>null</code> rather than
+rejecting the sign-up) and for every row that predates this field. It also
+excludes the operator&#39;s own project, same as <code>funnel</code> above.</p>
+<hr>
 <h3 id="funnel-activation-funnel"><code>funnel</code> — activation funnel</h3>
 <p>Every step below counts <strong>distinct projects</strong>, and every step <strong>excludes the
 operator&#39;s own project</strong> (<code>OPERATOR_PROJECT_ID</code>) so dogfooding never inflates
@@ -494,6 +518,7 @@ req = urllib.request.Request(
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#setup">Setup</a></li>
 <li class="ptoc-h2"><a href="#get-v1adminstats-platform-totals">GET /v1/admin/stats — platform totals</a></li>
+<li class="ptoc-h3"><a href="#bysrc-sign-ups-by-page">by_src — sign-ups by page</a></li>
 <li class="ptoc-h3"><a href="#funnel-activation-funnel">funnel — activation funnel</a></li>
 <li class="ptoc-h2"><a href="#post-v1admincomp-tier-grant-a-tier-without-stripe">POST /v1/admin/comp-tier — grant a tier without Stripe</a></li>
 <li class="ptoc-h2"><a href="#security-notes">Security notes</a></li>

@@ -48,4 +48,4 @@ The agent keeps drafting at full speed; nothing leaves your domain's mail server
 
 ## CTA
 
-Related: [Approve emails before your AI agent sends them](/docs/approve-emails-before-your-ai-agent-sends-them) and [Approve Slack messages from an AI agent](/docs/approve-slack-messages-from-an-ai-agent). [Try Impri free](https://app.impri.dev).
+Related: [Approve emails before your AI agent sends them](/docs/approve-emails-before-your-ai-agent-sends-them) and [Approve Slack messages from an AI agent](/docs/approve-slack-messages-from-an-ai-agent). [Try Impri free](https://app.impri.dev/?signup=1).

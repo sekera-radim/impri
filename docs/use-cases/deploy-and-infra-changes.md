@@ -48,4 +48,4 @@ Code review and tests keep running at agent speed; every change that touches rea
 
 ## CTA
 
-See also [Human approval before deploying code with an agent](/docs/human-approval-before-deploying-code-with-an-agent) and [Human approval for Terraform changes](/docs/human-approval-for-ai-agent-terraform-changes). [Try Impri free](https://app.impri.dev).
+See also [Human approval before deploying code with an agent](/docs/human-approval-before-deploying-code-with-an-agent) and [Human approval for Terraform changes](/docs/human-approval-for-ai-agent-terraform-changes). [Try Impri free](https://app.impri.dev/?signup=1).

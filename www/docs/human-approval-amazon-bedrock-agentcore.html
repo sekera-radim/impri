@@ -421,13 +421,13 @@ agentcore = boto3.client(<span class="hljs-string">&quot;bedrock-agentcore&quot;
 <p>Impri stores the card, notifies the people you&#39;ve set up, records who approved or rejected it and when, and calls your webhook. It doesn&#39;t call AWS, issue the refund or judge whether it&#39;s right: <code>payments.refund</code> does that inside your agent. The gate holds only if <code>issue_refund</code> is the agent&#39;s only way to move money, so keep the payment credentials out of every other tool.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, set <code>IMPRI_API_KEY</code>, <code>IMPRI_CALLBACK_URL</code> (the function URL) and <code>SESSION_DIR</code>, and ask the agent for a refund: the card appears in your inbox. To keep approvals on your own infrastructure, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code>. A blocking version for a Strands agent you watch run: <a href="human-in-the-loop-aws-strands-agents">Strands Agents</a>. The same pattern in other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-amazon-bedrock-agentcore" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, set <code>IMPRI_API_KEY</code>, <code>IMPRI_CALLBACK_URL</code> (the function URL) and <code>SESSION_DIR</code>, and ask the agent for a refund: the card appears in your inbox. To keep approvals on your own infrastructure, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code>. A blocking version for a Strands agent you watch run: <a href="human-in-the-loop-aws-strands-agents">Strands Agents</a>. The same pattern in other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-amazon-bedrock-agentcore">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

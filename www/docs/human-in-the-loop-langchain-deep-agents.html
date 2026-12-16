@@ -266,13 +266,13 @@ pre code.hljs{display:block;overflow-x:auto}
 <h2 id="what-impri-doesn39t-do-here">What Impri doesn&#39;t do here</h2>
 <p>Impri doesn&#39;t resume the graph or hold its state. The checkpointer holds the paused thread, and your driver resumes it. With <code>MemorySaver</code>, a restart loses the paused thread while its Impri card stays decidable, so production needs a persistent checkpointer. Polling every 10 seconds is the simple version; an Impri <a href="webhooks">webhook</a> can wake the driver instead. After the tool runs, <code>POST /v1/actions/:id/result</code> with <code>executed</code> or <code>execute_failed</code> puts the outcome next to the decision in the audit log.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put its API key in <code>IMPRI_API_KEY</code> and run the driver: the first paused call shows up as a card in the inbox and on your phone. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and point <code>IMPRI_BASE_URL</code> at it. For the same pause in a hand-built graph, see <a href="human-in-the-loop-langgraph">human-in-the-loop for LangGraph</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-langchain-deep-agents" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put its API key in <code>IMPRI_API_KEY</code> and run the driver: the first paused call shows up as a card in the inbox and on your phone. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and point <code>IMPRI_BASE_URL</code> at it. For the same pause in a hand-built graph, see <a href="human-in-the-loop-langgraph">human-in-the-loop for LangGraph</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-langchain-deep-agents">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

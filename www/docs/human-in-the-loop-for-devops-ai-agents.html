@@ -238,13 +238,13 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>An auto-approved action sends no notification; the <a href="audit-log">audit log</a> records which rule approved it, and the executor still checks the preview.</p>
 <h2 id="what-impri-does-not-do-here">What Impri does not do here</h2>
 <p>It doesn&#39;t check that a plan or command is correct: it shows it to a person. It isn&#39;t a policy engine: &quot;never touch IAM, whoever approves&quot; belongs in OPA or Sentinel before Impri. It never runs kubectl or terraform: your executor does, with credentials the agent never sees. Related: <a href="agentic-ai-safety-patterns">agentic AI safety patterns</a> and <a href="human-in-the-loop-for-ai-agent-incident-response">incident response agents</a>.</p>
-<p>Next: run the inbox next to your cluster with <a href="self-hosting">self-hosting</a> (<code>docker compose</code>, MIT core), or <a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">start free on the cloud</a> and point the executor at <code>https://api.impri.dev</code>.</p>
+<p>Next: run the inbox next to your cluster with <a href="self-hosting">self-hosting</a> (<code>docker compose</code>, MIT core), or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-devops-ai-agents" target="_blank" rel="noopener">start free on the cloud</a> and point the executor at <code>https://api.impri.dev</code>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-devops-ai-agents">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

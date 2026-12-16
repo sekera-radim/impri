@@ -293,13 +293,13 @@ agent = Agent(
 <h2 id="when-a-blocking-gate-in-the-tool-is-enough">When a blocking gate in the tool is enough</h2>
 <p>If someone answers within minutes and the process stays up (a local CLI agent), the tool can post the card and poll <code>GET /v1/actions/{id}</code> itself. Shorter, but the run lives in memory and a restart or deploy loses it. Anything that waits longer needs pause and resume.</p>
 <h2 id="next-step">Next step</h2>
-<p>Create a free project on <a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Impri Cloud</a>, copy its API key into <code>IMPRI_API_KEY</code> and run <code>triage.py start</code>; the first card shows up in your inbox. Prefer your own server? Follow <a href="self-hosting">self-hosting</a> and set <code>IMPRI_BASE_URL</code>. Building in TypeScript: the same flow with <code>needsApproval</code> is in <a href="human-approval-for-openai-agentkit">Human approval for OpenAI AgentKit</a>.</p>
+<p>Create a free project on <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-openai-agents-sdk" target="_blank" rel="noopener">Impri Cloud</a>, copy its API key into <code>IMPRI_API_KEY</code> and run <code>triage.py start</code>; the first card shows up in your inbox. Prefer your own server? Follow <a href="self-hosting">self-hosting</a> and set <code>IMPRI_BASE_URL</code>. Building in TypeScript: the same flow with <code>needsApproval</code> is in <a href="human-approval-for-openai-agentkit">Human approval for OpenAI AgentKit</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-openai-agents-sdk">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

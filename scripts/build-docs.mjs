@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 import { marked, Renderer } from 'marked';
 import hljs from 'highlight.js';
 import { pickRelated } from './related-docs.mjs';
+import { signupHref, withSignupSrc } from './signup-link.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = dirname(__filename);
@@ -455,12 +456,12 @@ function buildFooter() {
 // Unlisted pages are the long-tail articles readers land on from search; NAV
 // pages are product docs that already sit inside the docs navigation. Limits
 // match FREE in server/src/billing.ts and docs/billing.md.
-function buildArticleCta(root) {
+function buildArticleCta(root, path) {
   return `<aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="${signupHref(path)}">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="${root}docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="${root}docs/self-hosting">Self-host guide</a>
   </div>
@@ -598,7 +599,7 @@ ${buildNav(root)}
       <span>${escHtml(title)}</span>
     </nav>
     ${bodyHtml}
-    ${unlisted ? buildArticleCta(root) : ''}
+    ${unlisted ? buildArticleCta(root, `/docs/${slug}`) : ''}
     ${relatedHtml}
   </main>
 
@@ -733,7 +734,9 @@ function main() {
       console.log(`  note: ${slug}.md not in NAV — rendering unlisted`);
     }
     // Keep the H1 as the visible document heading; the breadcrumb gives context.
-    const contentHtml = addHeadingIds(marked.parse(readFileSync(file, 'utf8')));
+    // A few pages hardcode the cloud sign-up link in their markdown body
+    // instead of relying on buildArticleCta(); give those the same `src`.
+    const contentHtml = withSignupSrc(addHeadingIds(marked.parse(readFileSync(file, 'utf8'))), `/docs/${slug}`);
     return {
       slug, meta, contentHtml,
       title:    extractTitle(contentHtml),

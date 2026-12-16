@@ -175,7 +175,7 @@ pre code.hljs{display:block;overflow-x:auto}
   <span class="hljs-attr">&quot;recovery_code&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;note&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Store this key and recovery code securely — they will not be shown again.&quot;</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
-<p>Save both — the key is shown once. (Prefer clicking through instead? Go to <a href="https://app.impri.dev" target="_blank" rel="noopener">app.impri.dev</a> and use the <strong>Create an API key</strong> button — same result.)</p>
+<p>Save both — the key is shown once. (Prefer clicking through instead? Go to <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fquickstart" target="_blank" rel="noopener">app.impri.dev</a> and use the <strong>Create an API key</strong> button — same result.)</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-built_in">export</span> AGENT_KEY=<span class="hljs-string">&quot;im_&lt;your-key-from-the-response&gt;&quot;</span></code></pre></div>
 <p>This key has full <code>admin</code> scope, which is fine to start. Once you&#39;re wiring up a real agent, create a narrower <code>actions</code>-scoped key instead — see <a href="api-keys">API keys & scopes</a>.</p>
 <h3 id="2-submit-an-action-for-approval">2. Submit an action for approval</h3>

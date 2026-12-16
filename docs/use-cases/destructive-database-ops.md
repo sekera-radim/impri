@@ -48,4 +48,4 @@ impri_report_result({
 
 ## CTA
 
-See the full pattern in [Gate database writes from an AI agent](/docs/approve-database-writes-from-an-ai-agent), or [try Impri free](https://app.impri.dev).
+See the full pattern in [Gate database writes from an AI agent](/docs/approve-database-writes-from-an-ai-agent), or [try Impri free](https://app.impri.dev/?signup=1).

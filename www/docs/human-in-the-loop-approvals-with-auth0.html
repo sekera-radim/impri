@@ -272,13 +272,13 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
 <p>On 2026-12-07: Python 3.12 with httpx and a local Impri server built from the repository. A script called the two functions in place of a model and used a stand-in payment function that returns the same refund for the same idempotency key, as payment APIs such as <a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">Stripe's</a> do. A reviewer key made the decisions through the API the inbox uses. We did not run the Auth0 side: no Auth0 tenant was used, and everything about Auth0 above comes from its documentation on the date given.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a> or <a href="self-hosting">self-host it</a>, create an <code>actions</code> key for the tool, and call <code>propose_refund</code> once: the card shows up in your inbox. Point the <a href="webhooks">decision webhook</a> at the executor, and keep Auth0 for the approvals that belong to the account holder.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-approvals-with-auth0" target="_blank" rel="noopener">Start free on Impri Cloud</a> or <a href="self-hosting">self-host it</a>, create an <code>actions</code> key for the tool, and call <code>propose_refund</code> once: the card shows up in your inbox. Point the <a href="webhooks">decision webhook</a> at the executor, and keep Auth0 for the approvals that belong to the account holder.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-approvals-with-auth0">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

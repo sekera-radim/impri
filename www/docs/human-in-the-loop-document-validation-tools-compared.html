@@ -325,13 +325,13 @@ MIN_CONFIDENCE = <span class="hljs-number">0.90</span>
 <p>On 2026-12-09: Python 3.12 with httpx 0.28.1, a local Impri server built from the repository, SQLite as the accounting system, and a reviewer key deciding through the API the inbox calls. Ten scenarios and five cards; every result above is what we observed.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="self-hosting">Self-host Impri</a> (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">start free on Impri Cloud</a>, create an <code>actions</code> key for the pipeline, and send one low-confidence invoice through <code>request_review</code>: the card appears in your <a href="inbox">inbox</a>. When the document is an invoice that also needs a payment decision, see <a href="approve-ai-agent-expense-reports-and-invoices">approving AI agent invoices and expense reports</a>; for corrections to text rather than fields, <a href="edit-ai-agent-drafts-before-approving">editing an agent's draft before approving</a>.</p>
+<p><a href="self-hosting">Self-host Impri</a> (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-document-validation-tools-compared" target="_blank" rel="noopener">start free on Impri Cloud</a>, create an <code>actions</code> key for the pipeline, and send one low-confidence invoice through <code>request_review</code>: the card appears in your <a href="inbox">inbox</a>. When the document is an invoice that also needs a payment decision, see <a href="approve-ai-agent-expense-reports-and-invoices">approving AI agent invoices and expense reports</a>; for corrections to text rather than fields, <a href="edit-ai-agent-drafts-before-approving">editing an agent's draft before approving</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-document-validation-tools-compared">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

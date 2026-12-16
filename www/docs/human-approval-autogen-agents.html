@@ -371,13 +371,13 @@ TASK = <span class="hljs-string">&quot;Delete archives in ./artifacts older than
 <h2 id="what-impri-does-and-doesn39t-do">What Impri does and doesn&#39;t do</h2>
 <p>Impri shows the code to a person and records who approved or rejected it and when. It doesn&#39;t read the code, judge whether it is safe, or run it: <code>LocalCommandLineCodeExecutor</code> runs it on your machine, and AutoGen itself warns that it recommends <code>DockerCommandLineCodeExecutor</code> instead (we tested the local one). The gate only holds if this runner is the only agent in the team that can execute code.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope and run the team on a scratch directory: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-microsoft-agent-framework">Microsoft Agent Framework</a>, <a href="human-in-the-loop-semantic-kernel">Semantic Kernel</a>, <a href="human-approval-for-crewai-agents">CrewAI</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-autogen-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope and run the team on a scratch directory: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-microsoft-agent-framework">Microsoft Agent Framework</a>, <a href="human-in-the-loop-semantic-kernel">Semantic Kernel</a>, <a href="human-approval-for-crewai-agents">CrewAI</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-autogen-agents">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

@@ -364,13 +364,13 @@ RUNS.mkdir(exist_ok=<span class="hljs-literal">True</span>)
 <h2 id="what-impri-does-here">What Impri does here</h2>
 <p>Impri stores the card, notifies your reviewers, keeps their edit and decision, and records the result. It never reads or writes your wiki: <code>publish_to_wiki</code> is your code and runs only after the tool has read <code>approved</code> from Impri. An agent key needs only the <code>actions</code> scope. Replayed POSTs pass the same checks as new cards: they count toward the 60 requests per minute per key, and on Impri Cloud, once a project has used its plan&#39;s monthly approvals, they get a 402, which the tool raises as an error instead of publishing.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, put a harmless <code>publish_to_wiki</code> in place and run <code>start</code>: the card appears in your inbox. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. On LangGraph instead? The same pattern with <code>interrupt()</code> is in <a href="human-in-the-loop-langgraph">Human-in-the-loop for LangGraph</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-llamaindex-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, put a harmless <code>publish_to_wiki</code> in place and run <code>start</code>: the card appears in your inbox. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. On LangGraph instead? The same pattern with <code>interrupt()</code> is in <a href="human-in-the-loop-langgraph">Human-in-the-loop for LangGraph</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-llamaindex-agents">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

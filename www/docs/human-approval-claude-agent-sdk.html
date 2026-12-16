@@ -373,13 +373,13 @@ pre code.hljs{display:block;overflow-x:auto}
 <h2 id="which-one-to-use">Which one to use</h2>
 <p>Option 1 when the agent&#39;s process stays up during the review. Option 2 for jobs, serverless functions and anything that restarts: nothing waits in memory, and the reviewer can answer the next morning. An agent key needs only the <code>actions</code> scope; <code>POST /v1/actions</code> allows 60 requests per minute per key. Impri holds the decision and never runs the command: Claude Code does, and the gate covers only calls that reach your callback or hook.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run Option 1 with a harmless command: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. On the Anthropic Messages API with your own tool loop instead of the Agent SDK? The <a href="claude-agent-sdk">tool_use wrapper</a> gates each call there.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-claude-agent-sdk" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run Option 1 with a harmless command: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. On the Anthropic Messages API with your own tool loop instead of the Agent SDK? The <a href="claude-agent-sdk">tool_use wrapper</a> gates each call there.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-claude-agent-sdk">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

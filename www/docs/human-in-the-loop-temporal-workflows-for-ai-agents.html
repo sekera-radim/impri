@@ -390,13 +390,13 @@ http
 <p>Leave out <code>callback_url</code>, the receiver and the signal, and shorten the timer to a minute: the loop then polls <code>GET /v1/actions/:id</code>. That&#39;s fine for a few waiting workflows; with many, the webhook saves a request per workflow per minute.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p>Create a free project on <a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Impri Cloud</a>: the key you get is the project&#39;s admin key, so it can create cards and read the <code>webhook_secret</code>. Start one workflow and the card appears in your inbox. Prefer your own infrastructure? <a href="self-hosting">Self-hosting</a> runs the same API with Docker Compose. The request and decision fields are explained in <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>, and the webhook format in <a href="webhooks">webhooks</a>.</p>
+<p>Create a free project on <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-temporal-workflows-for-ai-agents" target="_blank" rel="noopener">Impri Cloud</a>: the key you get is the project&#39;s admin key, so it can create cards and read the <code>webhook_secret</code>. Start one workflow and the card appears in your inbox. Prefer your own infrastructure? <a href="self-hosting">Self-hosting</a> runs the same API with Docker Compose. The request and decision fields are explained in <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>, and the webhook format in <a href="webhooks">webhooks</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-temporal-workflows-for-ai-agents">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

@@ -27,6 +27,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { marked, Renderer } from 'marked';
 import hljs from 'highlight.js';
+import { signupHref, withSignupSrc } from './signup-link.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'docs', 'use-cases');
@@ -34,7 +35,6 @@ const WWW = join(ROOT, 'www');
 const ORIGIN = 'https://impri.dev';
 const SHOTS_DIR = join(WWW, 'assets', 'screens');
 const OG_DEFAULT = `${ORIGIN}/assets/og/og-default.png`;
-const SIGNUP = 'https://app.impri.dev/?signup=1';
 const GITLAB = 'https://gitlab.com/sekera.radim/impri';
 
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -98,7 +98,7 @@ const FAVICON_LINKS = `<link rel="icon" href="/favicon.svg" type="image/svg+xml"
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">`;
 
-function navHtml(active) {
+function navHtml(active, path) {
   const isActive = (name) => (active === name ? ' active-nav' : '');
   return `<nav class="nav scrolled" id="nav">
     <div class="wrap nav-inner">
@@ -109,7 +109,7 @@ function navHtml(active) {
         <a class="link${isActive('agents')}" href="/agents">Agents</a>
         <a class="link" href="/pricing">Pricing</a>
         <a class="link${isActive('docs')}" href="/docs">Docs</a>
-        <a class="btn btn-primary btn-sm" href="${SIGNUP}">Get started</a>
+        <a class="btn btn-primary btn-sm" href="${signupHref(path)}">Get started</a>
       </div>
     </div>
   </nav>`;
@@ -190,7 +190,7 @@ function renderUseCasePage(page, slug, allPages) {
       <figcaption>${escHtml(shot.caption)}</figcaption>
     </figure>` : '';
   return `${headHtml({ title: `${page.title} — Impri`, description: page.description, path, jsonLd })}
-${navHtml('use-cases')}
+${navHtml('use-cases', path)}
   <header class="hero uc-hero" id="top">
     <div class="wrap" style="max-width:820px">
       <nav class="uc-crumbs reveal" aria-label="Breadcrumb"><a href="/">Impri</a> › <a href="/use-cases">Use cases</a></nav>
@@ -198,7 +198,7 @@ ${navHtml('use-cases')}
       <h1 class="reveal" data-delay="1" style="margin-top:18px">${escHtml(page.h1)}</h1>
       <div class="lede reveal uc-intro" data-delay="2">${md(page.intro)}</div>
       <div class="hero-cta reveal" data-delay="3">
-        <a class="btn btn-primary magnetic" href="${SIGNUP}">Try it free ${ARROW_SVG}</a>
+        <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
         <a class="btn btn-ghost magnetic" href="${GITLAB}">Self-host instead</a>
       </div>
     </div>
@@ -243,9 +243,9 @@ ${navHtml('use-cases')}
   <section class="section" id="cta">
     <div class="wrap">
       <div class="cta-band reveal">
-        <div class="uc-prose" style="margin:0 auto 20px;text-align:center">${md(page.sections['CTA'])}</div>
+        <div class="uc-prose" style="margin:0 auto 20px;text-align:center">${withSignupSrc(md(page.sections['CTA']), path)}</div>
         <div class="cta-btns">
-          <a class="btn btn-primary magnetic" href="${SIGNUP}">Try it free ${ARROW_SVG}</a>
+          <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
           <a class="btn btn-ghost magnetic" href="${GITLAB}">Self-host instead</a>
         </div>
       </div>
@@ -275,7 +275,7 @@ function renderHub(pages) {
   ];
   const cards = pages.map((p, i) => `<a class="feature uc-card reveal" data-delay="${(i % 3) + 1}" href="/use-cases/${p.slug}"><h3>${escHtml(p.page.h1)}</h3><p>${escHtml(p.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
   return `${headHtml({ title, description, path, jsonLd })}
-${navHtml('use-cases')}
+${navHtml('use-cases', path)}
   <header class="hero uc-hero" id="top">
     <div class="wrap" style="max-width:820px">
       <span class="eyebrow reveal">Use cases</span>
@@ -291,7 +291,7 @@ ${navHtml('use-cases')}
       <h2 style="font-size:clamp(24px,3.2vw,34px)">Not seeing your case?</h2>
       <p>The pattern is the same everywhere — propose, wait for a human, then act. <a href="/docs/how-to-add-human-approval-to-an-ai-agent" style="color:#a5b4fc">Read the general pattern</a>.</p>
       <div class="cta-btns">
-        <a class="btn btn-primary magnetic" href="${SIGNUP}">Try it free ${ARROW_SVG}</a>
+        <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
         <a class="btn btn-ghost magnetic" href="${GITLAB}">Self-host instead</a>
       </div>
     </div></div>
@@ -369,14 +369,14 @@ impri_await_decision({ action_id, timeout_s })
 
 impri_report_result({ action_id, status: "executed" | "execute_failed", detail })`;
   return `${headHtml({ title, description, path, jsonLd })}
-${navHtml('agents')}
+${navHtml('agents', path)}
   <header class="hero uc-hero" id="top">
     <div class="wrap" style="max-width:820px">
       <span class="eyebrow reveal">For Claude Code, Codex, Cursor, Windsurf and any MCP agent</span>
       <h1 class="reveal" data-delay="1" style="margin-top:18px">Give your agent a way to ask a human first.</h1>
       <div class="lede reveal" data-delay="2">Impri is an MCP server with 8 tools: propose an action, wait for a decision, report what happened. Your agent keeps doing everything else at full speed — it only stops at the door marked "real side effect."</div>
       <div class="hero-cta reveal" data-delay="3">
-        <a class="btn btn-primary magnetic" href="${SIGNUP}">Get started free ${ARROW_SVG}</a>
+        <a class="btn btn-primary magnetic" href="${signupHref(path)}">Get started free ${ARROW_SVG}</a>
         <a class="btn btn-ghost magnetic" href="${GITLAB}">Self-host instead</a>
       </div>
     </div>
@@ -418,7 +418,7 @@ ${navHtml('agents')}
     <div class="wrap"><div class="cta-band reveal">
       <h2>Give your agent hands — <span class="gradient-text">and a conscience.</span></h2>
       <div class="cta-btns">
-        <a class="btn btn-primary magnetic" href="${SIGNUP}">Get started free</a>
+        <a class="btn btn-primary magnetic" href="${signupHref(path)}">Get started free</a>
         <a class="btn btn-ghost magnetic" href="${GITLAB}">Self-host instead</a>
       </div>
     </div></div>

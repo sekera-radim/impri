@@ -49,4 +49,4 @@ Routine, in-policy refunds still flow at the speed a support agent promises. Eve
 
 ## CTA
 
-Related: [Approve refunds issued by an AI support agent](/docs/approve-refunds-issued-by-an-ai-support-agent) and [Human approval for fintech AI agents](/docs/human-approval-for-fintech-ai-agents). [Try Impri free](https://app.impri.dev).
+Related: [Approve refunds issued by an AI support agent](/docs/approve-refunds-issued-by-an-ai-support-agent) and [Human approval for fintech AI agents](/docs/human-approval-for-fintech-ai-agents). [Try Impri free](https://app.impri.dev/?signup=1).

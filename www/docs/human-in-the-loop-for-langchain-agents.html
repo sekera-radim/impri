@@ -303,13 +303,13 @@ claims.execute(<span class="hljs-string">&quot;CREATE TABLE IF NOT EXISTS resume
 <h2 id="what-impri-doesn39t-do-here">What Impri doesn&#39;t do here</h2>
 <p>Impri doesn&#39;t run your tool, hold the agent&#39;s state or resume the thread. The checkpointer keeps the paused run and <code>wake()</code> resumes it. Impri holds the pending call, shows it in the inbox and on the reviewer&#39;s phone, records who decided and when, and expires it after <code>expires_in</code>. The result you report sits next to the decision in the <a href="audit-log">audit log</a>. For the same pattern in a Deep Agents project, see <a href="human-in-the-loop-langchain-deep-agents">Deep Agents human-in-the-loop</a>. For a hand-built graph, see <a href="human-in-the-loop-langgraph">LangGraph checkpoints</a>.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put the API key in <code>IMPRI_API_KEY</code> and run <code>python approvals.py start &quot;Email the customer about their refund&quot;</code>: the paused call shows up as a card in the inbox. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and set <code>IMPRI_BASE_URL</code>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-langchain-agents" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put the API key in <code>IMPRI_API_KEY</code> and run <code>python approvals.py start &quot;Email the customer about their refund&quot;</code>: the paused call shows up as a card in the inbox. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and set <code>IMPRI_BASE_URL</code>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-langchain-agents">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

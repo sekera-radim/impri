@@ -367,13 +367,13 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri never runs the refund: the AI SDK runs <code>execute</code> in your process. Impri holds the card, records the decision, expires it after <code>expires_in</code> and stores the outcome you report. When the user in a chat approves their own action, <code>useChat</code> alone is enough; Impri is for approvals that belong to someone else.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> with a stand-in <code>payments.refund</code>: the card appears in your inbox, and the next <code>wake()</code> after you approve finishes the run. To keep everything local, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. In LangGraph.js the same pattern is <a href="human-in-the-loop-langgraph">a checkpointed interrupt with an approval inbox</a>; for a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-vercel-ai-sdk" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> with a stand-in <code>payments.refund</code>: the card appears in your inbox, and the next <code>wake()</code> after you approve finishes the run. To keep everything local, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. In LangGraph.js the same pattern is <a href="human-in-the-loop-langgraph">a checkpointed interrupt with an approval inbox</a>; for a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
   <p>Start on Impri Cloud: the Free tier includes 100 approvals a month. Or self-host the MIT-licensed core with Docker Compose, with no tier limits.</p>
   <div class="doc-cta-actions">
-    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1">Start free on Impri Cloud</a>
+    <a class="btn btn-primary btn-sm" href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-vercel-ai-sdk">Start free on Impri Cloud</a>
     <a class="btn btn-ghost btn-sm" href="../docs/quickstart">Quick start</a>
     <a class="btn btn-ghost btn-sm" href="../docs/self-hosting">Self-host guide</a>
   </div>

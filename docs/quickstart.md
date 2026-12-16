@@ -32,7 +32,7 @@ Response (`201 Created`):
 }
 ```
 
-Save both — the key is shown once. (Prefer clicking through instead? Go to [app.impri.dev](https://app.impri.dev) and use the **Create an API key** button — same result.)
+Save both — the key is shown once. (Prefer clicking through instead? Go to [app.impri.dev](https://app.impri.dev/?signup=1) and use the **Create an API key** button — same result.)
 
 ```bash
 export AGENT_KEY="im_<your-key-from-the-response>"
