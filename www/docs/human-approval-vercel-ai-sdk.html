@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Approval for the Vercel AI SDK — Impri Docs</title>
-<meta name="description" content="Gate risky tool calls in the Vercel AI SDK behind human approval — pause execution until a reviewer approves, edits, or rejects the draft first.">
+<title>Vercel AI SDK Human-in-the-Loop With toolApproval — Impri Docs</title>
+<meta name="description" content="AI SDK 7's toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human Approval for the Vercel AI SDK — Impri Docs">
-<meta property="og:description" content="Gate risky tool calls in the Vercel AI SDK behind human approval — pause execution until a reviewer approves, edits, or rejects the draft first.">
+<meta property="og:title" content="Vercel AI SDK Human-in-the-Loop With toolApproval — Impri Docs">
+<meta property="og:description" content="AI SDK 7's toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-approval-vercel-ai-sdk">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-vercel-ai-sdk">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for the Vercel AI SDK","description":"Gate risky tool calls in the Vercel AI SDK behind human approval — pause execution until a reviewer approves, edits, or rejects the draft first.","url":"https://impri.dev/docs/human-approval-vercel-ai-sdk","inLanguage":"en","datePublished":"2026-07-17","dateModified":"2026-07-17","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for the Vercel AI SDK"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Vercel AI SDK Human-in-the-Loop With toolApproval","description":"AI SDK 7's toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.","url":"https://impri.dev/docs/human-approval-vercel-ai-sdk","inLanguage":"en","datePublished":"2026-07-17","dateModified":"2026-12-16","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Vercel AI SDK Human-in-the-Loop With toolApproval"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,109 +151,223 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human Approval for the Vercel AI SDK</span>
+      <span>Vercel AI SDK Human-in-the-Loop With toolApproval</span>
     </nav>
-    <h1>Human Approval for the Vercel AI SDK</h1>
-<p class="doc-updated">Updated <time datetime="2026-07-17">2026-07-17</time></p>
-<p>Gate risky tool calls in the Vercel AI SDK behind human approval — pause execution until a reviewer approves, edits, or rejects the draft first.</p>
+    <h1>Vercel AI SDK Human-in-the-Loop With toolApproval</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-16">2026-12-16</time></p>
+<p>AI SDK 7&#39;s toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.</p>
 <hr>
-<h2 id="where-the-gate-belongs">Where the gate belongs</h2>
-<p>The <code>ai</code> package runs tools as plain async functions passed to <code>generateText</code> or <code>streamText</code>. Most tools are safe to let run unattended — a lookup, a read-only API call. A smaller set reach into the world in ways you cannot take back: issuing a refund, sending an email, posting to a customer. Those are the ones worth pausing on.</p>
-<p>There is no special SDK feature needed for this. A tool&#39;s <code>execute</code> function can <code>await</code> anything, including a call that blocks on a human decision. As long as the side effect happens inside <code>execute</code> — not before it — the tool call itself becomes the gate.</p>
+<h2 id="what-the-ai-sdk-does-and-what-it-leaves-to-you">What the AI SDK does, and what it leaves to you</h2>
+<p>Since AI SDK 7 (<code>ai</code> 7.0.0, June 2026), approval is a setting of the call: <code>toolApproval</code> on <code>generateText</code>, <code>streamText</code> or <code>ToolLoopAgent</code>. The <a href="https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0" target="_blank" rel="noopener">migration guide</a> is explicit: &quot;The <code>needsApproval</code> property on <code>tool()</code> and <code>dynamicTool()</code> is deprecated in AI SDK 7 for <code>generateText</code>, <code>streamText</code>, and <code>ToolLoopAgent</code>.&quot; Each tool gets <code>&#39;not-applicable&#39;</code> (run it), <code>&#39;approved&#39;</code> or <code>&#39;denied&#39;</code> (decided automatically), <code>&#39;user-approval&#39;</code>, or a function that returns one at call time.</p>
+<p>A manual approval blocks nothing. The <a href="https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling" target="_blank" rel="noopener">tool calling docs</a>: &quot;generateText and streamText don&#39;t pause execution. Instead, they complete and return tool-approval-request parts in the result content.&quot; You add a <code>tool-approval-response</code> to the messages and call the model again. The docs&#39; examples answer from the same process or from a chat UI (<code>useChat</code> with <code>addToolApprovalResponse</code>).</p>
+<p>A support agent working a ticket queue has no chat window; the person who approves a $120 refund answers an hour later. You still need a place to show the request, a place for the history to wait, and a process to resume it. Below, Impri shows it and two functions do the rest. We ran every line with <code>ai</code> 7.1.7 (released 2026-12-15) against a local Impri server.</p>
 <hr>
-<h2 id="scenario-refunds-from-a-support-inbox">Scenario: refunds from a support inbox</h2>
-<p>A support-triage agent reads incoming tickets and, when a customer clearly deserves one, issues a Stripe refund. Refunds are exactly the kind of action you don&#39;t want an LLM approving on its own: wrong charge ID, wrong amount, or a customer who talked the model into a refund it shouldn&#39;t have granted are all real failure modes.</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { generateText, tool, stepCountIs } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;ai&#x27;</span>
-<span class="hljs-keyword">import</span> { openai } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;@ai-sdk/openai&#x27;</span>
-<span class="hljs-keyword">import</span> { z } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;zod&#x27;</span>
-<span class="hljs-keyword">import</span> <span class="hljs-title class_">Stripe</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;stripe&#x27;</span>
+<h2 id="the-agent-refunds-over-50-wait-for-a-person">The agent: refunds over $50 wait for a person</h2>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { generateText, isStepCount, tool, <span class="hljs-keyword">type</span> <span class="hljs-title class_">ModelMessage</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;ai&quot;</span>;
+<span class="hljs-keyword">import</span> { openai } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@ai-sdk/openai&quot;</span>;
+<span class="hljs-keyword">import</span> { z } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;zod&quot;</span>;
+<span class="hljs-keyword">import</span> { mkdir, readFile, rename, writeFile } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node:fs/promises&quot;</span>;
+<span class="hljs-keyword">import</span> { payments } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./payments.js&quot;</span>; <span class="hljs-comment">// your payment client</span>
 
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_API_KEY</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_API_KEY</span>!
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_BASE</span> = <span class="hljs-string">&#x27;https://api.impri.dev&#x27;</span>
-<span class="hljs-keyword">const</span> stripe = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Stripe</span>(process.<span class="hljs-property">env</span>.<span class="hljs-property">STRIPE_SECRET_KEY</span>!)
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI</span> = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_BASE_URL</span> ?? <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> headers = { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>, <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span> };
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">pushAndAwait</span>(<span class="hljs-params"><span class="hljs-attr">kind</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">title</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">body</span>: <span class="hljs-built_in">string</span></span>) {
-  <span class="hljs-keyword">const</span> created = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions`</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-    <span class="hljs-attr">headers</span>: {
-      <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_API_KEY}</span>`</span>,
-      <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span>,
+<span class="hljs-keyword">const</span> issueRefund = <span class="hljs-title function_">tool</span>({
+  <span class="hljs-attr">description</span>: <span class="hljs-string">&quot;Refund part or all of a card charge.&quot;</span>,
+  <span class="hljs-attr">inputSchema</span>: z.<span class="hljs-title function_">object</span>({ <span class="hljs-attr">chargeId</span>: z.<span class="hljs-title function_">string</span>(), <span class="hljs-attr">amountCents</span>: z.<span class="hljs-title function_">number</span>().<span class="hljs-title function_">int</span>().<span class="hljs-title function_">positive</span>(), <span class="hljs-attr">reason</span>: z.<span class="hljs-title function_">string</span>() }),
+  <span class="hljs-comment">// Same tool call, same key: the payment provider refunds once even if a wake runs this twice.</span>
+  <span class="hljs-attr">execute</span>: <span class="hljs-function">(<span class="hljs-params">{ chargeId, amountCents }, { toolCallId }</span>) =&gt;</span>
+    payments.<span class="hljs-title function_">refund</span>({ chargeId, amountCents, <span class="hljs-attr">idempotencyKey</span>: <span class="hljs-string">`refund:<span class="hljs-subst">${toolCallId}</span>`</span> }),
+});
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">step</span>(<span class="hljs-params"><span class="hljs-attr">messages</span>: <span class="hljs-title class_">ModelMessage</span>[]</span>) {
+  <span class="hljs-keyword">return</span> <span class="hljs-title function_">generateText</span>({
+    <span class="hljs-attr">model</span>: <span class="hljs-title function_">openai</span>(<span class="hljs-string">&quot;gpt-5.4-mini&quot;</span>),
+    <span class="hljs-attr">system</span>: <span class="hljs-string">&quot;You handle refund requests. If a refund is not approved, do not retry it; say a person will follow up.&quot;</span>,
+    <span class="hljs-attr">tools</span>: { issueRefund },
+    <span class="hljs-attr">toolApproval</span>: {
+      <span class="hljs-attr">issueRefund</span>: <span class="hljs-function">(<span class="hljs-params">{ amountCents }</span>) =&gt;</span>
+        amountCents &gt; <span class="hljs-number">5000</span> ? { <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;user-approval&quot;</span>, <span class="hljs-attr">reason</span>: <span class="hljs-string">&quot;Refunds over $50 need a person&quot;</span> } : <span class="hljs-literal">undefined</span>,
     },
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-      kind,
-      title,
-      <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&#x27;markdown&#x27;</span>, body },
-      <span class="hljs-attr">expires_in</span>: <span class="hljs-number">3600</span>,
-      <span class="hljs-attr">editable</span>: [<span class="hljs-string">&#x27;preview.body&#x27;</span>],
-    }),
-  }).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>())
+    <span class="hljs-attr">experimental_toolApprovalSecret</span>: process.<span class="hljs-property">env</span>.<span class="hljs-property">TOOL_APPROVAL_SECRET</span>, <span class="hljs-comment">// signs the stored request</span>
+    <span class="hljs-attr">stopWhen</span>: <span class="hljs-title function_">isStepCount</span>(<span class="hljs-number">5</span>), <span class="hljs-comment">// small refunds run unasked, then the model writes the reply</span>
+    messages,
+  });
+}
 
-  <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {
-    <span class="hljs-keyword">const</span> poll = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">${created.id}</span>`</span>, {
-      <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_API_KEY}</span>`</span> },
-    }).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>())
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">type</span> <span class="hljs-title class_">Conversation</span> = { <span class="hljs-attr">messages</span>: <span class="hljs-title class_">ModelMessage</span>[]; <span class="hljs-attr">cards</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>&gt; }; <span class="hljs-comment">// approvalId -&gt; Impri action id</span>
 
-    <span class="hljs-keyword">if</span> (poll.<span class="hljs-property">status</span> !== <span class="hljs-string">&#x27;pending&#x27;</span>) <span class="hljs-keyword">return</span> { <span class="hljs-attr">actionId</span>: created.<span class="hljs-property">id</span>, poll }
-    <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">resolve</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(resolve, <span class="hljs-number">10_000</span>))
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">load</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span></span>): <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-title class_">Conversation</span>&gt; {
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(<span class="hljs-keyword">await</span> <span class="hljs-title function_">readFile</span>(<span class="hljs-string">`conversations/<span class="hljs-subst">${id}</span>.json`</span>, <span class="hljs-string">&quot;utf8&quot;</span>));
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">save</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">conv</span>: <span class="hljs-title class_">Conversation</span></span>) {
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">mkdir</span>(<span class="hljs-string">&quot;conversations&quot;</span>, { <span class="hljs-attr">recursive</span>: <span class="hljs-literal">true</span> });
+  <span class="hljs-keyword">const</span> tmp = <span class="hljs-string">`conversations/<span class="hljs-subst">${id}</span>.json.<span class="hljs-subst">${process.pid}</span>.tmp`</span>;
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">writeFile</span>(tmp, <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(conv));
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">rename</span>(tmp, <span class="hljs-string">`conversations/<span class="hljs-subst">${id}</span>.json`</span>);
+}
+
+<span class="hljs-comment">// Approval requests in the history that have no response yet, with the tool call they are for.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">openRequests</span>(<span class="hljs-params"><span class="hljs-attr">messages</span>: <span class="hljs-title class_">ModelMessage</span>[]</span>) {
+  <span class="hljs-keyword">const</span> calls = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Map</span>&lt;<span class="hljs-built_in">string</span>, { <span class="hljs-attr">toolName</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">input</span>: <span class="hljs-built_in">unknown</span> }&gt;();
+  <span class="hljs-keyword">const</span> open = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Map</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>&gt;(); <span class="hljs-comment">// approvalId -&gt; toolCallId</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> m <span class="hljs-keyword">of</span> messages) {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> m.<span class="hljs-property">content</span> === <span class="hljs-string">&quot;string&quot;</span>) <span class="hljs-keyword">continue</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> part <span class="hljs-keyword">of</span> m.<span class="hljs-property">content</span>) {
+      <span class="hljs-keyword">if</span> (part.<span class="hljs-property">type</span> === <span class="hljs-string">&quot;tool-call&quot;</span>) calls.<span class="hljs-title function_">set</span>(part.<span class="hljs-property">toolCallId</span>, part);
+      <span class="hljs-keyword">if</span> (part.<span class="hljs-property">type</span> === <span class="hljs-string">&quot;tool-approval-request&quot;</span>) open.<span class="hljs-title function_">set</span>(part.<span class="hljs-property">approvalId</span>, part.<span class="hljs-property">toolCallId</span>);
+      <span class="hljs-keyword">if</span> (part.<span class="hljs-property">type</span> === <span class="hljs-string">&quot;tool-approval-response&quot;</span>) open.<span class="hljs-title function_">delete</span>(part.<span class="hljs-property">approvalId</span>);
+    }
+  }
+  <span class="hljs-keyword">return</span> [...open].<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">[approvalId, toolCallId]</span>) =&gt;</span> ({ approvalId, toolCallId, ...calls.<span class="hljs-title function_">get</span>(toolCallId)! }));
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">openCards</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">conv</span>: <span class="hljs-title class_">Conversation</span></span>) {
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> { approvalId, input } <span class="hljs-keyword">of</span> <span class="hljs-title function_">openRequests</span>(conv.<span class="hljs-property">messages</span>)) {
+    <span class="hljs-keyword">if</span> (conv.<span class="hljs-property">cards</span>[approvalId]) <span class="hljs-keyword">continue</span>;
+    <span class="hljs-keyword">const</span> { chargeId, amountCents, reason } = input <span class="hljs-keyword">as</span> { <span class="hljs-attr">chargeId</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">amountCents</span>: <span class="hljs-built_in">number</span>; <span class="hljs-attr">reason</span>: <span class="hljs-built_in">string</span> };
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
+      headers,
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
+        <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;refund&quot;</span>,
+        <span class="hljs-attr">title</span>: <span class="hljs-string">`Refund $<span class="hljs-subst">${(amountCents / <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">2</span>)}</span> on <span class="hljs-subst">${chargeId}</span>`</span>,
+        <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-string">`**Reason the agent gave:** <span class="hljs-subst">${reason}</span>`</span> },
+        <span class="hljs-attr">payload</span>: { <span class="hljs-attr">conversationId</span>: id, chargeId, amountCents },
+        <span class="hljs-attr">idempotency_key</span>: <span class="hljs-string">`<span class="hljs-subst">${id}</span>:<span class="hljs-subst">${approvalId}</span>`</span>, <span class="hljs-comment">// a rerun after a crash gets the same card back</span>
+        <span class="hljs-attr">expires_in</span>: <span class="hljs-number">86400</span>,
+      }),
+    });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri answered <span class="hljs-subst">${res.status}</span>`</span>);
+    conv.<span class="hljs-property">cards</span>[approvalId] = (<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()).<span class="hljs-property">id</span>;
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">save</span>(id, conv);
   }
 }
 
-<span class="hljs-keyword">const</span> issueRefund = <span class="hljs-title function_">tool</span>({
-  <span class="hljs-attr">description</span>: <span class="hljs-string">&#x27;Propose a Stripe refund for a customer. Requires human approval before it is issued.&#x27;</span>,
-  <span class="hljs-attr">inputSchema</span>: z.<span class="hljs-title function_">object</span>({
-    <span class="hljs-attr">chargeId</span>: z.<span class="hljs-title function_">string</span>(),
-    <span class="hljs-attr">amountCents</span>: z.<span class="hljs-title function_">number</span>(),
-    <span class="hljs-attr">reason</span>: z.<span class="hljs-title function_">string</span>(),
-  }),
-  <span class="hljs-attr">execute</span>: <span class="hljs-title function_">async</span> ({ chargeId, amountCents, reason }) =&gt; {
-    <span class="hljs-keyword">const</span> preview = <span class="hljs-string">`**Charge:** \`<span class="hljs-subst">${chargeId}</span>\`\n**Amount:** $<span class="hljs-subst">${(amountCents / <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">2</span>)}</span>\n\n<span class="hljs-subst">${reason}</span>`</span>
-    <span class="hljs-keyword">const</span> { actionId, poll } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">pushAndAwait</span>(
-      <span class="hljs-string">&#x27;stripe.refund.create&#x27;</span>,
-      <span class="hljs-string">`Refund $<span class="hljs-subst">${(amountCents / <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">2</span>)}</span> — <span class="hljs-subst">${chargeId}</span>`</span>,
-      preview,
-    )
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">start</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">text</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> <span class="hljs-attr">conv</span>: <span class="hljs-title class_">Conversation</span> = { <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&quot;user&quot;</span>, <span class="hljs-attr">content</span>: text }], <span class="hljs-attr">cards</span>: {} };
+  <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> <span class="hljs-title function_">step</span>(conv.<span class="hljs-property">messages</span>);
+  conv.<span class="hljs-property">messages</span>.<span class="hljs-title function_">push</span>(...result.<span class="hljs-property">responseMessages</span>);
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">save</span>(id, conv); <span class="hljs-comment">// history first: the approval ids the cards point at must survive a crash</span>
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">openCards</span>(id, conv);
+  <span class="hljs-keyword">return</span> result.<span class="hljs-property">stoppedBy</span> === <span class="hljs-string">&quot;approval&quot;</span> ? <span class="hljs-string">&quot;waiting for approval&quot;</span> : result.<span class="hljs-property">text</span>;
+}</code></pre></div>
+<ul>
+<li><strong>Small refunds run.</strong> The policy returns <code>undefined</code> for $50 and under. <code>stopWhen: isStepCount(5)</code> lets the model reply after the tool; <code>generateText</code> stops after one step by default.</li>
+<li><strong>Larger ones stop.</strong> Our first call made one model request, paid nothing and returned <code>stoppedBy: &quot;approval&quot;</code> with a <code>tool-approval-request</code> (<code>approvalId</code>, <code>toolCallId</code>, <code>reason</code>) in <code>responseMessages</code>.</li>
+<li><strong>History before the card.</strong> When we dropped the stored card ids and ran <code>openCards()</code> again, as after a crash between the two steps, Impri answered <code>200</code> with the same card. <code>wake()</code> calls it first for that reason.</li>
+<li><strong>No editable fields.</strong> The docs: &quot;The approval reason is not a channel for passing data to an approved tool.&quot; A reviewer who wants a different amount rejects.</li>
+</ul>
+<hr>
+<h2 id="resuming-from-another-process">Resuming from another process</h2>
+<p>Run <code>wake(id)</code> from a one-minute cron. To be woken instead, give the card a <code>callback_url</code> such as <code>https://agent.example.com/impri?conversation=&lt;id&gt;</code>: Impri posts <code>action.updated</code> when the card is decided or expires, on its 60-second delivery tick. Check the signature as in <a href="webhooks">Webhooks</a>, then call <code>wake()</code>.</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { mkdir, writeFile } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node:fs/promises&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">ToolApprovalResponse</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;ai&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-variable constant_">IMPRI</span>, headers, load, openCards, openRequests, save, step } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./agent.js&quot;</span>;
 
-    <span class="hljs-keyword">if</span> (poll.<span class="hljs-property">status</span> !== <span class="hljs-string">&#x27;approved&#x27;</span>) {
-      <span class="hljs-keyword">return</span> { <span class="hljs-attr">issued</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">reason</span>: <span class="hljs-string">`Not approved — status was &quot;<span class="hljs-subst">${poll.status}</span>&quot;.`</span> }
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">wake</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> conv = <span class="hljs-keyword">await</span> <span class="hljs-title function_">load</span>(id);
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">openCards</span>(id, conv); <span class="hljs-comment">// a crash in start() between save() and the card POST is finished here</span>
+  <span class="hljs-keyword">const</span> open = <span class="hljs-title function_">openRequests</span>(conv.<span class="hljs-property">messages</span>);
+  <span class="hljs-keyword">if</span> (open.<span class="hljs-property">length</span> === <span class="hljs-number">0</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;nothing to resume&quot;</span>;
+
+  <span class="hljs-keyword">const</span> <span class="hljs-attr">responses</span>: <span class="hljs-title class_">ToolApprovalResponse</span>[] = [];
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> { approvalId } <span class="hljs-keyword">of</span> open) {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions/<span class="hljs-subst">${conv.cards[approvalId]}</span>`</span>, { headers });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri answered <span class="hljs-subst">${res.status}</span>`</span>);
+    <span class="hljs-keyword">const</span> { status } = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+    <span class="hljs-keyword">if</span> (status === <span class="hljs-string">&quot;pending&quot;</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;still pending&quot;</span>; <span class="hljs-comment">// resume only when every call of the turn is decided</span>
+    <span class="hljs-comment">// &quot;executed&quot; / &quot;execute_failed&quot;: a wake reported, then died before saving. Running again reuses the payment key.</span>
+    <span class="hljs-keyword">const</span> approved = [<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">&quot;execute_failed&quot;</span>].<span class="hljs-title function_">includes</span>(status);
+    responses.<span class="hljs-title function_">push</span>({ <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;tool-approval-response&quot;</span>, approvalId, approved, <span class="hljs-attr">reason</span>: <span class="hljs-string">`<span class="hljs-subst">${status}</span> in Impri`</span> });
+  }
+
+  <span class="hljs-comment">// One wake per decision: a second process stops here instead of running the tool again.</span>
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">mkdir</span>(<span class="hljs-string">&quot;claims&quot;</span>, { <span class="hljs-attr">recursive</span>: <span class="hljs-literal">true</span> });
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">writeFile</span>(<span class="hljs-string">`claims/<span class="hljs-subst">${open[<span class="hljs-number">0</span>].approvalId}</span>`</span>, <span class="hljs-title class_">String</span>(process.<span class="hljs-property">pid</span>), { <span class="hljs-attr">flag</span>: <span class="hljs-string">&quot;wx&quot;</span> });
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-keyword">if</span> ((err <span class="hljs-keyword">as</span> <span class="hljs-title class_">NodeJS</span>.<span class="hljs-property">ErrnoException</span>).<span class="hljs-property">code</span> === <span class="hljs-string">&quot;EEXIST&quot;</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;claimed by another wake&quot;</span>;
+    <span class="hljs-keyword">throw</span> err;
+  }
+
+  conv.<span class="hljs-property">messages</span>.<span class="hljs-title function_">push</span>({ <span class="hljs-attr">role</span>: <span class="hljs-string">&quot;tool&quot;</span>, <span class="hljs-attr">content</span>: responses });
+  <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> <span class="hljs-title function_">step</span>(conv.<span class="hljs-property">messages</span>); <span class="hljs-comment">// approved calls run here, denied ones reach the model as denied</span>
+  conv.<span class="hljs-property">messages</span>.<span class="hljs-title function_">push</span>(...result.<span class="hljs-property">responseMessages</span>);
+
+  <span class="hljs-comment">// Report before saving: once the history is saved, this approval is no longer open and no wake comes back to it.</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> m <span class="hljs-keyword">of</span> result.<span class="hljs-property">responseMessages</span>) {
+    <span class="hljs-keyword">if</span> (m.<span class="hljs-property">role</span> !== <span class="hljs-string">&quot;tool&quot;</span>) <span class="hljs-keyword">continue</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> part <span class="hljs-keyword">of</span> m.<span class="hljs-property">content</span>) {
+      <span class="hljs-keyword">if</span> (part.<span class="hljs-property">type</span> !== <span class="hljs-string">&quot;tool-result&quot;</span> || part.<span class="hljs-property">output</span>.<span class="hljs-property">type</span> === <span class="hljs-string">&quot;execution-denied&quot;</span>) <span class="hljs-keyword">continue</span>;
+      <span class="hljs-keyword">const</span> req = open.<span class="hljs-title function_">find</span>(<span class="hljs-function">(<span class="hljs-params">o</span>) =&gt;</span> o.<span class="hljs-property">toolCallId</span> === part.<span class="hljs-property">toolCallId</span>);
+      <span class="hljs-keyword">if</span> (!req) <span class="hljs-keyword">continue</span>;
+      <span class="hljs-keyword">const</span> failed = part.<span class="hljs-property">output</span>.<span class="hljs-property">type</span> === <span class="hljs-string">&quot;error-text&quot;</span> || part.<span class="hljs-property">output</span>.<span class="hljs-property">type</span> === <span class="hljs-string">&quot;error-json&quot;</span>;
+      <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI}</span>/v1/actions/<span class="hljs-subst">${conv.cards[req.approvalId]}</span>/result`</span>, {
+        <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
+        headers,
+        <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: failed ? <span class="hljs-string">&quot;execute_failed&quot;</span> : <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-attr">payload</span>: { <span class="hljs-attr">output</span>: part.<span class="hljs-property">output</span> } }),
+      });
+      <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">warn</span>(<span class="hljs-string">`Impri /result answered <span class="hljs-subst">${res.status}</span> for <span class="hljs-subst">${conv.cards[req.approvalId]}</span>`</span>);
     }
-
-    <span class="hljs-comment">// decision.final_preview carries any edits the reviewer made to the reason/amount note</span>
-    <span class="hljs-keyword">const</span> refund = <span class="hljs-keyword">await</span> stripe.<span class="hljs-property">refunds</span>.<span class="hljs-title function_">create</span>({ <span class="hljs-attr">charge</span>: chargeId, <span class="hljs-attr">amount</span>: amountCents })
-
-    <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">${actionId}</span>/result`</span>, {
-      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-      <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${IMPRI_API_KEY}</span>`</span>, <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: <span class="hljs-string">&#x27;executed&#x27;</span> }),
-    })
-
-    <span class="hljs-keyword">return</span> { <span class="hljs-attr">issued</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">refundId</span>: refund.<span class="hljs-property">id</span> }
-  },
-})
-
-<span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> <span class="hljs-title function_">generateText</span>({
-  <span class="hljs-attr">model</span>: <span class="hljs-title function_">openai</span>(<span class="hljs-string">&#x27;gpt-4.1&#x27;</span>),
-  <span class="hljs-attr">system</span>:
-    <span class="hljs-string">&#x27;You handle refund requests from the support inbox. Use issueRefund for every refund — never tell the customer a refund was issued unless the tool result has issued: true.&#x27;</span>,
-  <span class="hljs-attr">prompt</span>: <span class="hljs-string">&#x27;Charge ch_1PxYz: item arrived broken, customer wants a full refund of $42.00.&#x27;</span>,
-  <span class="hljs-attr">tools</span>: { issueRefund },
-  <span class="hljs-attr">stopWhen</span>: <span class="hljs-title function_">stepCountIs</span>(<span class="hljs-number">5</span>),
-})
-
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(result.<span class="hljs-property">text</span>)</code></pre></div>
+  }
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">save</span>(id, conv);
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">openCards</span>(id, conv); <span class="hljs-comment">// the model may have asked for another approval</span>
+  <span class="hljs-keyword">return</span> result.<span class="hljs-property">text</span>;
+}</code></pre></div>
+<p><code>rejected</code> and <code>expired</code> become <code>approved: false</code>, and the model receives <code>{&quot;type&quot;:&quot;execution-denied&quot;,&quot;reason&quot;:&quot;rejected in Impri&quot;}</code> as the tool result. After an approved run, <code>wake()</code> reports it through <code>POST /v1/actions/:id/result</code> (<code>executed</code> with the receipt, or <code>execute_failed</code> with the error text) before it saves the history, so the inbox and the <a href="audit-log">audit log</a> show what happened, not only what was approved.</p>
 <hr>
-<h2 id="what-actually-blocks-execution">What actually blocks execution</h2>
-<p><code>generateText</code> awaits each tool&#39;s <code>execute</code> function before it can use the result to continue the conversation. Inside <code>issueRefund</code>, <code>pushAndAwait</code> polls <code>GET /v1/actions/:id</code> until the status leaves <code>pending</code> — the function does not return, so the model has no tool result to reason about and <code>stripe.refunds.create</code> is never reached, until a human decides. Reject or let it expire and the <code>if (poll.status !== &#39;approved&#39;)</code> branch returns early; the refund call is skipped entirely.</p>
-<p>This only holds as long as <code>issueRefund</code> is the agent&#39;s sole path to <code>stripe.refunds.create</code>. If another tool or a direct Stripe key elsewhere in your codebase can also trigger a refund, the gate only covers the path that goes through it.</p>
+<h2 id="what-we-measured">What we measured</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approve, then wake</td>
+<td>2 model calls, 1 refund, card <code>executed</code> with the receipt</td>
+</tr>
+<tr>
+<td>Reject, or let the card expire</td>
+<td>0 refunds; the model got <code>execution-denied</code> with the reason</td>
+</tr>
+<tr>
+<td>Two refunds in one turn, only one answered</td>
+<td>SDK ran the approved refund, then threw <code>AI_MissingToolResultsError</code></td>
+</tr>
+<tr>
+<td>Two wakes at once, no claim</td>
+<td>refund ran twice for 6 of 6 tickets; the second <code>/result</code> got <code>409</code></td>
+</tr>
+<tr>
+<td>Two wakes at once, claim file</td>
+<td>refund ran once for 6 of 6; the other wake returned &quot;claimed by another wake&quot;</td>
+</tr>
+<tr>
+<td>Stored amount changed to $999.99 after the card showed $120.00, no secret</td>
+<td>refunded $999.99</td>
+</tr>
+<tr>
+<td>Same change with <code>experimental_toolApprovalSecret</code></td>
+<td><code>AI_InvalidToolApprovalSignatureError</code>, nothing paid</td>
+</tr>
+</tbody></table>
+</div>
+<p>Three of these shaped the code:</p>
+<ol>
+<li><strong>Wait for every call of the turn.</strong> Answering only the decided card runs it and then fails the call, so the refund happens and the history never records it. <code>wake()</code> returns &quot;still pending&quot; until every card of the turn is decided.</li>
+<li><strong>Claim before you resume.</strong> Two wakes reading the same history both run the tool. The <code>wx</code> file is an atomic claim on one machine; with several workers, use a unique row in your database. If a wake dies after claiming, delete the claim: the next wake runs the call again under the same payment idempotency key, and counts a card already <code>executed</code> as approved.</li>
+<li><strong>Set the secret when the history is stored.</strong> Whoever can write your conversation store can change the input after the card was opened. With a secret, the signature &quot;binds the approval to the exact tool name, tool call ID, and input arguments&quot;. <code>start()</code> and <code>wake()</code> need the same value.</li>
+</ol>
 <hr>
-<h2 id="multi-step-loops-and-stopwhen">Multi-step loops and <code>stopWhen</code></h2>
-<p><code>stopWhen: stepCountIs(5)</code> caps how many tool-call rounds the model can take in one <code>generateText</code> call. Each poll inside <code>execute</code> can take anywhere from seconds to the full <code>expires_in</code> window, so a single gated tool call can dominate the run&#39;s wall-clock time — that&#39;s expected, not a bug. If the agent runs inside a request handler with its own timeout (a Vercel serverless function, for instance), a long-pending approval will hit that timeout before Impri&#39;s. For approvals that can sit for hours, run the agent from a durable worker or queue consumer instead of an HTTP handler, so the wait doesn&#39;t get killed by an unrelated timeout.</p>
+<h2 id="what-impri-is-and-isn39t-doing-here">What Impri is and isn&#39;t doing here</h2>
+<p>Impri never runs the refund: the AI SDK runs <code>execute</code> in your process. Impri holds the card, records the decision, expires it after <code>expires_in</code> and stores the outcome you report. When the user in a chat approves their own action, <code>useChat</code> alone is enough; Impri is for approvals that belong to someone else.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<ul>
-<li><a href="quickstart">Quickstart</a> — get an API key and push your first action</li>
-<li><a href="sdk-typescript">TypeScript SDK</a> — a typed client instead of raw <code>fetch</code> calls</li>
-<li><a href="how-to-add-human-approval-to-an-ai-agent">How to add human approval to an AI agent</a> — the underlying push → poll → execute pattern this page builds on</li>
-</ul>
+<p><a href="https://app.impri.dev/?signup=1" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> with a stand-in <code>payments.refund</code>: the card appears in your inbox, and the next <code>wake()</code> after you approve finishes the run. To keep everything local, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. In LangGraph.js the same pattern is <a href="human-in-the-loop-langgraph">a checkpointed interrupt with an approval inbox</a>; for a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -342,10 +456,11 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#where-the-gate-belongs">Where the gate belongs</a></li>
-<li class="ptoc-h2"><a href="#scenario-refunds-from-a-support-inbox">Scenario: refunds from a support inbox</a></li>
-<li class="ptoc-h2"><a href="#what-actually-blocks-execution">What actually blocks execution</a></li>
-<li class="ptoc-h2"><a href="#multi-step-loops-and-stopwhen">Multi-step loops and stopWhen</a></li>
+<ul><li class="ptoc-h2"><a href="#what-the-ai-sdk-does-and-what-it-leaves-to-you">What the AI SDK does, and what it leaves to you</a></li>
+<li class="ptoc-h2"><a href="#the-agent-refunds-over-50-wait-for-a-person">The agent: refunds over $50 wait for a person</a></li>
+<li class="ptoc-h2"><a href="#resuming-from-another-process">Resuming from another process</a></li>
+<li class="ptoc-h2"><a href="#what-we-measured">What we measured</a></li>
+<li class="ptoc-h2"><a href="#what-impri-is-and-isn39t-doing-here">What Impri is and isn't doing here</a></li>
 <li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>

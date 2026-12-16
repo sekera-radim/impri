@@ -703,7 +703,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Human Approval for Unattended AI Agents: https://impri.dev/docs/human-approval-for-unattended-ai-agents
 - Human Approval for Zapier AI Steps, Agents and MCP: https://impri.dev/docs/human-approval-zapier-ai-agents
 - Human Approval for n8n AI Agent Workflows: https://impri.dev/docs/human-approval-n8n-ai-agent
-- Human Approval for the Vercel AI SDK: https://impri.dev/docs/human-approval-vercel-ai-sdk
 - Human Approval in Multi-Agent Systems: https://impri.dev/docs/human-approval-for-multi-agent-systems
 - Human Oversight for Agentic AI: https://impri.dev/docs/human-oversight-for-agentic-ai
 - Human Oversight vs Automation in AI Agents: https://impri.dev/docs/human-oversight-vs-automation-in-ai-agents
@@ -765,6 +764,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - The Risks of Autonomous AI Agents Taking Actions: https://impri.dev/docs/the-risks-of-autonomous-ai-agents-taking-actions
 - Trust Boundaries for AI Agents That Take Actions: https://impri.dev/docs/trust-boundaries-for-ai-agents
 - Understanding the Maker-Checker Pattern for AI Agents: https://impri.dev/docs/maker-checker-pattern-for-ai-agents
+- Vercel AI SDK Human-in-the-Loop With toolApproval: https://impri.dev/docs/human-approval-vercel-ai-sdk
 - Web Push Notifications for Agent Approvals: https://impri.dev/docs/web-push-notifications-for-agent-approvals
 - When Credentials Expire While Your AI Agent Waits for Approval: https://impri.dev/docs/credentials-expire-while-ai-agent-waits-for-approval
 - When to Let an AI Agent Act Autonomously (and When Not To): https://impri.dev/docs/when-to-let-an-ai-agent-act-autonomously
