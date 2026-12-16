@@ -80,6 +80,25 @@ function computeFunnel(db: Db, operator: string, now: number): Record<string, nu
 // Operator-only platform stats. Restricted to the operator's own project
 // (OPERATOR_PROJECT_ID) so no signed-up user can read cross-tenant totals.
 // Returns 404 for anyone else, so the endpoint isn't even discoverable.
+// Which page of impri.dev brought each sign-up, aggregated over a date
+// window — counts only, never project id, key or e-mail (there is no
+// e-mail in this flow at all; see signup.ts). `days` matches the clamp used
+// by /v1/admin/stats/daily below. Same operator exclusion as computeFunnel
+// so dogfood signups from the operator's own project never count.
+function computeBySrc(db: Db, operator: string, since: number): { src: string | null; count: number }[] {
+  return (
+    db
+      .prepare(
+        `SELECT signup_src AS src, COUNT(*) AS count
+           FROM projects
+          WHERE created_at > ? AND id != ?
+          GROUP BY signup_src
+          ORDER BY count DESC`,
+      )
+      .all(since, operator) as { src: string | null; count: number }[]
+  );
+}
+
 export function registerAdminRoutes(app: FastifyInstance, db: Db): void {
   app.get('/v1/admin/stats', async (request, reply) => {
     const key = request.apiKey;
@@ -98,6 +117,9 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db): void {
     const byTier: Record<string, number> = {};
     for (const row of tierRows) byTier[row.tier ?? 'free'] = row.c;
 
+    // Same days clamp as /v1/admin/stats/daily (1–90, default 30).
+    const srcDays = Math.min(Math.max(Number((request.query as { days?: string }).days ?? 30) || 30, 1), 90);
+
     return {
       signups: {
         total: count('SELECT COUNT(*) AS c FROM projects'),
@@ -106,6 +128,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db): void {
         last_30d: count('SELECT COUNT(*) AS c FROM projects WHERE created_at > ?', now - 2_592_000),
       },
       by_tier: byTier,
+      by_src: { window_days: srcDays, counts: computeBySrc(db, operator, now - srcDays * 86_400) },
       paid: (byTier.indie ?? 0) + (byTier.team ?? 0),
       lifetime: LIFETIME_TIERS.reduce((sum, t) => sum + (byTier[t] ?? 0), 0),
       activity: {

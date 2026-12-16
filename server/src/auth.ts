@@ -280,19 +280,42 @@ export async function mintRecoveryCode(): Promise<{ plaintext: string; hash: str
   return { plaintext, hash };
 }
 
+// Site-relative path, safe charset, bounded length. Anything else — wrong
+// type, too long, a scheme-qualified URL, path traversal, query/fragment
+// characters — is rejected by returning null rather than throwing: an
+// unauthenticated signup request's `src` is attacker-controlled, and a
+// malformed value must never block account creation (see signup.ts).
+const SIGNUP_SRC_RE = /^\/[A-Za-z0-9/_-]{0,199}$/;
+
+export function sanitizeSignupSrc(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  if (raw.length === 0 || raw.length > 200) return null;
+  return SIGNUP_SRC_RE.test(raw) ? raw : null;
+}
+
 // Create a fresh project with its own webhook secret and a single admin key.
-// Shared by first-run bootstrap and self-serve signup.
-export async function createProjectWithAdminKey(db: Db, projectName: string): Promise<BootstrapResult> {
+// Shared by first-run bootstrap and self-serve signup. `signupSrc` is the
+// page of impri.dev the sign-up link was on (already sanitized by the
+// caller via sanitizeSignupSrc) — null for bootstrap and for any signup
+// without a valid one.
+export async function createProjectWithAdminKey(
+  db: Db,
+  projectName: string,
+  signupSrc: string | null = null,
+): Promise<BootstrapResult> {
   const projectId = genId('proj_');
   const webhookSecret = randomBytes(32).toString('base64url');
 
   const recovery = await mintRecoveryCode();
 
-  db.prepare('INSERT INTO projects (id, name, webhook_secret, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(
+  db.prepare(
+    'INSERT INTO projects (id, name, webhook_secret, recovery_hash, signup_src, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(
     projectId,
     projectName,
     webhookSecret,
     recovery.hash,
+    signupSrc,
     nowSec(),
   );
 

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: 2026-10-15_
+_Last updated: 2026-12-16_
 
 Impri is built to be privacy-friendly by default: **self-hosting sends no telemetry and nothing phones home**, and the hosted cloud collects no account email and no password, sets no tracking cookies, and measures page views only in aggregate (Cloudflare Web Analytics, cookieless). This policy explains what the hosted cloud (`app.impri.dev` / `api.impri.dev`) does with data. If you self-host, you are the data controller and this policy is for reference only.
 
@@ -22,6 +22,8 @@ The data controller for the hosted cloud is **Radim Sekera**. Contact: [sekera.d
 | Stripe customer / subscription IDs | Billing | Preserved while the account exists |
 
 We only ever receive the content your agents choose to push. We do not scan, sell, or share it.
+
+If you sign up by following a link from an impri.dev page, we record which page that was (e.g. `/docs/quickstart`) and store it with the account, so we know which pages of impri.dev help people sign up — carried only as part of that one request, with no cookie and nothing stored in your browser.
 
 ## What we do **not** collect
 

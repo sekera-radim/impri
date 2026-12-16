@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createDb } from '../src/db.js';
 import { createApp } from '../src/index.js';
+import type { Db } from '../src/db.js';
 
 // Isolate env so ALLOW_SIGNUP doesn't leak between tests.
 // Each test that needs it sets it explicitly.
@@ -200,6 +201,74 @@ describe('POST /v1/signup — validation', () => {
       url: '/v1/signup',
       remoteAddress: '10.0.0.9',
       payload: { name: 'a'.repeat(81) },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+// Reads back the `signup_src` column the handler wrote for the project that
+// the returned key belongs to (not exposed over the API — checked directly).
+function storedSrc(db: Db, projectId: string): string | null {
+  return (
+    db.prepare('SELECT signup_src FROM projects WHERE id = ?').get(projectId) as { signup_src: string | null }
+  ).signup_src;
+}
+
+describe('POST /v1/signup — src attribution', () => {
+  it('stores a valid site-relative src', async () => {
+    process.env.ALLOW_SIGNUP = '1';
+    const { app, db } = await setup();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/signup',
+      remoteAddress: '10.0.1.1',
+      payload: { src: '/docs/quickstart' },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(storedSrc(db, res.json().project_id)).toBe('/docs/quickstart');
+  });
+
+  it('stores null and still succeeds when src is missing', async () => {
+    process.env.ALLOW_SIGNUP = '1';
+    const { app, db } = await setup();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/signup',
+      remoteAddress: '10.0.1.2',
+      payload: {},
+    });
+    expect(res.statusCode).toBe(201);
+    expect(storedSrc(db, res.json().project_id)).toBeNull();
+  });
+
+  it.each([
+    ['not a site-relative path', 'docs/quickstart'],
+    ['a scheme-qualified URL', 'https://evil.example/'],
+    ['path traversal', '/../secrets'],
+    ['query/fragment characters', '/docs/quickstart?x=1'],
+    ['over 200 chars', `/${'a'.repeat(201)}`],
+    ['a wildly oversized payload', `/${'a'.repeat(5000)}`],
+  ])('stores null and still succeeds for an invalid src (%s)', async (_label, src) => {
+    process.env.ALLOW_SIGNUP = '1';
+    const { app, db } = await setup();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/signup',
+      remoteAddress: '10.0.1.3',
+      payload: { src },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(storedSrc(db, res.json().project_id)).toBeNull();
+  });
+
+  it('rejects only a payload whose src is absurdly large (basic size guard, not the signup itself)', async () => {
+    process.env.ALLOW_SIGNUP = '1';
+    const { app } = await setup();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/signup',
+      remoteAddress: '10.0.1.4',
+      payload: { src: 'a'.repeat(10_001) },
     });
     expect(res.statusCode).toBe(400);
   });

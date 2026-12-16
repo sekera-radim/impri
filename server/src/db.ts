@@ -17,6 +17,13 @@ CREATE TABLE IF NOT EXISTS projects (
   stripe_subscription_id TEXT,
   subscription_status    TEXT,
   current_period_end     INTEGER,
+  -- Site-relative path of the impri.dev page the sign-up link was on (e.g.
+  -- "/docs/quickstart"), so we can tell which pages bring sign-ups. Set once
+  -- at signup from an unauthenticated, attacker-controlled request body —
+  -- sanitizeSignupSrc() in auth.ts is the only writer, never raw user input.
+  -- Nullable: most rows predate this column, and a sign-up with no/invalid
+  -- src is intentionally recorded as NULL, never an error (see signup.ts).
+  signup_src             TEXT,
   created_at             INTEGER NOT NULL
 );
 
@@ -337,6 +344,7 @@ function migrate(db: Db): void {
   if (!project.has('stripe_subscription_id')) db.exec('ALTER TABLE projects ADD COLUMN stripe_subscription_id TEXT');
   if (!project.has('subscription_status')) db.exec('ALTER TABLE projects ADD COLUMN subscription_status TEXT');
   if (!project.has('current_period_end')) db.exec('ALTER TABLE projects ADD COLUMN current_period_end INTEGER');
+  if (!project.has('signup_src')) db.exec('ALTER TABLE projects ADD COLUMN signup_src TEXT');
 
   if (!columns('watcher_items').has('size_bytes')) {
     db.exec('ALTER TABLE watcher_items ADD COLUMN size_bytes INTEGER');

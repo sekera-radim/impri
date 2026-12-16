@@ -38,6 +38,14 @@ Response:
     "indie":  22,
     "team":    5
   },
+  "by_src": {
+    "window_days": 30,
+    "counts": [
+      { "src": null,                     "count": 40 },
+      { "src": "/docs/quickstart",       "count": 12 },
+      { "src": "/",                      "count":  9 }
+    ]
+  },
   "paid": 27,
   "lifetime": 0,
   "activity": {
@@ -67,6 +75,7 @@ Fields:
 | `signups.total` | Total number of projects (one per signup) |
 | `signups.last_24h/7d/30d` | Projects created in the last N days |
 | `by_tier` | Breakdown of projects by current tier |
+| `by_src` | Sign-ups by the impri.dev page that brought them, over `by_src.window_days` (default 30, `?days=1`–`90` on the request) — see below |
 | `paid` | Count of indie + team projects |
 | `lifetime` | Count of projects on a lifetime plan (`ltd_tier1`–`ltd_tier3`, AppSumo); not included in `paid` |
 | `activity.actions_total` | Total actions ever created across all projects |
@@ -74,6 +83,22 @@ Fields:
 | `activity.watchers` | Active (non-paused) watchers across all projects |
 | `funnel` | Activation funnel — see below |
 | `ts` | Unix timestamp of the response |
+
+### `by_src` — sign-ups by page
+
+Which page of impri.dev (an article, a use case, the homepage, …) the sign-up
+link was on, aggregated over a date window — counts only, never an e-mail,
+project id or key. The window defaults to the last 30 days; pass `?days=N`
+(1–90) on the request to change it, same clamp as `/v1/admin/stats/daily`.
+
+`src` is `null` for sign-ups with no `src` (the curl example in
+[Quickstart](quickstart.md), the CLI, or any value that didn't pass
+`POST /v1/signup`'s site-relative-path check: optional, max 200 chars,
+`/[A-Za-z0-9/_-]*` only — anything else is stored as `null` rather than
+rejecting the sign-up) and for every row that predates this field. It also
+excludes the operator's own project, same as `funnel` above.
+
+---
 
 ### `funnel` — activation funnel
 

@@ -2,10 +2,16 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import { nowSec } from '../db.js';
-import { createProjectWithAdminKey, checkRateLimit } from '../auth.js';
+import { createProjectWithAdminKey, checkRateLimit, sanitizeSignupSrc } from '../auth.js';
 
 const SignupBody = z.object({
   name: z.string().trim().min(1).max(80).optional(),
+  // Deliberately permissive: an invalid or oversized src must become null,
+  // never a 400 that blocks the sign-up (see sanitizeSignupSrc() below,
+  // which does the real validation — site-relative path, safe charset, max
+  // 200 chars). The 10k cap here is only a basic payload-size guard against
+  // an absurd body, not the spec'd limit.
+  src: z.string().max(10_000).optional(),
 });
 
 // Public self-serve signup: creates a project + admin key and returns it once.
@@ -45,8 +51,11 @@ export function registerSignupRoutes(app: FastifyInstance, db: Db): void {
     }
 
     const projectName = parsed.data.name?.trim() || 'My Project';
-    const result = await createProjectWithAdminKey(db, projectName);
-    request.log.info({ projectId: result.projectId }, 'signup: created project');
+    const signupSrc = sanitizeSignupSrc(parsed.data.src);
+    const result = await createProjectWithAdminKey(db, projectName, signupSrc);
+    // No e-mail anywhere in this flow (self-serve signup is key-only) — safe
+    // to log signupSrc here; never add an e-mail/identity field to this line.
+    request.log.info({ projectId: result.projectId, signupSrc }, 'signup: created project');
 
     reply.status(201);
     return {
