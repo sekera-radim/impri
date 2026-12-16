@@ -55,7 +55,7 @@ curl -X POST https://api.impri.dev/v1/actions \
 # → { "id": "...", "status": "pending", "inbox_url": "...", "expires_at": "..." }
 ```
 
-Impri never runs the action itself; your code does, after the decision. The pieces that matter for durability are in [human-in-the-loop checkpoints in LangGraph](human-in-the-loop-langgraph.md) and [human-in-the-loop with the OpenAI Agents SDK](human-in-the-loop-openai-agents-sdk.md). If you would rather self-host everything, [open-source human-in-the-loop tools](open-source-human-in-the-loop-tools.md) compares the options you can run yourself.
+Impri never runs the action itself; your code does, after the decision. The pieces that matter for durability are in [human-in-the-loop checkpoints in LangGraph](human-in-the-loop-langgraph.md) and [human-in-the-loop with the OpenAI Agents SDK](human-in-the-loop-openai-agents-sdk.md); in TypeScript, [the Vercel AI SDK's `toolApproval` with an approval inbox](human-approval-vercel-ai-sdk.md) shows how to resume from stored messages in another process. If you would rather self-host everything, [open-source human-in-the-loop tools](open-source-human-in-the-loop-tools.md) compares the options you can run yourself.
 
 ---
 
