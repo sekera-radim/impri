@@ -265,6 +265,7 @@
 import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { ApiClient, ApiClientError } from '../api/client'
+import { readSignupSrc, signupRequestBody } from '../utils/signupSrc'
 
 const auth = useAuthStore()
 const keyInput = ref('')
@@ -276,6 +277,8 @@ const keyInput = ref('')
 const mode = ref<'signup' | 'login'>(
   new URLSearchParams(window.location.search).has('signup') ? 'signup' : 'login',
 )
+
+const signupSrc = readSignupSrc(window.location.search)
 
 const rawBase = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/v1'
 const fullApiBase = rawBase.startsWith('http') ? rawBase : window.location.origin + rawBase
@@ -316,7 +319,7 @@ async function createKey(): Promise<void> {
     const res = await fetch(`${fullApiBase}/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: '{}',
+      body: signupRequestBody(signupSrc),
     })
     if (res.status === 404) {
       signupError.value =
