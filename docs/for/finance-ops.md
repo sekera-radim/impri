@@ -20,7 +20,7 @@ Auditors and controllers will ask the same question for every payment: who appro
 The agent prepares everything; a person releases it.
 
 ### Supplier payments and payouts
-Payee, amount, account and the invoice reference are in the preview. A [rule](/docs/rules) can escalate anything above a threshold so the webhook pages whoever approves large amounts. See [payments and charges](/docs/approve-ai-agent-payments-and-charges).
+Payee, amount, account and the invoice reference are in the preview. A [rule](/docs/rules) can escalate anything above a threshold: webhook channels then get an `escalate` flag your receiver can use to page whoever approves large amounts. See [payments and charges](/docs/approve-ai-agent-payments-and-charges).
 
 ### Changes to vendor bank details
 The classic invoice-fraud step. Hold every one of them, with the old and new details side by side.

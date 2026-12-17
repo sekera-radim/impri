@@ -178,6 +178,13 @@ function shotInfo(screenshot) {
   return { src: `/assets/screens/${screenshot.file}`, caption: screenshot.caption };
 }
 
+// Linked card used by both hubs and the "more"/"other teams" strips. Pass
+// the card's position to stagger its reveal animation like a grid.
+function cardLink(href, title, text, revealIndex = null) {
+  const reveal = revealIndex === null ? '' : ` reveal" data-delay="${(revealIndex % 3) + 1}`;
+  return `<a class="feature uc-card${reveal}" href="${href}"><h3>${escHtml(title)}</h3><p>${escHtml(text)}</p><span class="uc-more">Read more →</span></a>`;
+}
+
 function renderUseCasePage(page, slug, allPages) {
   const path = `/use-cases/${slug}`;
   const shot = shotInfo(page.screenshot);
@@ -190,7 +197,7 @@ function renderUseCasePage(page, slug, allPages) {
     ] },
   ];
   const related = allPages.filter((p) => p.slug !== slug).slice(0, 3)
-    .map((p) => `<a class="feature uc-card" href="/use-cases/${p.slug}"><h3>${escHtml(p.page.h1)}</h3><p>${escHtml(p.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
+    .map((p) => cardLink(`/use-cases/${p.slug}`, p.page.h1, p.page.description)).join('\n');
   const figure = shot ? `<figure class="uc-shot-figure reveal" data-delay="1">
       <img class="uc-shot" src="${shot.src}" alt="${escHtml(shot.caption)}" loading="lazy" width="1400" height="875">
       <figcaption>${escHtml(shot.caption)}</figcaption>
@@ -279,7 +286,7 @@ function renderHub(pages) {
   const jsonLd = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: `${ORIGIN}${path}`, inLanguage: 'en' },
   ];
-  const cards = pages.map((p, i) => `<a class="feature uc-card reveal" data-delay="${(i % 3) + 1}" href="/use-cases/${p.slug}"><h3>${escHtml(p.page.h1)}</h3><p>${escHtml(p.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
+  const cards = pages.map((p, i) => cardLink(`/use-cases/${p.slug}`, p.page.h1, p.page.description, i)).join('\n');
   return `${headHtml({ title, description, path, jsonLd })}
 ${navHtml('use-cases', path)}
   <header class="hero uc-hero" id="top">
@@ -344,7 +351,7 @@ function renderAudiencePage(page, slug, allAudiences) {
   ];
   const held = cardsFromSection(page.sections['What Impri holds for approval']);
   const others = allAudiences.filter((a) => a.slug !== slug)
-    .map((a) => `<a class="feature uc-card" href="/for/${a.slug}"><h3>${escHtml(a.page.eyebrow || a.page.h1)}</h3><p>${escHtml(a.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
+    .map((a) => cardLink(`/for/${a.slug}`, a.page.eyebrow || a.page.h1, a.page.description)).join('\n');
   return `${headHtml({ title: `${page.title} — Impri`, description: page.description, path, jsonLd })}
 ${navHtml('for', path)}
   <header class="hero uc-hero" id="top">
@@ -366,7 +373,7 @@ ${navHtml('for', path)}
     <div class="wrap">
       <div class="section-head reveal"><span class="eyebrow">What Impri holds</span><h2 style="margin-top:14px">Actions that wait for a yes</h2></div>
       ${held.lead ? `<div class="uc-prose reveal" data-delay="1" style="margin-bottom:24px">${md(held.lead)}</div>` : ''}
-      <div class="features features-3">${held.cards}</div>
+      <div class="features features-3 uc-held">${held.cards}</div>
     </div>
   </section>
 
@@ -408,7 +415,7 @@ function renderAudienceHub(audiences) {
   const jsonLd = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: AUDIENCE_HUB_TITLE, description, url: `${ORIGIN}${path}`, inLanguage: 'en' },
   ];
-  const cards = audiences.map((a, i) => `<a class="feature uc-card reveal" data-delay="${(i % 3) + 1}" href="/for/${a.slug}"><h3>${escHtml(a.page.eyebrow || a.page.h1)}</h3><p>${escHtml(a.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
+  const cards = audiences.map((a, i) => cardLink(`/for/${a.slug}`, a.page.eyebrow || a.page.h1, a.page.description, i)).join('\n');
   return `${headHtml({ title: AUDIENCE_HUB_TITLE, description, path, jsonLd })}
 ${navHtml('for', path)}
   <header class="hero uc-hero" id="top">
