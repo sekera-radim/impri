@@ -181,8 +181,10 @@ function shotInfo(screenshot) {
 // Linked card used by both hubs and the "more"/"other teams" strips. Pass
 // the card's position to stagger its reveal animation like a grid.
 function cardLink(href, title, text, revealIndex = null) {
-  const reveal = revealIndex === null ? '' : ` reveal" data-delay="${(revealIndex % 3) + 1}`;
-  return `<a class="feature uc-card${reveal}" href="${href}"><h3>${escHtml(title)}</h3><p>${escHtml(text)}</p><span class="uc-more">Read more →</span></a>`;
+  const attrs = revealIndex === null
+    ? 'class="feature uc-card"'
+    : `class="feature uc-card reveal" data-delay="${(revealIndex % 3) + 1}"`;
+  return `<a ${attrs} href="${href}"><h3>${escHtml(title)}</h3><p>${escHtml(text)}</p><span class="uc-more">Read more →</span></a>`;
 }
 
 function renderUseCasePage(page, slug, allPages) {

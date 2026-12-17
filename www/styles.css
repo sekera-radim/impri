@@ -360,10 +360,8 @@ section { position: relative; }
 .uc-prose ol, .uc-prose ul { padding-left: 22px; margin: 8px 0 16px; }
 .uc-prose li { margin: 6px 0; }
 .uc-prose strong { color: var(--text); }
-.uc-prose a { color: #a5b4fc; text-decoration: underline; text-underline-offset: 3px; }
-.uc-prose a:hover { color: #c7cbff; }
-.uc-held a { color: #a5b4fc; text-decoration: underline; text-underline-offset: 3px; }
-.uc-held a:hover { color: #c7cbff; }
+.uc-prose a, .uc-held a { color: #a5b4fc; text-decoration: underline; text-underline-offset: 3px; }
+.uc-prose a:hover, .uc-held a:hover { color: #c7cbff; }
 .uc-prose h2 { font-size: 20px; margin: 28px 0 10px; color: var(--text); }
 .uc-prose table { width: 100%; min-width: 420px; border-collapse: collapse; font-size: 14px; margin: 10px 0; }
 .uc-prose th, .uc-prose td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); }
