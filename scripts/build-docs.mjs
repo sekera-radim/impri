@@ -830,6 +830,12 @@ function main() {
       entries.push([`https://impri.dev/use-cases/${uc.slug}`, changedOn(`docs/use-cases/${uc.slug}.md`)]);
     }
   }
+  if (useCasesManifest.audiences?.length) {
+    entries.push(['https://impri.dev/for', changedOn('docs/for')]);
+    for (const a of useCasesManifest.audiences) {
+      entries.push([`https://impri.dev/for/${a.slug}`, changedOn(`docs/for/${a.slug}.md`)]);
+    }
+  }
   if (useCasesManifest.agents) entries.push(['https://impri.dev/agents', changedOn('scripts/build-usecases.mjs')]);
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -868,6 +874,13 @@ function main() {
       section += `- Use cases index: https://impri.dev/use-cases\n`;
       for (const uc of useCasesManifest.useCases) {
         section += `- ${uc.title}: https://impri.dev/use-cases/${uc.slug}\n`;
+      }
+    }
+    if (useCasesManifest.audiences?.length) {
+      section += `\n## Who it's for\n`;
+      section += `- ${useCasesManifest.audiencesHubTitle}: https://impri.dev/for\n`;
+      for (const a of useCasesManifest.audiences) {
+        section += `- ${a.title}: https://impri.dev/for/${a.slug}\n`;
       }
     }
     if (useCasesManifest.agents) {
