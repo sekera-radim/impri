@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T22:16:19.328Z",
+  "generatedAt": "2026-12-17T05:58:56.620Z",
   "useCases": [
     {
       "slug": "content-publishing",
@@ -32,6 +32,34 @@
       "description": "Require human sign-off before an AI support or billing agent issues a refund or charge, with the amount and reason visible in the approval card."
     }
   ],
+  "audiences": [
+    {
+      "slug": "ai-agencies",
+      "title": "Human approval for AI agents you build for clients",
+      "description": "Run AI agents for clients without your name on their mistakes: a separate Impri inbox per client, approvals from Slack or Telegram, and an audit log."
+    },
+    {
+      "slug": "ecommerce-support",
+      "title": "Approve refunds and replies from AI support agents",
+      "description": "Let an AI support agent draft replies and refunds, and have a person approve the risky ones from Slack or a phone before money or messages go out."
+    },
+    {
+      "slug": "finance-ops",
+      "title": "Approve AI agent payments, invoices and expenses",
+      "description": "Keep every payment, vendor bank change and invoice an AI agent proposes pending until a person approves it, with an audit log of who decided and when."
+    },
+    {
+      "slug": "marketing",
+      "title": "Approve AI marketing posts and ad spend changes",
+      "description": "Hold blog posts, social posts, newsletters and ad budget changes from AI marketing agents until someone has read the draft or checked the number."
+    },
+    {
+      "slug": "sales-revops",
+      "title": "Human approval for AI sales agents and CRM updates",
+      "description": "Hold AI SDR emails and CRM changes until someone on the sales team approves them, so a bad merge or a wrong first touch never reaches the pipeline."
+    }
+  ],
+  "audiencesHubTitle": "Who Impri is for — human approval for AI agents at work",
   "agents": {
     "title": "Impri for AI agents — human approval over MCP"
   }

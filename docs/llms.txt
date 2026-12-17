@@ -788,5 +788,13 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Let a coding agent run overnight, approve from your phone: https://impri.dev/use-cases/overnight-coding-agent
 - Approve refunds and charges an AI support agent wants to issue: https://impri.dev/use-cases/refunds-and-payments
 
+## Who it's for
+- Who Impri is for — human approval for AI agents at work: https://impri.dev/for
+- Human approval for AI agents you build for clients: https://impri.dev/for/ai-agencies
+- Approve refunds and replies from AI support agents: https://impri.dev/for/ecommerce-support
+- Approve AI agent payments, invoices and expenses: https://impri.dev/for/finance-ops
+- Approve AI marketing posts and ad spend changes: https://impri.dev/for/marketing
+- Human approval for AI sales agents and CRM updates: https://impri.dev/for/sales-revops
+
 ## For AI agents
 - Impri for AI agents — human approval over MCP: https://impri.dev/agents

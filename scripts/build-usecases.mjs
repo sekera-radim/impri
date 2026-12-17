@@ -31,6 +31,7 @@ import { signupHref, withSignupSrc } from './signup-link.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'docs', 'use-cases');
+const FOR_SRC = join(ROOT, 'docs', 'for');
 const WWW = join(ROOT, 'www');
 const ORIGIN = 'https://impri.dev';
 const SHOTS_DIR = join(WWW, 'assets', 'screens');
@@ -57,13 +58,17 @@ const md = (text) => marked.parse(text.trim());
 // ── parsing ───────────────────────────────────────────────────────────────
 const TAG = (name) => new RegExp(`<!--\\s*${name}:\\s*(.+?)\\s*-->`, 'i');
 const SECTIONS = ['Problem', 'Workflow', 'MCP example', 'Result', 'CTA'];
+// Audience pages (docs/for/<slug>.md -> /for/<slug>): one page per kind of
+// team, same product and sign-up, different risk and examples.
+const AUDIENCE_SECTIONS = ['The risk', 'What Impri holds for approval', 'How it fits your stack', 'What Impri does not do', 'CTA'];
 
-function parsePage(file) {
+function parsePage(file, required = SECTIONS) {
   const raw = readFileSync(file, 'utf8');
   const grab = (name) => { const m = TAG(name).exec(raw); return m ? m[1].trim() : null; };
   const title = grab('title');
   const description = grab('description');
   const shot = grab('screenshot');
+  const eyebrow = grab('eyebrow');
   if (!title || !description) throw new Error(`${file}: missing <!-- title --> or <!-- description -->`);
   let screenshot = null;
   if (shot) {
@@ -82,10 +87,10 @@ function parsePage(file) {
     const heading = part.slice(0, nl).trim();
     sections[heading] = part.slice(nl + 1).trim();
   }
-  for (const key of SECTIONS) {
+  for (const key of required) {
     if (!(key in sections)) throw new Error(`${file}: missing section "## ${key}"`);
   }
-  return { title, description, screenshot, h1: h1[1].trim(), intro, sections };
+  return { title, description, eyebrow, screenshot, h1: h1[1].trim(), intro, sections };
 }
 
 // ── shared chrome (matches www/index.html) ─────────────────────────────────
@@ -122,6 +127,7 @@ function footerHtml() {
       <div>
         <a href="/use-cases">Use cases</a>
         <a href="/agents">Agents</a>
+        <a href="/for">Who it's for</a>
         <a href="${GITLAB}">GitLab</a>
         <a href="/docs">Docs</a>
         <a href="${GITLAB}/-/blob/main/LICENSE">MIT License</a>
@@ -172,6 +178,15 @@ function shotInfo(screenshot) {
   return { src: `/assets/screens/${screenshot.file}`, caption: screenshot.caption };
 }
 
+// Linked card used by both hubs and the "more"/"other teams" strips. Pass
+// the card's position to stagger its reveal animation like a grid.
+function cardLink(href, title, text, revealIndex = null) {
+  const attrs = revealIndex === null
+    ? 'class="feature uc-card"'
+    : `class="feature uc-card reveal" data-delay="${(revealIndex % 3) + 1}"`;
+  return `<a ${attrs} href="${href}"><h3>${escHtml(title)}</h3><p>${escHtml(text)}</p><span class="uc-more">Read more →</span></a>`;
+}
+
 function renderUseCasePage(page, slug, allPages) {
   const path = `/use-cases/${slug}`;
   const shot = shotInfo(page.screenshot);
@@ -184,7 +199,7 @@ function renderUseCasePage(page, slug, allPages) {
     ] },
   ];
   const related = allPages.filter((p) => p.slug !== slug).slice(0, 3)
-    .map((p) => `<a class="feature uc-card" href="/use-cases/${p.slug}"><h3>${escHtml(p.page.h1)}</h3><p>${escHtml(p.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
+    .map((p) => cardLink(`/use-cases/${p.slug}`, p.page.h1, p.page.description)).join('\n');
   const figure = shot ? `<figure class="uc-shot-figure reveal" data-delay="1">
       <img class="uc-shot" src="${shot.src}" alt="${escHtml(shot.caption)}" loading="lazy" width="1400" height="875">
       <figcaption>${escHtml(shot.caption)}</figcaption>
@@ -273,7 +288,7 @@ function renderHub(pages) {
   const jsonLd = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: `${ORIGIN}${path}`, inLanguage: 'en' },
   ];
-  const cards = pages.map((p, i) => `<a class="feature uc-card reveal" data-delay="${(i % 3) + 1}" href="/use-cases/${p.slug}"><h3>${escHtml(p.page.h1)}</h3><p>${escHtml(p.page.description)}</p><span class="uc-more">Read more →</span></a>`).join('\n');
+  const cards = pages.map((p, i) => cardLink(`/use-cases/${p.slug}`, p.page.h1, p.page.description, i)).join('\n');
   return `${headHtml({ title, description, path, jsonLd })}
 ${navHtml('use-cases', path)}
   <header class="hero uc-hero" id="top">
@@ -293,6 +308,135 @@ ${navHtml('use-cases', path)}
       <div class="cta-btns">
         <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
         <a class="btn btn-ghost magnetic" href="${GITLAB}">Self-host instead</a>
+      </div>
+    </div></div>
+  </section>
+${footerHtml()}
+<script src="/app.js" defer></script>
+</body>
+</html>
+`;
+}
+
+// ── audience pages (/for/<slug>) + hub (/for) ─────────────────────────────
+// "### Title" blocks inside the section become cards; text above the first
+// "###" stays as the section's lead paragraph.
+function cardsFromSection(text) {
+  const [lead, ...blocks] = text.split(/^###\s+/m);
+  const cards = blocks.map((block) => {
+    const nl = block.indexOf('\n');
+    const title = (nl === -1 ? block : block.slice(0, nl)).trim();
+    const body = nl === -1 ? '' : block.slice(nl + 1);
+    return `<div class="feature reveal"><h3>${escHtml(title)}</h3>${md(body)}</div>`;
+  });
+  return { lead: lead.trim(), cards: cards.join('\n') };
+}
+
+function audienceSection(id, eyebrow, heading, inner) {
+  return `<section class="section uc-section" id="${id}">
+    <div class="wrap uc-wrap">
+      <div class="section-head reveal"><span class="eyebrow">${escHtml(eyebrow)}</span><h2 style="margin-top:14px">${escHtml(heading)}</h2></div>
+      ${inner}
+    </div>
+  </section>`;
+}
+
+function renderAudiencePage(page, slug, allAudiences) {
+  const path = `/for/${slug}`;
+  const jsonLd = [
+    { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title, description: page.description, url: `${ORIGIN}${path}`, inLanguage: 'en', isPartOf: { '@type': 'WebSite', name: 'Impri', url: ORIGIN } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Impri', item: ORIGIN },
+      { '@type': 'ListItem', position: 2, name: "Who it's for", item: `${ORIGIN}/for` },
+      { '@type': 'ListItem', position: 3, name: page.title, item: `${ORIGIN}${path}` },
+    ] },
+  ];
+  const held = cardsFromSection(page.sections['What Impri holds for approval']);
+  const others = allAudiences.filter((a) => a.slug !== slug)
+    .map((a) => cardLink(`/for/${a.slug}`, a.page.eyebrow || a.page.h1, a.page.description)).join('\n');
+  return `${headHtml({ title: `${page.title} — Impri`, description: page.description, path, jsonLd })}
+${navHtml('for', path)}
+  <header class="hero uc-hero" id="top">
+    <div class="wrap" style="max-width:820px">
+      <nav class="uc-crumbs reveal" aria-label="Breadcrumb"><a href="/">Impri</a> › <a href="/for">Who it's for</a></nav>
+      <span class="eyebrow reveal" data-delay="1">${escHtml(page.eyebrow || "Who it's for")}</span>
+      <h1 class="reveal" data-delay="1" style="margin-top:18px">${escHtml(page.h1)}</h1>
+      <div class="lede reveal uc-intro" data-delay="2">${md(page.intro)}</div>
+      <div class="hero-cta reveal" data-delay="3">
+        <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
+        <a class="btn btn-ghost magnetic" href="/pricing">See pricing</a>
+      </div>
+    </div>
+  </header>
+
+  ${audienceSection('risk', 'The risk', 'What goes wrong without a check', `<div class="uc-prose reveal" data-delay="1">${md(page.sections['The risk'])}</div>`)}
+
+  <section class="section uc-section" id="held">
+    <div class="wrap">
+      <div class="section-head reveal"><span class="eyebrow">What Impri holds</span><h2 style="margin-top:14px">Actions that wait for a yes</h2></div>
+      ${held.lead ? `<div class="uc-prose reveal" data-delay="1" style="margin-bottom:24px">${md(held.lead)}</div>` : ''}
+      <div class="features features-3 uc-held">${held.cards}</div>
+    </div>
+  </section>
+
+  ${audienceSection('stack', 'How it fits', 'How it fits your stack', `<div class="uc-prose reveal" data-delay="1">${md(page.sections['How it fits your stack'])}</div>`)}
+
+  ${audienceSection('limits', 'Straight answer', 'What Impri does not do', `<div class="uc-prose reveal" data-delay="1">${md(page.sections['What Impri does not do'])}</div>`)}
+
+  <section class="section" id="cta">
+    <div class="wrap">
+      <div class="cta-band reveal">
+        <div class="uc-prose" style="margin:0 auto 20px;text-align:center">${withSignupSrc(md(page.sections['CTA']), path)}</div>
+        <div class="cta-btns">
+          <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
+          <a class="btn btn-ghost magnetic" href="/pricing">See pricing</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section uc-section" id="other-teams">
+    <div class="wrap">
+      <div class="section-head reveal"><span class="eyebrow">Other teams</span></div>
+      <div class="features features-3">${others}</div>
+    </div>
+  </section>
+
+${footerHtml()}
+<script src="/app.js" defer></script>
+</body>
+</html>
+`;
+}
+
+const AUDIENCE_HUB_TITLE = "Who Impri is for — human approval for AI agents at work";
+
+function renderAudienceHub(audiences) {
+  const path = '/for';
+  const description = 'Agencies, support, sales, finance and marketing teams use Impri to hold AI agent actions that touch customers or money until a person approves them.';
+  const jsonLd = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: AUDIENCE_HUB_TITLE, description, url: `${ORIGIN}${path}`, inLanguage: 'en' },
+  ];
+  const cards = audiences.map((a, i) => cardLink(`/for/${a.slug}`, a.page.eyebrow || a.page.h1, a.page.description, i)).join('\n');
+  return `${headHtml({ title: AUDIENCE_HUB_TITLE, description, path, jsonLd })}
+${navHtml('for', path)}
+  <header class="hero uc-hero" id="top">
+    <div class="wrap" style="max-width:820px">
+      <span class="eyebrow reveal">Who it's for</span>
+      <h1 class="reveal" data-delay="1" style="margin-top:18px">Teams that let AI agents touch customers or money</h1>
+      <p class="lede reveal" data-delay="2" style="max-width:38em">The product is the same for everyone: the agent proposes, a person approves, then the agent acts. What changes is which actions are worth holding. Pick the team closest to yours.</p>
+    </div>
+  </header>
+  <section class="section uc-section">
+    <div class="wrap"><div class="features features-3">${cards}</div></div>
+  </section>
+  <section class="section" id="cta">
+    <div class="wrap"><div class="cta-band reveal">
+      <h2 style="font-size:clamp(24px,3.2vw,34px)">Building the agent yourself?</h2>
+      <p>The <a href="/use-cases" style="color:#a5b4fc">use cases</a> and <a href="/agents" style="color:#a5b4fc">MCP setup</a> show the same gate from the developer's side.</p>
+      <div class="cta-btns">
+        <a class="btn btn-primary magnetic" href="${signupHref(path)}">Try it free ${ARROW_SVG}</a>
+        <a class="btn btn-ghost magnetic" href="/pricing">See pricing</a>
       </div>
     </div></div>
   </section>
@@ -455,15 +599,31 @@ function main() {
   writeFileSync(join(WWW, 'agents.html'), renderAgents(), 'utf8');
   console.log(`  ✓  agents.html`);
 
+  mkdirSync(join(WWW, 'for'), { recursive: true });
+  const audienceFiles = existsSync(FOR_SRC) ? readdirSync(FOR_SRC).filter((f) => f.endsWith('.md')) : [];
+  const audiences = audienceFiles
+    .map((f) => ({ slug: f.replace(/\.md$/, ''), page: parsePage(join(FOR_SRC, f), AUDIENCE_SECTIONS) }))
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+  for (const { slug, page } of audiences) {
+    writeFileSync(join(WWW, 'for', `${slug}.html`), renderAudiencePage(page, slug, audiences), 'utf8');
+    console.log(`  ✓  for/${slug}.html`);
+  }
+  if (audiences.length) {
+    writeFileSync(join(WWW, 'for.html'), renderAudienceHub(audiences), 'utf8');
+    console.log(`  ✓  for.html (hub)`);
+  }
+
   const manifest = {
     generatedAt: new Date().toISOString(),
     useCases: pages.map(({ slug, page }) => ({ slug, title: page.title, description: page.description })),
+    audiences: audiences.map(({ slug, page }) => ({ slug, title: page.title, description: page.description })),
+    audiencesHubTitle: AUDIENCE_HUB_TITLE,
     agents: { title: 'Impri for AI agents — human approval over MCP' },
   };
   writeFileSync(join(WWW, 'use-cases', '.manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
   console.log(`  ✓  use-cases/.manifest.json`);
 
-  console.log(`\nDone — ${pages.length} use-case pages + hub + /agents.`);
+  console.log(`\nDone — ${pages.length} use-case pages + hub + /agents, ${audiences.length} audience pages.`);
 }
 
 main();
