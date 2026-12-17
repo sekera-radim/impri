@@ -6,7 +6,7 @@ The Claude Agent SDK asks your canUseTool callback before a risky tool call, or 
 
 ## Where the SDK asks for permission
 
-When Claude wants a tool, Claude Code checks the call in a fixed order: `PreToolUse` hooks, deny rules, ask rules, the permission mode, allow rules, and only then your `canUseTool` callback ([permissions docs](https://code.claude.com/docs/en/agent-sdk/permissions)). A call settled earlier never reaches the callback: a bare tool name in `allowedTools` such as `"Bash"`, file edits under `acceptEdits`, nearly everything under `bypassPermissions`, and read-only commands like `ls`. List routine commands as scoped rules (`"Bash(npm test *)"`) and let the callback see the rest. Which of the two places below fits depends on whether your process can wait.
+When Claude wants a tool, Claude Code checks the call in a fixed order: `PreToolUse` hooks, deny rules, ask rules, the permission mode, allow rules, and only then your `canUseTool` callback ([permissions docs](https://code.claude.com/docs/en/agent-sdk/permissions)). A call settled earlier never reaches the callback: a bare tool name in `allowedTools` such as `"Bash"`, file edits under `acceptEdits`, nearly everything under `bypassPermissions`, and read-only commands like `ls`. List routine commands as scoped rules (`"Bash(npm test *)"`) and let the callback see the rest; a bare `"Bash"` makes the TypeScript SDK warn with `CLAUDE_SDK_CAN_USE_TOOL_SHADOWED`. Which of the two places below fits depends on whether your process can wait.
 
 ## Option 1: wait inside `canUseTool`
 
@@ -148,7 +148,8 @@ const gate: HookCallback = async (input) => {
 // `start`: run until a risky call waits for review, save the session, exit.
 // `resume`: run after the decision; Claude Code checks the same call again.
 // Resume with no new message, and keep the input open until the result:
-// a prompt (even "") or a closed input makes Claude Code drop the pending call.
+// a prompt (even "") drops the pending call, and so did a closed input
+// before SDK 0.3.339.
 let done!: () => void;
 const finished = new Promise<void>((resolve) => (done = resolve));
 async function* noNewMessage(): AsyncGenerator<SDKUserMessage> { await finished; }
@@ -166,17 +167,17 @@ for await (const message of query({
 }
 ```
 
-Run `start` from your job and `resume` once the card is decided, for example from Impri's webhook: add a `callback_url` and Impri posts to it on approval, rejection or expiry ([webhooks](webhooks.md)). Three details come from runs that went wrong:
+Run `start` from your job and `resume` once the card is decided, for example from Impri's webhook: add a `callback_url` and Impri posts to it on approval, rejection or expiry ([webhooks](webhooks.md)). The deferred result also names the waiting call in `deferred_tool_use` (`id`, `name`, `input`); its `id` is the card's idempotency key. Three details come from runs that went wrong:
 
-- **Resume with no new message, and keep the input open until the result.** With `prompt: ""`, or an empty input stream that closed at once, the pending call got an error result ("The user doesn't want to take this action right now") without the hook being called, and the call was gone. With the input held open, Claude Code ran the hook again for the same tool use ID.
-- **One pending call per turn.** The hooks docs say `defer` is honored only for a single tool call in a turn and ignored otherwise. In our run it wasn't ignored: two risky calls in one assistant message both got cards and the turn ended deferred, but after we approved both, only one ran and the other disappeared from the transcript without a result. The `busy` flag denies the second call with a reason Claude can act on.
-- **Fail closed in the hook.** A hook that throws makes no decision. In the default mode the call was then denied, but under `bypassPermissions`, with Impri stopped, the deploy ran. The `catch` makes any error a denial.
+- **Resume with no new message.** A prompt sent while the card was still pending, even `""`, made Claude Code close the call with `[Tool result missing due to internal error]` and answer the prompt; the card, approved later, never ran. The [hooks docs](https://code.claude.com/docs/en/hooks#defer-a-tool-call-for-later) agree: resume without a prompt until the hook allows or denies. On 0.3.328 an input stream that closed at once also dropped the call ("The user doesn't want to take this action right now"). Since 0.3.339 the SDK keeps it open by itself while Claude Code resumes a deferred call; the sample works on both.
+- **One pending call per turn.** When Claude asks for two risky commands in one message, Claude Code keeps the first deferred call. Since Claude Code 2.1.349 (SDK 0.3.349, 2026-12-16) it refuses the other with an error telling Claude to ask again; on 0.3.328 the other call disappeared without a result. Either way your hook has already opened a card for it; in our 0.3.351 run without a guard it was approved and nothing ran. The `busy` flag denies the second call before it gets a card.
+- **Fail closed in the hook.** A hook that throws makes no decision. In the default mode the call was then denied, but under `bypassPermissions`, with Impri stopped, the deploy ran, on 0.3.328 and again on 0.3.351. The `catch` makes any error a denial.
 
 Pass the same options on every resume: Claude Code doesn't restore a stored permission mode.
 
 ## What we ran
 
-On 2026-11-19, with `@anthropic-ai/claude-agent-sdk` 0.3.328 (Claude Code 2.1.328) against a local Impri server. The model was a local stand-in for the Messages API returning scripted `Bash` calls; the SDK, Claude Code and its permission flow were real. Every `start` and `resume` was a separate process.
+First on 2026-11-19 with `@anthropic-ai/claude-agent-sdk` 0.3.328 (Claude Code 2.1.328), again on 2026-12-17 with 0.3.351 (Claude Code 2.1.351), both times against a local Impri server. The model was a local stand-in for the Messages API returning scripted `Bash` calls; the SDK, Claude Code and its permission flow were real. Every `start` and `resume` was a separate process. Both versions gave these results:
 
 | Scenario | What ran | What Claude got back | Card |
 |---|---|---|---|
