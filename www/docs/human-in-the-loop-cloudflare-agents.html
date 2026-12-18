@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human-in-the-Loop for Cloudflare Agents SDK — Impri Docs</title>
-<meta name="description" content="Give a Cloudflare Agents SDK Durable Object agent a real human-in-the-loop gate, so tool calls like sending or posting pause for an actual yes before they run.">
+<title>Cloudflare Agents Human-in-the-Loop With waitForApproval — Impri Docs</title>
+<meta name="description" content="Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human-in-the-Loop for Cloudflare Agents SDK — Impri Docs">
-<meta property="og:description" content="Give a Cloudflare Agents SDK Durable Object agent a real human-in-the-loop gate, so tool calls like sending or posting pause for an actual yes before they run.">
+<meta property="og:title" content="Cloudflare Agents Human-in-the-Loop With waitForApproval — Impri Docs">
+<meta property="og:description" content="Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-cloudflare-agents">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-cloudflare-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Cloudflare Agents SDK","description":"Give a Cloudflare Agents SDK Durable Object agent a real human-in-the-loop gate, so tool calls like sending or posting pause for an actual yes before they run.","url":"https://impri.dev/docs/human-in-the-loop-cloudflare-agents","inLanguage":"en","datePublished":"2026-09-04","dateModified":"2026-09-04","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for Cloudflare Agents SDK"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Cloudflare Agents Human-in-the-Loop With waitForApproval","description":"Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.","url":"https://impri.dev/docs/human-in-the-loop-cloudflare-agents","inLanguage":"en","datePublished":"2026-09-04","dateModified":"2026-12-18","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Cloudflare Agents Human-in-the-Loop With waitForApproval"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,77 +151,336 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human-in-the-Loop for Cloudflare Agents SDK</span>
+      <span>Cloudflare Agents Human-in-the-Loop With waitForApproval</span>
     </nav>
-    <h1>Human-in-the-Loop for Cloudflare Agents SDK</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-04">2026-09-04</time></p>
-<p>Give a Cloudflare Agents SDK Durable Object agent a real human-in-the-loop gate, so tool calls like sending or posting pause for an actual yes before they run.</p>
+    <h1>Cloudflare Agents Human-in-the-Loop With waitForApproval</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-18">2026-12-18</time></p>
+<p>Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.</p>
 <hr>
-<h2 id="confirmation-inside-the-agent-isn39t-a-gate">Confirmation inside the agent isn&#39;t a gate</h2>
-<p>The Agents SDK (the <code>agents</code> package Cloudflare ships for building stateful, Durable-Object-backed agents) has a well-known pattern for pausing tool execution: mark a tool as needing confirmation, and the chat UI renders an approve/reject button before the tool&#39;s <code>execute</code> function runs. That&#39;s useful for a demo, but it has two gaps once the agent is doing something real.</p>
-<p>First, the confirmation only exists inside your own chat UI — there&#39;s no inbox, no mobile push, no record of who clicked what. If the person who needs to approve isn&#39;t staring at that tab, the action just sits there. Second, and more important: the gate lives in the same process as the model. Anything that calls the tool&#39;s <code>execute</code> function directly — a retry path, a scheduled alarm, a different code path in your Durable Object — bypasses the confirmation UI entirely, because the UI was never the thing enforcing the pause. It was decoration around it.</p>
-<p>A real gate has to sit <em>outside</em> the model&#39;s process, on the only path to the side effect.</p>
+<h2 id="where-the-agents-sdk-can-stop-for-a-human">Where the Agents SDK can stop for a human</h2>
+<p>Cloudflare&#39;s <a href="https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/" target="_blank" rel="noopener">human-in-the-loop patterns</a> page and the <a href="https://developers.cloudflare.com/agents/communication-channels/chat/chat-agents/" target="_blank" rel="noopener">chat agents</a> docs describe four layers (read 2026-12-18, <code>agents</code> 0.37.1):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>API</th>
+<th>Who answers</th>
+<th>How long it waits</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chat tool</td>
+<td><code>needsApproval</code> on a tool of a chat agent; the page calls <code>addToolApprovalResponse({ id, approved })</code></td>
+<td>The person in the chat</td>
+<td>Until they answer; the turn stays open</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td><code>waitForApproval()</code> in an <code>AgentWorkflow</code>; the agent calls <code>approveWorkflow()</code> or <code>rejectWorkflow()</code></td>
+<td>Whoever your code lets call those methods</td>
+<td>&quot;Months or years&quot;; the timeout defaults to 24 hours, up to 365 days</td>
+</tr>
+<tr>
+<td>Code Mode</td>
+<td><code>requiresApproval: true</code> on a connector method; <code>approve()</code> / <code>reject()</code></td>
+<td>Your app</td>
+<td>&quot;Until configured expiry&quot;</td>
+</tr>
+<tr>
+<td>MCP elicitation</td>
+<td><code>configureElicitationHandlers()</code></td>
+<td>The MCP client&#39;s user</td>
+<td>&quot;Minutes&quot;</td>
+</tr>
+</tbody></table>
+</div>
+<p>When the person chatting approves their own action, the chat layer is all you need. A refund, a deploy or a contract change is usually someone else&#39;s call, made later and somewhere else. The workflow layer can wait that long, but the SDK leaves the rest to you: its example keeps a <code>pendingApprovals</code> list in agent state for a UI you write, and its reminder and escalation handlers are <code>console.log</code> placeholders. The inbox, the notification, the edit and the audit trail are yours to build.</p>
+<p>That is the part Impri fills. The workflow opens a card, Impri notifies the approver (email, ntfy, web push, Slack, Discord, Telegram or your own webhook), and its signed webhook calls <code>approveWorkflow()</code> or <code>rejectWorkflow()</code>.</p>
 <hr>
-<h2 id="wrapping-the-tool-executor-not-the-model">Wrapping the tool executor, not the model</h2>
-<p>The fix is mechanical: instead of letting a tool&#39;s <code>execute</code> function call the side-effecting code directly, have it push an Impri action and block on the decision. The side-effecting function only ever gets called from inside the <code>if (status === &quot;approved&quot;)</code> branch — there&#39;s no other route to it in the codebase.</p>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// inside your Agent&#x27;s Durable Object class (agents SDK)</span>
-<span class="hljs-keyword">import</span> { tool } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;ai&quot;</span>;
-<span class="hljs-keyword">import</span> { z } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;zod&quot;</span>;
+<h2 id="the-agent-and-its-two-entry-points">The agent and its two entry points</h2>
+<p><code>requestRefund</code> is what the model&#39;s tool or your UI calls; it starts a workflow and returns at once. <code>applyImpriDecision</code> is not <code>@callable</code>, so a chat client connected to the agent cannot approve its own refund; only the webhook route below reaches it.</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Agent</span>, callable, getAgentByName, routeAgentRequest } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;agents&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">AgentWorkflow</span>, <span class="hljs-title class_">WorkflowRejectedError</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;agents/workflows&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">AgentWorkflowEvent</span>, <span class="hljs-title class_">AgentWorkflowStep</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;agents/workflows&quot;</span>;
 
-<span class="hljs-keyword">const</span> postToSlack = <span class="hljs-title function_">tool</span>({
-  <span class="hljs-attr">description</span>: <span class="hljs-string">&quot;Post a message to the #eng-updates Slack channel&quot;</span>,
-  <span class="hljs-attr">parameters</span>: z.<span class="hljs-title function_">object</span>({ <span class="hljs-attr">text</span>: z.<span class="hljs-title function_">string</span>() }),
-  <span class="hljs-attr">execute</span>: <span class="hljs-title function_">async</span> ({ text }) =&gt; {
-    <span class="hljs-keyword">const</span> push = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&quot;https://api.impri.dev/v1/actions&quot;</span>, {
-      <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-      <span class="hljs-attr">headers</span>: {
-        <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${<span class="hljs-variable language_">this</span>.env.IMPRI_API_KEY}</span>`</span>,
-        <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
-      },
-      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-        <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;slack.post&quot;</span>,
-        <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Post to #eng-updates&quot;</span>,
-        <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>: text },
-        <span class="hljs-attr">expires_in</span>: <span class="hljs-number">1800</span>,
-        <span class="hljs-attr">editable</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
-      }),
-    }).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>());
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">RefundRequest</span> = { <span class="hljs-attr">orderId</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">amountCents</span>: <span class="hljs-built_in">number</span>; <span class="hljs-attr">reason</span>: <span class="hljs-built_in">string</span> };
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">RefundParams</span> = <span class="hljs-title class_">RefundRequest</span> &amp; { <span class="hljs-attr">agent</span>: <span class="hljs-built_in">string</span> };
 
-    <span class="hljs-comment">// Durable Objects give you cheap, persistent polling via alarms —</span>
-    <span class="hljs-comment">// no separate queue needed. Simplified inline loop shown here.</span>
-    <span class="hljs-keyword">let</span> result;
-    <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {
-      result = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`https://api.impri.dev/v1/actions/<span class="hljs-subst">${push.id}</span>`</span>, {
-        <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${<span class="hljs-variable language_">this</span>.env.IMPRI_API_KEY}</span>`</span> },
-      }).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>());
-      <span class="hljs-keyword">if</span> (result.<span class="hljs-property">status</span> !== <span class="hljs-string">&quot;pending&quot;</span>) <span class="hljs-keyword">break</span>;
-      <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(r, <span class="hljs-number">5000</span>));
-    }
+<span class="hljs-comment">// GET when there is no body, POST otherwise. Throws on any non-2xx.</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">impri</span>(<span class="hljs-params"><span class="hljs-attr">env</span>: <span class="hljs-title class_">Env</span>, <span class="hljs-attr">path</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">body</span>?: <span class="hljs-built_in">unknown</span></span>): <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-built_in">any</span>&gt; {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${env.IMPRI_URL}</span><span class="hljs-subst">${path}</span>`</span>, {
+    <span class="hljs-attr">method</span>: body === <span class="hljs-literal">undefined</span> ? <span class="hljs-string">&quot;GET&quot;</span> : <span class="hljs-string">&quot;POST&quot;</span>,
+    <span class="hljs-attr">headers</span>: {
+      <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${env.IMPRI_API_KEY}</span>`</span>,
+      <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
+    },
+    <span class="hljs-attr">body</span>: body === <span class="hljs-literal">undefined</span> ? <span class="hljs-literal">undefined</span> : <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+  });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri <span class="hljs-subst">${path}</span>: HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+  <span class="hljs-keyword">return</span> res.<span class="hljs-title function_">json</span>();
+}
 
-    <span class="hljs-keyword">if</span> (result.<span class="hljs-property">status</span> !== <span class="hljs-string">&quot;approved&quot;</span>) {
-      <span class="hljs-keyword">return</span> <span class="hljs-string">`Not sent — action was <span class="hljs-subst">${result.status}</span>.`</span>;
-    }
+<span class="hljs-comment">// Report the outcome. A 409 on a retried step means an earlier try already did.</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">reportResult</span>(<span class="hljs-params"><span class="hljs-attr">env</span>: <span class="hljs-title class_">Env</span>, <span class="hljs-attr">cardId</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">status</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">detail</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${env.IMPRI_URL}</span>/v1/actions/<span class="hljs-subst">${cardId}</span>/result`</span>, {
+    <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
+    <span class="hljs-attr">headers</span>: {
+      <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${env.IMPRI_API_KEY}</span>`</span>,
+      <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
+    },
+    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ status, detail }),
+  });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span> &amp;&amp; res.<span class="hljs-property">status</span> !== <span class="hljs-number">409</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Impri result: HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+}
 
-    <span class="hljs-keyword">await</span> slackClient.<span class="hljs-title function_">postMessage</span>(result.<span class="hljs-property">decision</span>.<span class="hljs-property">final_preview</span>.<span class="hljs-property">body</span>);
-    <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`https://api.impri.dev/v1/actions/<span class="hljs-subst">${push.id}</span>/result`</span>, {
-      <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-      <span class="hljs-attr">headers</span>: {
-        <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${<span class="hljs-variable language_">this</span>.env.IMPRI_API_KEY}</span>`</span>,
-        <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
-      },
-      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span> }),
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RefundAgent</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">Agent</span>&lt;<span class="hljs-title class_">Env</span>&gt; {
+  <span class="hljs-comment">// The model&#x27;s refund tool (or your UI) calls this. It returns at once:</span>
+  <span class="hljs-comment">// the refund waits in a durable Workflow, not in this request.</span>
+  <span class="hljs-meta">@callable</span>()
+  <span class="hljs-keyword">async</span> <span class="hljs-title function_">requestRefund</span>(<span class="hljs-params"><span class="hljs-attr">refund</span>: <span class="hljs-title class_">RefundRequest</span></span>) {
+    <span class="hljs-keyword">const</span> workflowId = <span class="hljs-keyword">await</span> <span class="hljs-variable language_">this</span>.<span class="hljs-title function_">runWorkflow</span>(<span class="hljs-string">&quot;REFUND_WORKFLOW&quot;</span>, {
+      ...refund,
+      <span class="hljs-attr">agent</span>: <span class="hljs-variable language_">this</span>.<span class="hljs-property">name</span>,
     });
-    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Sent, pending human approval.&quot;</span>;
+    <span class="hljs-keyword">return</span> { workflowId, <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;waiting_for_approval&quot;</span> };
+  }
+
+  <span class="hljs-comment">// Only the webhook route calls this. Not @callable: a chat client</span>
+  <span class="hljs-comment">// connected to this agent cannot approve its own refund.</span>
+  <span class="hljs-keyword">async</span> <span class="hljs-title function_">applyImpriDecision</span>(<span class="hljs-params"><span class="hljs-attr">workflowId</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">cardStatus</span>: <span class="hljs-built_in">string</span></span>) {
+    <span class="hljs-keyword">if</span> (!<span class="hljs-variable language_">this</span>.<span class="hljs-title function_">getWorkflow</span>(workflowId)) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+    <span class="hljs-keyword">const</span> { status } = <span class="hljs-keyword">await</span> <span class="hljs-variable language_">this</span>.<span class="hljs-title function_">getWorkflowStatus</span>(<span class="hljs-string">&quot;REFUND_WORKFLOW&quot;</span>, workflowId);
+    <span class="hljs-keyword">if</span> (![<span class="hljs-string">&quot;queued&quot;</span>, <span class="hljs-string">&quot;running&quot;</span>, <span class="hljs-string">&quot;waiting&quot;</span>].<span class="hljs-title function_">includes</span>(status)) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+    <span class="hljs-keyword">if</span> (cardStatus === <span class="hljs-string">&quot;approved&quot;</span>) {
+      <span class="hljs-keyword">await</span> <span class="hljs-variable language_">this</span>.<span class="hljs-title function_">approveWorkflow</span>(workflowId, { <span class="hljs-attr">reason</span>: <span class="hljs-string">&quot;Approved in Impri&quot;</span> });
+    } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (cardStatus === <span class="hljs-string">&quot;rejected&quot;</span> || cardStatus === <span class="hljs-string">&quot;expired&quot;</span>) {
+      <span class="hljs-keyword">await</span> <span class="hljs-variable language_">this</span>.<span class="hljs-title function_">rejectWorkflow</span>(workflowId, { <span class="hljs-attr">reason</span>: <span class="hljs-string">`Impri card <span class="hljs-subst">${cardStatus}</span>`</span> });
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+  }
+}</code></pre></div>
+<hr>
+<h2 id="the-workflow-card-wait-check-refund">The workflow: card, wait, check, refund</h2>
+<p>The card is opened inside a step, so a retried step sends the same <code>idempotency_key</code> and Impri returns the first card instead of a second one. The key also names the agent and the workflow, which is how the webhook finds them. After the wait, the workflow reads the card again and refunds only an approved one, so an <code>approveWorkflow()</code> call from anywhere else can end the wait but cannot pay.</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">export</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RefundWorkflow</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">AgentWorkflow</span>&lt;<span class="hljs-title class_">RefundAgent</span>, <span class="hljs-title class_">RefundParams</span>&gt; {
+  <span class="hljs-keyword">async</span> <span class="hljs-title function_">run</span>(<span class="hljs-params"><span class="hljs-attr">event</span>: <span class="hljs-title class_">AgentWorkflowEvent</span>&lt;<span class="hljs-title class_">RefundParams</span>&gt;, <span class="hljs-attr">step</span>: <span class="hljs-title class_">AgentWorkflowStep</span></span>) {
+    <span class="hljs-keyword">const</span> { orderId, amountCents, reason, agent } = event.<span class="hljs-property">payload</span>;
+    <span class="hljs-keyword">const</span> env = <span class="hljs-variable language_">this</span>.<span class="hljs-property">env</span>;
+
+    <span class="hljs-comment">// 1. Open the card. A retried step sends the same idempotency_key,</span>
+    <span class="hljs-comment">//    so Impri returns the first card instead of opening a second one.</span>
+    <span class="hljs-keyword">const</span> card = <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">do</span>(<span class="hljs-string">&quot;open impri card&quot;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+      <span class="hljs-keyword">const</span> created = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(env, <span class="hljs-string">&quot;/v1/actions&quot;</span>, {
+        <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;refund.issue&quot;</span>,
+        <span class="hljs-attr">title</span>: <span class="hljs-string">`Refund $<span class="hljs-subst">${(amountCents / <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">2</span>)}</span> on order <span class="hljs-subst">${orderId}</span>`</span>,
+        <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-attr">body</span>: reason },
+        <span class="hljs-attr">payload</span>: { <span class="hljs-attr">order_id</span>: orderId, <span class="hljs-attr">amount</span>: (amountCents / <span class="hljs-number">100</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">2</span>) },
+        <span class="hljs-attr">editable</span>: [<span class="hljs-string">&quot;payload.amount&quot;</span>],
+        <span class="hljs-attr">expires_in</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+        <span class="hljs-attr">idempotency_key</span>: <span class="hljs-string">`refund/<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(agent)}</span>/<span class="hljs-subst">${<span class="hljs-variable language_">this</span>.workflowId}</span>`</span>,
+        <span class="hljs-attr">callback_url</span>: <span class="hljs-string">`<span class="hljs-subst">${env.PUBLIC_URL}</span>/impri/webhook`</span>,
+      });
+      <span class="hljs-keyword">return</span> { <span class="hljs-attr">id</span>: created.<span class="hljs-property">id</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span> };
+    });
+
+    <span class="hljs-comment">// 2. Sleep until the webhook route approves or rejects. An expired card</span>
+    <span class="hljs-comment">//    is a rejection; the timeout only matters if no webhook ever arrives.</span>
+    <span class="hljs-keyword">try</span> {
+      <span class="hljs-keyword">await</span> <span class="hljs-variable language_">this</span>.<span class="hljs-title function_">waitForApproval</span>(step, { <span class="hljs-attr">timeout</span>: <span class="hljs-string">&quot;25 hours&quot;</span> });
+    } <span class="hljs-keyword">catch</span> (err) {
+      <span class="hljs-keyword">if</span> (err <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">WorkflowRejectedError</span>) <span class="hljs-keyword">throw</span> err;
+      <span class="hljs-keyword">const</span> outcome = { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;no_decision&quot;</span>, <span class="hljs-attr">cardId</span>: card.<span class="hljs-property">id</span> };
+      <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">reportComplete</span>(outcome);
+      <span class="hljs-keyword">return</span> outcome;
+    }
+
+    <span class="hljs-comment">// 3. Impri is the record: run only an approved card. The reviewer may</span>
+    <span class="hljs-comment">//    have edited the amount as text, so parse it and allow only lower.</span>
+    <span class="hljs-keyword">const</span> decided = <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">do</span>(<span class="hljs-string">&quot;read card&quot;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+      <span class="hljs-keyword">const</span> a = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(env, <span class="hljs-string">`/v1/actions/<span class="hljs-subst">${card.id}</span>`</span>);
+      <span class="hljs-keyword">const</span> cents = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(<span class="hljs-title class_">Number</span>(a.<span class="hljs-property">payload</span>.<span class="hljs-property">amount</span>) * <span class="hljs-number">100</span>);
+      <span class="hljs-keyword">const</span> ok = a.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;approved&quot;</span> &amp;&amp; cents &gt; <span class="hljs-number">0</span> &amp;&amp; cents &lt;= amountCents;
+      <span class="hljs-keyword">return</span> { ok, <span class="hljs-attr">status</span>: a.<span class="hljs-property">status</span> <span class="hljs-keyword">as</span> <span class="hljs-built_in">string</span>, <span class="hljs-attr">amountCents</span>: cents };
+    });
+    <span class="hljs-keyword">if</span> (!decided.<span class="hljs-property">ok</span>) {
+      <span class="hljs-keyword">if</span> (decided.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;approved&quot;</span>) {
+        <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">do</span>(<span class="hljs-string">&quot;refuse edit&quot;</span>, <span class="hljs-function">() =&gt;</span>
+          <span class="hljs-title function_">reportResult</span>(env, card.<span class="hljs-property">id</span>, <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;edited amount out of range&quot;</span>),
+        );
+      }
+      <span class="hljs-keyword">const</span> status = decided.<span class="hljs-property">status</span> === <span class="hljs-string">&quot;approved&quot;</span> ? <span class="hljs-string">&quot;edit_refused&quot;</span> : decided.<span class="hljs-property">status</span>;
+      <span class="hljs-keyword">const</span> outcome = { status, <span class="hljs-attr">cardId</span>: card.<span class="hljs-property">id</span> };
+      <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">reportComplete</span>(outcome);
+      <span class="hljs-keyword">return</span> outcome;
+    }
+
+    <span class="hljs-comment">// 4. The side effect. Workflows retries a failed step, so the payment</span>
+    <span class="hljs-comment">//    API gets the card id as its idempotency key.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-attr">refund</span>: { <span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span> };
+    <span class="hljs-keyword">try</span> {
+      refund = <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">do</span>(<span class="hljs-string">&quot;issue refund&quot;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+        <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${env.PAYMENTS_URL}</span>/refunds`</span>, {
+          <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
+          <span class="hljs-attr">headers</span>: { <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>, <span class="hljs-string">&quot;Idempotency-Key&quot;</span>: card.<span class="hljs-property">id</span> },
+          <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">order_id</span>: orderId, <span class="hljs-attr">amount_cents</span>: decided.<span class="hljs-property">amountCents</span> }),
+        });
+        <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`refund API: HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+        <span class="hljs-keyword">return</span> (<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()) <span class="hljs-keyword">as</span> { <span class="hljs-attr">id</span>: <span class="hljs-built_in">string</span> };
+      });
+    } <span class="hljs-keyword">catch</span> (err) {
+      <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">do</span>(<span class="hljs-string">&quot;report failure&quot;</span>, <span class="hljs-function">() =&gt;</span>
+        <span class="hljs-title function_">reportResult</span>(env, card.<span class="hljs-property">id</span>, <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-title class_">String</span>(err)),
+      );
+      <span class="hljs-keyword">throw</span> err;
+    }
+
+    <span class="hljs-comment">// 5. Close the card in Impri&#x27;s record.</span>
+    <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">do</span>(<span class="hljs-string">&quot;report result&quot;</span>, <span class="hljs-function">() =&gt;</span>
+      <span class="hljs-title function_">reportResult</span>(env, card.<span class="hljs-property">id</span>, <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">`refund <span class="hljs-subst">${refund.id}</span>`</span>),
+    );
+
+    <span class="hljs-keyword">const</span> outcome = { <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;refunded&quot;</span>, <span class="hljs-attr">cardId</span>: card.<span class="hljs-property">id</span>, <span class="hljs-attr">refundId</span>: refund.<span class="hljs-property">id</span> };
+    <span class="hljs-keyword">await</span> step.<span class="hljs-title function_">reportComplete</span>(outcome);
+    <span class="hljs-keyword">return</span> outcome;
+  }
+}</code></pre></div>
+<hr>
+<h2 id="the-webhook-route">The webhook route</h2>
+<p>Impri signs every callback with the project&#39;s webhook secret over <code>timestamp.nonce.body</code> (see <a href="webhooks">webhooks</a>). The route checks that, ignores the callback Impri sends when the card is created, and treats the webhook only as a doorbell: it reads the card to learn its status and its workflow.</p>
+<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">validSignature</span>(<span class="hljs-params"><span class="hljs-attr">body</span>: <span class="hljs-built_in">string</span>, <span class="hljs-attr">headers</span>: <span class="hljs-title class_">Headers</span>, <span class="hljs-attr">secret</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> ts = headers.<span class="hljs-title function_">get</span>(<span class="hljs-string">&quot;X-Impri-Timestamp&quot;</span>) ?? <span class="hljs-string">&quot;&quot;</span>;
+  <span class="hljs-keyword">const</span> nonce = headers.<span class="hljs-title function_">get</span>(<span class="hljs-string">&quot;X-Impri-Nonce&quot;</span>) ?? <span class="hljs-string">&quot;&quot;</span>;
+  <span class="hljs-keyword">const</span> hex = (headers.<span class="hljs-title function_">get</span>(<span class="hljs-string">&quot;X-Impri-Signature&quot;</span>) ?? <span class="hljs-string">&quot;&quot;</span>).<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/^sha256=/</span>, <span class="hljs-string">&quot;&quot;</span>);
+  <span class="hljs-keyword">if</span> (!<span class="hljs-regexp">/^\d+$/</span>.<span class="hljs-title function_">test</span>(ts) || <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">abs</span>(<span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() / <span class="hljs-number">1000</span> - <span class="hljs-title class_">Number</span>(ts)) &gt; <span class="hljs-number">300</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+  <span class="hljs-keyword">if</span> (!<span class="hljs-regexp">/^[0-9a-f]{64}$/</span>.<span class="hljs-title function_">test</span>(hex)) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+  <span class="hljs-keyword">const</span> key = <span class="hljs-keyword">await</span> crypto.<span class="hljs-property">subtle</span>.<span class="hljs-title function_">importKey</span>(
+    <span class="hljs-string">&quot;raw&quot;</span>,
+    <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextEncoder</span>().<span class="hljs-title function_">encode</span>(secret),
+    { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;HMAC&quot;</span>, <span class="hljs-attr">hash</span>: <span class="hljs-string">&quot;SHA-256&quot;</span> },
+    <span class="hljs-literal">false</span>,
+    [<span class="hljs-string">&quot;verify&quot;</span>],
+  );
+  <span class="hljs-keyword">const</span> mac = <span class="hljs-title class_">Uint8Array</span>.<span class="hljs-title function_">from</span>(hex.<span class="hljs-title function_">match</span>(<span class="hljs-regexp">/../g</span>)!, <span class="hljs-function">(<span class="hljs-params">h</span>) =&gt;</span> <span class="hljs-built_in">parseInt</span>(h, <span class="hljs-number">16</span>));
+  <span class="hljs-keyword">return</span> crypto.<span class="hljs-property">subtle</span>.<span class="hljs-title function_">verify</span>(<span class="hljs-string">&quot;HMAC&quot;</span>, key, mac, <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextEncoder</span>().<span class="hljs-title function_">encode</span>(<span class="hljs-string">`<span class="hljs-subst">${ts}</span>.<span class="hljs-subst">${nonce}</span>.<span class="hljs-subst">${body}</span>`</span>));
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">impriWebhook</span>(<span class="hljs-params"><span class="hljs-attr">request</span>: <span class="hljs-title class_">Request</span>, <span class="hljs-attr">env</span>: <span class="hljs-title class_">Env</span></span>) {
+  <span class="hljs-keyword">const</span> body = <span class="hljs-keyword">await</span> request.<span class="hljs-title function_">text</span>();
+  <span class="hljs-keyword">if</span> (!(<span class="hljs-keyword">await</span> <span class="hljs-title function_">validSignature</span>(body, request.<span class="hljs-property">headers</span>, env.<span class="hljs-property">IMPRI_WEBHOOK_SECRET</span>))) {
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Response</span>(<span class="hljs-string">&quot;bad signature&quot;</span>, { <span class="hljs-attr">status</span>: <span class="hljs-number">401</span> });
+  }
+  <span class="hljs-keyword">const</span> { action_id, status } = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(body) <span class="hljs-keyword">as</span> { <span class="hljs-attr">action_id</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">status</span>: <span class="hljs-built_in">string</span> };
+  <span class="hljs-comment">// Impri also calls back once the card is created, with status &quot;pending&quot;.</span>
+  <span class="hljs-keyword">if</span> (status === <span class="hljs-string">&quot;pending&quot;</span>) <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Response</span>(<span class="hljs-literal">null</span>, { <span class="hljs-attr">status</span>: <span class="hljs-number">204</span> });
+
+  <span class="hljs-comment">// The webhook is a doorbell; the card says which workflow it belongs to.</span>
+  <span class="hljs-keyword">const</span> card = <span class="hljs-keyword">await</span> <span class="hljs-title function_">impri</span>(env, <span class="hljs-string">`/v1/actions/<span class="hljs-subst">${action_id}</span>`</span>);
+  <span class="hljs-keyword">const</span> [kind, agent, workflowId] = <span class="hljs-title class_">String</span>(card.<span class="hljs-property">idempotency_key</span> ?? <span class="hljs-string">&quot;&quot;</span>).<span class="hljs-title function_">split</span>(<span class="hljs-string">&quot;/&quot;</span>);
+  <span class="hljs-keyword">if</span> (kind !== <span class="hljs-string">&quot;refund&quot;</span> || !agent || !workflowId) <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Response</span>(<span class="hljs-literal">null</span>, { <span class="hljs-attr">status</span>: <span class="hljs-number">204</span> });
+  <span class="hljs-keyword">const</span> stub = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getAgentByName</span>(env.<span class="hljs-property">RefundAgent</span>, <span class="hljs-built_in">decodeURIComponent</span>(agent));
+  <span class="hljs-keyword">const</span> delivered = <span class="hljs-keyword">await</span> stub.<span class="hljs-title function_">applyImpriDecision</span>(workflowId, card.<span class="hljs-property">status</span>);
+  <span class="hljs-comment">// 410 tells Impri to stop retrying a card whose workflow is gone.</span>
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Response</span>(<span class="hljs-literal">null</span>, { <span class="hljs-attr">status</span>: delivered ? <span class="hljs-number">204</span> : <span class="hljs-number">410</span> });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> {
+  <span class="hljs-keyword">async</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-params"><span class="hljs-attr">request</span>: <span class="hljs-title class_">Request</span>, <span class="hljs-attr">env</span>: <span class="hljs-title class_">Env</span></span>) {
+    <span class="hljs-keyword">const</span> url = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(request.<span class="hljs-property">url</span>);
+    <span class="hljs-keyword">if</span> (request.<span class="hljs-property">method</span> === <span class="hljs-string">&quot;POST&quot;</span> &amp;&amp; url.<span class="hljs-property">pathname</span> === <span class="hljs-string">&quot;/impri/webhook&quot;</span>) {
+      <span class="hljs-keyword">return</span> <span class="hljs-title function_">impriWebhook</span>(request, env);
+    }
+    <span class="hljs-keyword">return</span> (<span class="hljs-keyword">await</span> <span class="hljs-title function_">routeAgentRequest</span>(request, env)) ?? <span class="hljs-keyword">new</span> <span class="hljs-title class_">Response</span>(<span class="hljs-string">&quot;Not found&quot;</span>, { <span class="hljs-attr">status</span>: <span class="hljs-number">404</span> });
   },
-});</code></pre></div>
-<p>The important detail: <code>slackClient.postMessage</code> appears exactly once in this file, inside the approved branch. There&#39;s no second code path — scheduled, retried, or triggered by a different message — that reaches the Slack client without going through this same <code>execute</code> function.</p>
+} <span class="hljs-keyword">satisfies</span> <span class="hljs-title class_">ExportedHandler</span>&lt;<span class="hljs-title class_">Env</span>&gt;;</code></pre></div>
+<p>The bindings in <code>wrangler.jsonc</code>; <code>npx wrangler types</code> generates <code>Env</code> from them, and the two secrets go in with <code>npx wrangler secret put IMPRI_API_KEY</code> and <code>IMPRI_WEBHOOK_SECRET</code>:</p>
+<div class="code-block"><span class="code-lang">jsonc</span><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;refund-agent&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;main&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;src/index.ts&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;compatibility_date&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-12-01&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;compatibility_flags&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;nodejs_compat&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;durable_objects&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;bindings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;RefundAgent&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;class_name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;RefundAgent&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;migrations&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;tag&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;v1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;new_sqlite_classes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;RefundAgent&quot;</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;workflows&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;refund-workflow&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;binding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;REFUND_WORKFLOW&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;class_name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;RefundWorkflow&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;vars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;IMPRI_URL&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://api.impri.dev&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;PUBLIC_URL&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://refund-agent.&lt;your-subdomain&gt;.workers.dev&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;PAYMENTS_URL&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://payments.example.com&quot;</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
 <hr>
-<h2 id="durable-objects-make-the-polling-loop-cheap">Durable Objects make the polling loop cheap</h2>
-<p>One thing that&#39;s genuinely a good fit here: Cloudflare&#39;s Durable Objects support alarms, so instead of a busy <code>while</code> loop burning a Worker invocation, you can push the action, set an alarm for a few seconds out, and let the alarm handler re-check status and reschedule itself if still pending. The example above uses a simple loop for readability, but in production swap it for <code>this.storage.setAlarm()</code> — it&#39;s a natural match for the sub-second-cost, long-idle nature of waiting on a human.</p>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>On 2026-12-18 we ran this code under <code>wrangler dev</code> (wrangler 4.176.0, <code>agents</code> 0.37.1) against a local Impri server and a stub payment API, with <code>tsc --strict</code> clean. The code ran as printed with local URLs in <code>vars</code>; for the expiry row we set the card&#39;s expiry to now in the local database, and for the timeout row we shortened the wait to 15 seconds.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Card created</td>
+<td>Impri called back within a minute with status <code>pending</code>; the route answered 204</td>
+</tr>
+<tr>
+<td>Approved in Impri</td>
+<td>The next webhook resumed the workflow; one refund, card <code>executed</code></td>
+</tr>
+<tr>
+<td>Amount edited to <code>80.00</code></td>
+<td>Refund of 8,000 cents instead of 12,000</td>
+</tr>
+<tr>
+<td>Amount edited to <code>500.00</code> or <code>abc</code></td>
+<td>No refund; card <code>execute_failed</code>, &quot;edited amount out of range&quot;</td>
+</tr>
+<tr>
+<td>Rejected, or card expired</td>
+<td><code>waitForApproval()</code> threw <code>WorkflowRejectedError</code>; workflow <code>errored</code>, no refund</td>
+</tr>
+<tr>
+<td>Payment API returned 503 once</td>
+<td>Step retried with the same <code>Idempotency-Key</code>; one refund</td>
+</tr>
+<tr>
+<td>Payment API always 503</td>
+<td>6 attempts, then <code>execute_failed</code> on the card</td>
+</tr>
+<tr>
+<td>Impri recorded a result but the Worker got a 503 (a proxy in between)</td>
+<td>The step retried, got 409, and went on; one refund, one result</td>
+</tr>
+<tr>
+<td>Correctly signed &quot;approved&quot; for a pending card</td>
+<td>Nothing ran: the route read the card, still <code>pending</code></td>
+</tr>
+<tr>
+<td>Wrong secret, 10-minute-old timestamp, body changed after signing</td>
+<td>401</td>
+</tr>
+<tr>
+<td>Webhook replayed after the workflow ended</td>
+<td>410</td>
+</tr>
+<tr>
+<td>Wait timed out before anyone decided</td>
+<td>Workflow <code>complete</code> with <code>no_decision</code>; approving the card afterwards got a 410 and left it <code>approved</code> with nothing run</td>
+</tr>
+</tbody></table>
+</div>
+<p>Three things the code above depends on:</p>
+<ul>
+<li><strong>Keep the wait longer than the card.</strong> With <code>expires_in</code> at 24 hours and the timeout at 25, Impri&#39;s expiry rejects the workflow first. The other way round, a late approval lands on a finished workflow and the inbox shows an approval that never ran.</li>
+<li><strong>Edit strings, not numbers.</strong> The inbox edits a field as text, so the editable amount is the string <code>&quot;120.00&quot;</code> and the workflow parses and bounds it before paying.</li>
+<li><strong>Pay once.</strong> Workflows retries a step whose side effect may already have happened; the payment API&#39;s idempotency key (the card id) is what keeps it to one refund.</li>
+</ul>
+<p>Impri never runs the refund: the Worker does, in the &quot;issue refund&quot; step, which is the only place that calls the payment API. Impri holds the card, notifies the approver, records the decision and the result you report, and retries a webhook your Worker doesn&#39;t answer with a 2xx five times, waiting 1 minute, 5 minutes, 25 minutes, 2 hours and 12 hours between attempts.</p>
 <hr>
-<h2 id="what-impri-actually-gates-here">What Impri actually gates here</h2>
-<p>Impri stores the proposed Slack message, notifies you (email, push, or a Slack/Discord/Telegram approval channel), and holds the decision — it does not know what &quot;posting to Slack&quot; means or verify the message content. The gate is only as real as the wrapping: if some other part of your Durable Object still holds a Slack token and calls <code>slackClient.postMessage</code> directly, that path routes around Impri entirely. Confine the credential to the wrapped executor, not just the intended call site, and treat the built-in Agents SDK confirmation UI as a UX nicety layered on top of this — not a substitute for it.</p>
-<p>For the full three-call pattern this builds on, see <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>. If you&#39;re integrating an SDK rather than raw fetch calls, check the <a href="sdk-typescript">TypeScript SDK</a>. New to Impri entirely? Start with the <a href="quickstart">quickstart</a>.</p>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-cloudflare-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, and copy the project&#39;s webhook secret (<code>GET /v1/project</code> with an admin key returns <code>webhook_secret</code>). Deploy the Worker, call <code>requestRefund</code> and approve the card in your inbox. To keep everything on your machine, run Impri from <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code> to it. For the same pause in a chat app built on the AI SDK, see <a href="human-approval-vercel-ai-sdk">Vercel AI SDK human-in-the-loop with toolApproval</a>; for the three calls this builds on, <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -236,9 +495,9 @@ pre code.hljs{display:block;overflow-x:auto}
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/human-in-the-loop-openai-agents-sdk">Human-in-the-Loop for the OpenAI Agents SDK</a></li>
-<li><a href="../docs/human-approval-vercel-ai-sdk">Vercel AI SDK Human-in-the-Loop With toolApproval</a></li>
-<li><a href="../docs/human-in-the-loop-agentspan-and-durable-agent-runtimes">Human-in-the-Loop for Durable Agent Runtimes: Pause, Approve, Resume</a></li>
-<li><a href="../docs/human-approval-claude-agent-sdk">Claude Agent SDK Human Approval: canUseTool and defer</a></li>
+<li><a href="../docs/human-in-the-loop-temporal-workflows-for-ai-agents">Temporal Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/approval-gate-for-webhook-triggered-agents">An Approval Gate for Webhook-Triggered Agents</a></li>
+<li><a href="../docs/human-in-the-loop-pydantic-ai">Pydantic AI Human-in-the-Loop with an Approval Inbox</a></li>
   </ul>
 </nav>
   </main>
@@ -310,10 +569,12 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#confirmation-inside-the-agent-isn39t-a-gate">Confirmation inside the agent isn't a gate</a></li>
-<li class="ptoc-h2"><a href="#wrapping-the-tool-executor-not-the-model">Wrapping the tool executor, not the model</a></li>
-<li class="ptoc-h2"><a href="#durable-objects-make-the-polling-loop-cheap">Durable Objects make the polling loop cheap</a></li>
-<li class="ptoc-h2"><a href="#what-impri-actually-gates-here">What Impri actually gates here</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#where-the-agents-sdk-can-stop-for-a-human">Where the Agents SDK can stop for a human</a></li>
+<li class="ptoc-h2"><a href="#the-agent-and-its-two-entry-points">The agent and its two entry points</a></li>
+<li class="ptoc-h2"><a href="#the-workflow-card-wait-check-refund">The workflow: card, wait, check, refund</a></li>
+<li class="ptoc-h2"><a href="#the-webhook-route">The webhook route</a></li>
+<li class="ptoc-h2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
