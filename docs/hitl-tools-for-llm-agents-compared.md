@@ -2,13 +2,13 @@
 
 Which tools offer human approval for AI agent actions: OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n, Temporal and more, compared from docs.
 
-Most agent frameworks can now pause a tool call until a person approves it: the OpenAI Agents SDK, Microsoft Agent Framework, LangGraph, LangChain and Cloudflare Agents. n8n, UiPath Maestro and Temporal do it as a workflow step. They differ in where the reviewer answers, whether a waiting approval survives a restart, whether the reviewer can edit the arguments, and when it expires.
+Most agent frameworks can now pause a tool call until a person approves it: the OpenAI Agents SDK, Microsoft Agent Framework, LangGraph, LangChain, Mastra and Cloudflare Agents. n8n, UiPath Maestro and Temporal do it as a workflow step. They differ in where the reviewer answers, whether a waiting approval survives a restart, whether the reviewer can edit the arguments, and when it expires.
 
 ---
 
 ## Which tools offer human-in-the-loop approval
 
-Each row is from the vendor's own human-in-the-loop page, read on 2026-12-14 ([OpenAI Python](https://openai.github.io/openai-agents-python/human_in_the_loop/) and [JS](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/), [Microsoft](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval), [LangGraph](https://docs.langchain.com/oss/python/langgraph/interrupts), [LangChain](https://docs.langchain.com/oss/python/langchain/human-in-the-loop), [Cloudflare](https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/), [n8n](https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools), [UiPath](https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/add-human-approval), [Temporal](https://docs.temporal.io/design-patterns/approval)). A dash means that page doesn't describe it, not that the product can't do it.
+Each row is from the vendor's own human-in-the-loop page, read on 2026-12-14 ([OpenAI Python](https://openai.github.io/openai-agents-python/human_in_the_loop/) and [JS](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/), [Microsoft](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval), [LangGraph](https://docs.langchain.com/oss/python/langgraph/interrupts), [LangChain](https://docs.langchain.com/oss/python/langchain/human-in-the-loop), [Cloudflare](https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/), [Mastra](https://mastra.ai/docs/agents/human-in-the-loop) (read 2026-12-19), [n8n](https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools), [UiPath](https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/add-human-approval), [Temporal](https://docs.temporal.io/design-patterns/approval)). A dash means that page doesn't describe it, not that the product can't do it.
 
 | Tool | How you mark the action | Where the reviewer answers | Waiting approval survives a restart | Reviewer can edit the arguments | Expiry |
 |---|---|---|---|---|---|
@@ -17,6 +17,7 @@ Each row is from the vendor's own human-in-the-loop page, read on 2026-12-14 ([O
 | LangGraph | `interrupt(value)` inside a node | Your app resumes the graph (LangSmith Studio shows a form while you develop) | Yes, with a checkpointer and a `thread_id` | Yes: resume with the edited value | None: waits indefinitely |
 | LangChain `HumanInTheLoopMiddleware` | `interrupt_on` per tool name | Your app resumes with a decision | Yes, with a checkpointer | Yes: an `edit` decision | — |
 | Cloudflare Agents | `requiresApproval: true`, or `waitForApproval()` in a workflow | Your UI, from the pending approvals in the agent's state | Yes, across Durable Object hibernation | — | Workflow wait: 24 h default, up to 365 days |
+| Mastra | `requireApproval: true` on a tool, or `requireToolApproval` on a call | Your app: the stream emits `tool-call-approval`, or `generate()` returns `suspended` | Yes, with a persistent storage provider; `listSuspendedRuns()` finds the run again | Approve or decline only; a decline can carry a reason for the model | — |
 | n8n | A Human review step on the AI Agent's tools | n8n chat, Slack, Discord, Telegram, Teams, WhatsApp, Google Chat, email | — | No: the tool runs with the parameters shown | — |
 | UiPath Maestro | A Human node in a Flow | Action Center or Slack, as your admin sets it up | — | — | — |
 | Temporal | A Signal handler plus a wait condition | A separate approval interface you build | Yes: Signals are in the workflow's event history | — | You set it; Temporal lists "no timeout" as a pitfall |
@@ -32,7 +33,7 @@ Each row is from the vendor's own human-in-the-loop page, read on 2026-12-14 ([O
 
 **Expiry is mostly yours to add.** LangGraph waits indefinitely, Temporal calls a missing timeout a common pitfall, and only Cloudflare documents a default. A refund approved three days late is a different decision from the one that was asked for, so give every request an end.
 
-**Restarts need storage you choose.** A pause held in process memory is lost on deploy. LangGraph needs a durable checkpointer, the OpenAI SDK needs you to save `RunState`, Temporal and Cloudflare persist it for you.
+**Restarts need storage you choose.** A pause held in process memory is lost on deploy. LangGraph needs a durable checkpointer, Mastra a persistent storage provider, the OpenAI SDK needs you to save `RunState`, Temporal and Cloudflare persist it for you.
 
 ---
 
@@ -55,7 +56,7 @@ curl -X POST https://api.impri.dev/v1/actions \
 # → { "id": "...", "status": "pending", "inbox_url": "...", "expires_at": "..." }
 ```
 
-Impri never runs the action itself; your code does, after the decision. The pieces that matter for durability are in [human-in-the-loop checkpoints in LangGraph](human-in-the-loop-langgraph.md) and [human-in-the-loop with the OpenAI Agents SDK](human-in-the-loop-openai-agents-sdk.md); in TypeScript, [the Vercel AI SDK's `toolApproval` with an approval inbox](human-approval-vercel-ai-sdk.md) shows how to resume from stored messages in another process. If you would rather self-host everything, [open-source human-in-the-loop tools](open-source-human-in-the-loop-tools.md) compares the options you can run yourself.
+Impri never runs the action itself; your code does, after the decision. The pieces that matter for durability are in [human-in-the-loop checkpoints in LangGraph](human-in-the-loop-langgraph.md) and [human-in-the-loop with the OpenAI Agents SDK](human-in-the-loop-openai-agents-sdk.md); in TypeScript, [the Vercel AI SDK's `toolApproval` with an approval inbox](human-approval-vercel-ai-sdk.md) shows how to resume from stored messages in another process, and [Mastra's `requireApproval` with an approval inbox](human-approval-mastra-agents.md) approves a paused tool call from a signed webhook. If you would rather self-host everything, [open-source human-in-the-loop tools](open-source-human-in-the-loop-tools.md) compares the options you can run yourself.
 
 ---
 
