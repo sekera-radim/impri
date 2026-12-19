@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-cloudflare-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Cloudflare Agents Human-in-the-Loop With waitForApproval","description":"Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.","url":"https://impri.dev/docs/human-in-the-loop-cloudflare-agents","inLanguage":"en","datePublished":"2026-09-04","dateModified":"2026-12-18","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Cloudflare Agents Human-in-the-Loop With waitForApproval"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Cloudflare Agents Human-in-the-Loop With waitForApproval","description":"Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.","url":"https://impri.dev/docs/human-in-the-loop-cloudflare-agents","inLanguage":"en","datePublished":"2026-09-04","dateModified":"2026-12-19","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Cloudflare Agents Human-in-the-Loop With waitForApproval"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Cloudflare Agents Human-in-the-Loop With waitForApproval</span>
     </nav>
     <h1>Cloudflare Agents Human-in-the-Loop With waitForApproval</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-18">2026-12-18</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-19">2026-12-19</time></p>
 <p>Pause a Cloudflare Agents SDK workflow with waitForApproval(), put the decision in an Impri inbox card, and resume it from a signed webhook. Run end to end.</p>
 <hr>
 <h2 id="where-the-agents-sdk-can-stop-for-a-human">Where the Agents SDK can stop for a human</h2>
@@ -480,7 +480,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri never runs the refund: the Worker does, in the &quot;issue refund&quot; step, which is the only place that calls the payment API. Impri holds the card, notifies the approver, records the decision and the result you report, and retries a webhook your Worker doesn&#39;t answer with a 2xx five times, waiting 1 minute, 5 minutes, 25 minutes, 2 hours and 12 hours between attempts.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-cloudflare-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, and copy the project&#39;s webhook secret (<code>GET /v1/project</code> with an admin key returns <code>webhook_secret</code>). Deploy the Worker, call <code>requestRefund</code> and approve the card in your inbox. To keep everything on your machine, run Impri from <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code> to it. For the same pause in a chat app built on the AI SDK, see <a href="human-approval-vercel-ai-sdk">Vercel AI SDK human-in-the-loop with toolApproval</a>; for the three calls this builds on, <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-cloudflare-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, and copy the project&#39;s webhook secret (<code>GET /v1/project</code> with an admin key returns <code>webhook_secret</code>). Deploy the Worker, call <code>requestRefund</code> and approve the card in your inbox. To keep everything on your machine, run Impri from <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code> to it. For the same pause in a chat app built on the AI SDK, see <a href="human-approval-vercel-ai-sdk">Vercel AI SDK human-in-the-loop with toolApproval</a>; on Mastra, <a href="human-approval-mastra-agents">a requireApproval tool approved from an Impri webhook</a>; for the three calls this builds on, <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -496,8 +496,8 @@ pre code.hljs{display:block;overflow-x:auto}
   <ul>
 <li><a href="../docs/human-in-the-loop-openai-agents-sdk">Human-in-the-Loop for the OpenAI Agents SDK</a></li>
 <li><a href="../docs/human-in-the-loop-temporal-workflows-for-ai-agents">Temporal Human-in-the-Loop with an Approval Inbox</a></li>
-<li><a href="../docs/approval-gate-for-webhook-triggered-agents">An Approval Gate for Webhook-Triggered Agents</a></li>
 <li><a href="../docs/human-in-the-loop-pydantic-ai">Pydantic AI Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/approval-gate-for-webhook-triggered-agents">An Approval Gate for Webhook-Triggered Agents</a></li>
   </ul>
 </nav>
   </main>

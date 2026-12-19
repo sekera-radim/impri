@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-vercel-ai-sdk">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Vercel AI SDK Human-in-the-Loop With toolApproval","description":"AI SDK 7's toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.","url":"https://impri.dev/docs/human-approval-vercel-ai-sdk","inLanguage":"en","datePublished":"2026-07-17","dateModified":"2026-12-16","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Vercel AI SDK Human-in-the-Loop With toolApproval"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Vercel AI SDK Human-in-the-Loop With toolApproval","description":"AI SDK 7's toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.","url":"https://impri.dev/docs/human-approval-vercel-ai-sdk","inLanguage":"en","datePublished":"2026-07-17","dateModified":"2026-12-19","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Vercel AI SDK Human-in-the-Loop With toolApproval"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Vercel AI SDK Human-in-the-Loop With toolApproval</span>
     </nav>
     <h1>Vercel AI SDK Human-in-the-Loop With toolApproval</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-16">2026-12-16</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-19">2026-12-19</time></p>
 <p>AI SDK 7&#39;s toolApproval stops a risky tool call and returns an approval request. Impri shows it to a person; a later process resumes the run on their decision.</p>
 <hr>
 <h2 id="what-the-ai-sdk-does-and-what-it-leaves-to-you">What the AI SDK does, and what it leaves to you</h2>
@@ -367,7 +367,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri never runs the refund: the AI SDK runs <code>execute</code> in your process. Impri holds the card, records the decision, expires it after <code>expires_in</code> and stores the outcome you report. When the user in a chat approves their own action, <code>useChat</code> alone is enough; Impri is for approvals that belong to someone else.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-vercel-ai-sdk" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> with a stand-in <code>payments.refund</code>: the card appears in your inbox, and the next <code>wake()</code> after you approve finishes the run. To keep everything local, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. In LangGraph.js the same pattern is <a href="human-in-the-loop-langgraph">a checkpointed interrupt with an approval inbox</a>; for a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-vercel-ai-sdk" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key and run <code>start()</code> with a stand-in <code>payments.refund</code>: the card appears in your inbox, and the next <code>wake()</code> after you approve finishes the run. To keep everything local, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. In LangGraph.js the same pattern is <a href="human-in-the-loop-langgraph">a checkpointed interrupt with an approval inbox</a>, and in Mastra <a href="human-approval-mastra-agents">a requireApproval tool approved from a signed webhook</a>; for a typed client, see the <a href="sdk-typescript">TypeScript SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

@@ -696,7 +696,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Human Approval for Google Agent Development Kit (ADK) Agents: https://impri.dev/docs/human-approval-google-agent-development-kit
 - Human Approval for Jira AI Agents: https://impri.dev/docs/human-approval-for-jira-ai-agents
 - Human Approval for Legal AI Agents: https://impri.dev/docs/human-approval-for-legal-ai-agents
-- Human Approval for Mastra AI Agents: https://impri.dev/docs/human-approval-mastra-agents
 - Human Approval for OpenAI AgentKit After Agent Builder: https://impri.dev/docs/human-approval-for-openai-agentkit
 - Human Approval for Real Estate AI Agents: https://impri.dev/docs/human-approval-for-real-estate-ai-agents
 - Human Approval for Scheduled AI Scripts: https://impri.dev/docs/human-approval-for-scheduled-ai-scripts
@@ -744,6 +743,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Keep an AI Agent in Sandbox Until a Human Approves Going Live: https://impri.dev/docs/keep-an-ai-agent-in-sandbox-until-a-human-approves-going-live
 - LangChain Human-in-the-Loop With an Approval Inbox: https://impri.dev/docs/human-in-the-loop-for-langchain-agents
 - LlamaIndex Human-in-the-Loop: Pause a Tool for Approval: https://impri.dev/docs/human-in-the-loop-llamaindex-agents
+- Mastra Human-in-the-Loop: Tool Approval in an Inbox: https://impri.dev/docs/human-approval-mastra-agents
 - Mobile Approvals for AI Agents: https://impri.dev/docs/mobile-approvals-for-ai-agents
 - One Approval Inbox for All Your AI Agents: https://impri.dev/docs/approval-inbox-for-ai-agents
 - One-Tap Approve/Reject for AI Agent Actions: https://impri.dev/docs/one-tap-approve-reject-for-ai-agents
