@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { shallowMount, config } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import AppSumoScreen from '../src/components/AppSumoScreen.vue'
 import { useAppSumoStore } from '../src/stores/appsumo'
+import { useAuthStore } from '../src/stores/auth'
 import type { AppSumoLicense } from '../src/types'
 
 // Vuetify components are stubbed but keep their default slot, so the test
@@ -60,6 +61,19 @@ describe('AppSumoScreen states', () => {
     expect(text).toContain('Neither of these will be shown again')
     expect(text).not.toContain('Create a new project')
     expect(text).not.toContain('Back to Impri')
+    expect(text).toContain('Continue to Impri')
+  })
+
+  it('confirming the saved key of a new project signs in and reports a new project', async () => {
+    sessionStorage.setItem(
+      'impri_appsumo_result',
+      JSON.stringify({ plan: 'ltd_tier1', tier: 1, project_id: 'proj_1', moved: false, key: 'im_shown_once', recovery_code: 'imr_shown_once' }),
+    )
+    const login = vi.spyOn(useAuthStore(), 'login').mockResolvedValue(true)
+    const wrapper = shallowMount(AppSumoScreen)
+    await (wrapper.vm as unknown as { finishNewProject: () => Promise<void> }).finishNewProject()
+    expect(login).toHaveBeenCalledWith('im_shown_once')
+    expect(wrapper.emitted('done')).toEqual([[true]])
   })
 
   it('a failed second code while the key is shown: the key stays and the error is visible', () => {

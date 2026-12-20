@@ -251,10 +251,17 @@ function onRecoveryCodeGenerated(): void {
   void usageStore.fetchUsage()
 }
 
-// AppSumo activation finished (project created or claimed and logged in) —
-// land on Billing so the buyer immediately sees the lifetime plan take effect.
-function onAppSumoDone(): void {
-  activeTab.value = 'billing'
+// AppSumo activation finished (project created or claimed and logged in).
+// Land on the Inbox, not Billing: the first real buyer (2026-12-19) landed on
+// Billing, which offers no next step, and did nothing after activating. A new
+// project gets the first-run card even if this browser dismissed it before;
+// the snackbar confirms the plan, and its limits stay one tab away.
+function onAppSumoDone(newProject: boolean): void {
+  activeTab.value = 'inbox'
+  if (newProject) showOnboarding.value = true
+  snackbarColor.value = 'success'
+  snackbarText.value = 'Your AppSumo lifetime plan is active. See its limits under Billing.'
+  snackbar.value = true
 }
 
 onMounted(() => {

@@ -73,7 +73,7 @@
                 :loading="finishing"
                 @click="finishNewProject"
               >
-                Continue to billing
+                Continue to Impri
               </v-btn>
             </v-card-actions>
           </template>
@@ -227,7 +227,9 @@ import { useAppSumoStore } from '../stores/appsumo'
 import { useAuthStore } from '../stores/auth'
 import { appsumoLicenseLabel } from '../utils/appsumo'
 
-const emit = defineEmits<{ done: [] }>()
+// `newProject`: the buyer just created this project, so it has nothing in it
+// yet and the app should lead with the first steps.
+const emit = defineEmits<{ done: [newProject: boolean] }>()
 
 const store = useAppSumoStore()
 const auth = useAuthStore()
@@ -262,7 +264,7 @@ async function claimWithCurrentKey(): Promise<void> {
   if (res) {
     // Already logged in with this project's key — nothing left to do.
     store.finish()
-    emit('done')
+    emit('done', false)
   }
 }
 
@@ -274,7 +276,7 @@ async function claimWithPastedKey(): Promise<void> {
   if (res) {
     await auth.login(key)
     store.finish()
-    emit('done')
+    emit('done', false)
   }
 }
 
@@ -287,7 +289,7 @@ async function retry(): Promise<void> {
     await auth.login(adminKeyInput.value.trim())
   }
   store.finish()
-  emit('done')
+  emit('done', false)
 }
 
 // ─── New-project key/recovery-code reveal ──────────────────────────────────
@@ -309,7 +311,7 @@ async function finishNewProject(): Promise<void> {
   try {
     await auth.login(revealKey.value.key)
     savedConfirmed.value = false
-    if (store.acknowledgeResult()) emit('done')
+    if (store.acknowledgeResult()) emit('done', true)
   } finally {
     finishing.value = false
   }
