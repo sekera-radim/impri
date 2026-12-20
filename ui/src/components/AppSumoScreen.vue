@@ -56,6 +56,10 @@
                 />
               </div>
 
+              <v-alert v-if="finishError" type="error" variant="tonal" density="compact" class="mb-4">
+                {{ finishError }}
+              </v-alert>
+
               <v-checkbox
                 v-model="savedConfirmed"
                 density="compact"
@@ -297,6 +301,7 @@ async function retry(): Promise<void> {
 const copied = ref<'key' | 'recovery_code' | null>(null)
 const savedConfirmed = ref(false)
 const finishing = ref(false)
+const finishError = ref<string | null>(null)
 
 function copy(field: 'key' | 'recovery_code'): void {
   if (!revealKey.value) return
@@ -308,8 +313,15 @@ function copy(field: 'key' | 'recovery_code'): void {
 async function finishNewProject(): Promise<void> {
   if (!revealKey.value) return
   finishing.value = true
+  finishError.value = null
   try {
-    await auth.login(revealKey.value.key)
+    // This card is the only place the new key is shown. If signing in with it
+    // fails (network, server error), keep the card so the buyer can try again
+    // instead of losing the key.
+    if (!(await auth.login(revealKey.value.key))) {
+      finishError.value = auth.loginError
+      return
+    }
     savedConfirmed.value = false
     if (store.acknowledgeResult()) emit('done', true)
   } finally {

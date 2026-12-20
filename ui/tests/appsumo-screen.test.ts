@@ -76,6 +76,24 @@ describe('AppSumoScreen states', () => {
     expect(wrapper.emitted('done')).toEqual([[true]])
   })
 
+  it('a failed sign-in after a new project keeps the key on screen and shows why', async () => {
+    sessionStorage.setItem(
+      'impri_appsumo_result',
+      JSON.stringify({ plan: 'ltd_tier1', tier: 1, project_id: 'proj_1', moved: false, key: 'im_shown_once', recovery_code: 'imr_shown_once' }),
+    )
+    const auth = useAuthStore()
+    vi.spyOn(auth, 'login').mockImplementation(async () => {
+      auth.loginError = 'Could not reach the Impri server.'
+      return false
+    })
+    const wrapper = shallowMount(AppSumoScreen)
+    await (wrapper.vm as unknown as { finishNewProject: () => Promise<void> }).finishNewProject()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('done')).toBeUndefined()
+    expect(wrapper.text()).toContain('im_shown_once')
+    expect(wrapper.text()).toContain('Could not reach the Impri server.')
+  })
+
   it('a failed second code while the key is shown: the key stays and the error is visible', () => {
     sessionStorage.setItem(
       'impri_appsumo_result',
