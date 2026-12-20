@@ -276,11 +276,14 @@ async function claimWithPastedKey(): Promise<void> {
 }
 
 async function retry(): Promise<void> {
+  // A retry claims with the key of the failed attempt, whatever the key field
+  // holds by now, so signing in must use that same key.
+  const claimedKey = store.lastClaimAdminKey()
   const res = await store.retryClaim()
   if (!res) return
   if (revealKey.value) return // new-project reveal card takes over on its own
   // An existing-project retry (current key or pasted key) succeeded.
-  const signedIn = claimMode.value === 'pastedKey' ? await auth.login(adminKeyInput.value.trim()) : true
+  const signedIn = claimMode.value === 'pastedKey' && claimedKey ? await auth.login(claimedKey) : true
   finishExistingProject(signedIn)
 }
 

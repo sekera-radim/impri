@@ -4,6 +4,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import AppSumoScreen from '../src/components/AppSumoScreen.vue'
 import { useAppSumoStore } from '../src/stores/appsumo'
 import { useAuthStore } from '../src/stores/auth'
+import { ApiClient, ApiClientError } from '../src/api/client'
 import type { AppSumoLicense } from '../src/types'
 
 // Vuetify components are stubbed but keep their default slot, so the test
@@ -28,6 +29,8 @@ beforeEach(() => {
 
 afterEach(() => {
   config.global.renderStubDefaultSlot = false
+  // Spies on ApiClient.prototype would otherwise outlive the test.
+  vi.restoreAllMocks()
 })
 
 describe('AppSumoScreen states', () => {
@@ -98,6 +101,28 @@ describe('AppSumoScreen states', () => {
     vm(ok).adminKeyInput = 'im_project_b'
     await vm(ok).claimWithPastedKey()
     expect(ok.emitted('done')).toEqual([['existing-project']])
+  })
+
+  it('a retry after a failed pasted-key claim signs in with the key it claimed with', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'c', license: LICENSE, bound: false }))
+    const claimHttp = vi
+      .spyOn(ApiClient.prototype, 'appsumoClaim')
+      .mockRejectedValueOnce(new ApiClientError(409, { error: 'conflict', reason: 'license_not_active' }))
+      .mockResolvedValueOnce({ plan: 'ltd_tier1', tier: 1, project_id: 'proj_b', moved: false } as never)
+    const login = vi.spyOn(useAuthStore(), 'login').mockResolvedValue(true)
+    const wrapper = shallowMount(AppSumoScreen)
+    const vm = wrapper.vm as unknown as { adminKeyInput: string; claimWithPastedKey: () => Promise<void>; retry: () => Promise<void> }
+
+    vm.adminKeyInput = 'im_project_b'
+    await vm.claimWithPastedKey()
+    expect(useAppSumoStore().claimRetryable).toBe(true)
+    vm.adminKeyInput = 'im_edited_meanwhile'
+    await vm.retry()
+
+    expect(claimHttp).toHaveBeenLastCalledWith('c', { adminKey: 'im_project_b' })
+    expect(login).toHaveBeenCalledWith('im_project_b')
+    expect(login).not.toHaveBeenCalledWith('im_edited_meanwhile')
+    expect(wrapper.emitted('done')).toEqual([['existing-project']])
   })
 
   it('a failed sign-in after a new project keeps the key on screen and shows why', async () => {
