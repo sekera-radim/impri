@@ -73,7 +73,31 @@ describe('AppSumoScreen states', () => {
     const wrapper = shallowMount(AppSumoScreen)
     await (wrapper.vm as unknown as { finishNewProject: () => Promise<void> }).finishNewProject()
     expect(login).toHaveBeenCalledWith('im_shown_once')
-    expect(wrapper.emitted('done')).toEqual([[true]])
+    expect(wrapper.emitted('done')).toEqual([['new-project']])
+  })
+
+  it('a pasted key: reports whether the browser got signed in to the project with the plan', async () => {
+    sessionStorage.setItem('impri_appsumo_claim', JSON.stringify({ claim_token: 'c', license: LICENSE, bound: false }))
+    const store = useAppSumoStore()
+    const claimResponse = { plan: 'ltd_tier1', tier: 1, project_id: 'proj_b', moved: false }
+    vi.spyOn(store, 'claim').mockResolvedValue(claimResponse as never)
+    const login = vi.spyOn(useAuthStore(), 'login')
+    const vm = (wrapper: ReturnType<typeof shallowMount>) =>
+      wrapper.vm as unknown as { adminKeyInput: string; claimWithPastedKey: () => Promise<void> }
+
+    login.mockResolvedValueOnce(false)
+    const failed = shallowMount(AppSumoScreen)
+    vm(failed).adminKeyInput = 'im_project_b'
+    await vm(failed).claimWithPastedKey()
+    expect(login).toHaveBeenLastCalledWith('im_project_b')
+    expect(failed.emitted('done')).toEqual([['signed-in-elsewhere-or-out']])
+    expect(store.active).toBe(false)
+
+    login.mockResolvedValueOnce(true)
+    const ok = shallowMount(AppSumoScreen)
+    vm(ok).adminKeyInput = 'im_project_b'
+    await vm(ok).claimWithPastedKey()
+    expect(ok.emitted('done')).toEqual([['existing-project']])
   })
 
   it('a failed sign-in after a new project keeps the key on screen and shows why', async () => {

@@ -229,11 +229,9 @@
 import { ref, computed } from 'vue'
 import { useAppSumoStore } from '../stores/appsumo'
 import { useAuthStore } from '../stores/auth'
-import { appsumoLicenseLabel } from '../utils/appsumo'
+import { appsumoLicenseLabel, type AppSumoOutcome } from '../utils/appsumo'
 
-// `newProject`: the buyer just created this project, so it has nothing in it
-// yet and the app should lead with the first steps.
-const emit = defineEmits<{ done: [newProject: boolean] }>()
+const emit = defineEmits<{ done: [outcome: AppSumoOutcome] }>()
 
 const store = useAppSumoStore()
 const auth = useAuthStore()
@@ -265,11 +263,8 @@ async function claimWithCurrentKey(): Promise<void> {
   if (!auth.apiKey) return
   claimMode.value = 'currentKey'
   const res = await store.claim({ adminKey: auth.apiKey })
-  if (res) {
-    // Already logged in with this project's key — nothing left to do.
-    store.finish()
-    emit('done', false)
-  }
+  // Already logged in with this project's key — nothing left to do.
+  if (res) finishExistingProject(true)
 }
 
 async function claimWithPastedKey(): Promise<void> {
@@ -277,11 +272,7 @@ async function claimWithPastedKey(): Promise<void> {
   if (!key) return
   claimMode.value = 'pastedKey'
   const res = await store.claim({ adminKey: key })
-  if (res) {
-    await auth.login(key)
-    store.finish()
-    emit('done', false)
-  }
+  if (res) finishExistingProject(await auth.login(key))
 }
 
 async function retry(): Promise<void> {
@@ -289,11 +280,16 @@ async function retry(): Promise<void> {
   if (!res) return
   if (revealKey.value) return // new-project reveal card takes over on its own
   // An existing-project retry (current key or pasted key) succeeded.
-  if (claimMode.value === 'pastedKey') {
-    await auth.login(adminKeyInput.value.trim())
-  }
+  const signedIn = claimMode.value === 'pastedKey' ? await auth.login(adminKeyInput.value.trim()) : true
+  finishExistingProject(signedIn)
+}
+
+// The license is now on an existing project. When signing in with a pasted key
+// failed, the browser is still on another project or on the login screen, so
+// the app must say where the plan went instead of confirming it in place.
+function finishExistingProject(signedIn: boolean): void {
   store.finish()
-  emit('done', false)
+  emit('done', signedIn ? 'existing-project' : 'signed-in-elsewhere-or-out')
 }
 
 // ─── New-project key/recovery-code reveal ──────────────────────────────────
@@ -323,7 +319,7 @@ async function finishNewProject(): Promise<void> {
       return
     }
     savedConfirmed.value = false
-    if (store.acknowledgeResult()) emit('done', true)
+    if (store.acknowledgeResult()) emit('done', 'new-project')
   } finally {
     finishing.value = false
   }

@@ -172,7 +172,13 @@
       @generated="onRecoveryCodeGenerated"
     />
 
-    <v-snackbar v-model="snackbar" :timeout="5000" :color="snackbarColor" location="top">
+    <!-- A warning asks the reader to act, so it stays up longer. -->
+    <v-snackbar
+      v-model="snackbar"
+      :timeout="snackbarColor === 'warning' ? 12000 : 5000"
+      :color="snackbarColor"
+      location="top"
+    >
       {{ snackbarText }}
     </v-snackbar>
   </v-app>
@@ -197,6 +203,7 @@ import AuditScreen from './components/AuditScreen.vue'
 import ConnectDeviceDialog from './components/ConnectDeviceDialog.vue'
 import FeedbackDialog from './components/FeedbackDialog.vue'
 import RecoveryCodeDialog from './components/RecoveryCodeDialog.vue'
+import type { AppSumoOutcome } from './utils/appsumo'
 
 const auth = useAuthStore()
 const inbox = useInboxStore()
@@ -225,7 +232,7 @@ function toggleTheme() {
 // confirm the outcome, then clean the query so a refresh doesn't repeat it.
 const snackbar = ref(false)
 const snackbarText = ref('')
-const snackbarColor = ref<'success' | 'info'>('success')
+const snackbarColor = ref<'success' | 'info' | 'warning'>('success')
 const connectDeviceOpen = ref(false)
 const feedbackOpen = ref(false)
 const recoveryCodeDialogOpen = ref(false)
@@ -251,14 +258,22 @@ function onRecoveryCodeGenerated(): void {
   void usageStore.fetchUsage()
 }
 
-// AppSumo activation finished (project created or claimed and logged in).
-// Land on the Inbox, not Billing: the first real buyer (2026-12-19) landed on
-// Billing, which offers no next step, and did nothing after activating. A new
-// project gets the first-run card even if this browser dismissed it before;
-// the snackbar confirms the plan, and its limits stay one tab away.
-function onAppSumoDone(newProject: boolean): void {
+// AppSumo activation finished. Land on the Inbox, not Billing: the first real
+// buyer (2026-12-19) landed on Billing, which offers no next step, and did
+// nothing after activating. A new project gets the first-run card even if this
+// browser dismissed it before; the snackbar confirms the plan, and its limits
+// stay one tab away. When the browser is not signed in to the project that got
+// the plan, stay put and say where the plan went.
+function onAppSumoDone(outcome: AppSumoOutcome): void {
+  if (outcome === 'signed-in-elsewhere-or-out') {
+    snackbarColor.value = 'warning'
+    snackbarText.value =
+      'The lifetime plan is now on the project whose key you entered, but signing in with that key failed. Sign in with it to use the plan.'
+    snackbar.value = true
+    return
+  }
   activeTab.value = 'inbox'
-  if (newProject) showOnboarding.value = true
+  if (outcome === 'new-project') showOnboarding.value = true
   snackbarColor.value = 'success'
   snackbarText.value = 'Your AppSumo lifetime plan is active. See its limits under Billing.'
   snackbar.value = true
