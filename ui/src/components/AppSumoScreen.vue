@@ -283,7 +283,7 @@ async function retry(): Promise<void> {
   if (!res) return
   if (revealKey.value) return // new-project reveal card takes over on its own
   // An existing-project retry (current key or pasted key) succeeded.
-  const signedIn = claimMode.value === 'pastedKey' && claimedKey ? await auth.login(claimedKey) : true
+  const signedIn = claimMode.value === 'pastedKey' ? claimedKey !== null && (await auth.login(claimedKey)) : true
   finishExistingProject(signedIn)
 }
 
