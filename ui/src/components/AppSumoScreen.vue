@@ -56,6 +56,10 @@
                 />
               </div>
 
+              <v-alert v-if="finishError" type="error" variant="tonal" density="compact" class="mb-4">
+                {{ finishError }}
+              </v-alert>
+
               <v-checkbox
                 v-model="savedConfirmed"
                 density="compact"
@@ -73,7 +77,7 @@
                 :loading="finishing"
                 @click="finishNewProject"
               >
-                Continue to billing
+                Continue to Impri
               </v-btn>
             </v-card-actions>
           </template>
@@ -225,9 +229,9 @@
 import { ref, computed } from 'vue'
 import { useAppSumoStore } from '../stores/appsumo'
 import { useAuthStore } from '../stores/auth'
-import { appsumoLicenseLabel } from '../utils/appsumo'
+import { appsumoLicenseLabel, type AppSumoOutcome } from '../utils/appsumo'
 
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{ done: [outcome: AppSumoOutcome] }>()
 
 const store = useAppSumoStore()
 const auth = useAuthStore()
@@ -259,11 +263,8 @@ async function claimWithCurrentKey(): Promise<void> {
   if (!auth.apiKey) return
   claimMode.value = 'currentKey'
   const res = await store.claim({ adminKey: auth.apiKey })
-  if (res) {
-    // Already logged in with this project's key — nothing left to do.
-    store.finish()
-    emit('done')
-  }
+  // Already logged in with this project's key — nothing left to do.
+  if (res) finishExistingProject(true)
 }
 
 async function claimWithPastedKey(): Promise<void> {
@@ -271,23 +272,27 @@ async function claimWithPastedKey(): Promise<void> {
   if (!key) return
   claimMode.value = 'pastedKey'
   const res = await store.claim({ adminKey: key })
-  if (res) {
-    await auth.login(key)
-    store.finish()
-    emit('done')
-  }
+  if (res) finishExistingProject(await auth.login(key))
 }
 
 async function retry(): Promise<void> {
+  // A retry claims with the key of the failed attempt, whatever the key field
+  // holds by now, so signing in must use that same key.
+  const claimedKey = store.lastClaimAdminKey()
   const res = await store.retryClaim()
   if (!res) return
   if (revealKey.value) return // new-project reveal card takes over on its own
   // An existing-project retry (current key or pasted key) succeeded.
-  if (claimMode.value === 'pastedKey') {
-    await auth.login(adminKeyInput.value.trim())
-  }
+  const signedIn = claimMode.value === 'pastedKey' ? claimedKey !== null && (await auth.login(claimedKey)) : true
+  finishExistingProject(signedIn)
+}
+
+// The license is now on an existing project. When signing in with a pasted key
+// failed, the browser is still on another project or on the login screen, so
+// the app must say where the plan went instead of confirming it in place.
+function finishExistingProject(signedIn: boolean): void {
   store.finish()
-  emit('done')
+  emit('done', signedIn ? 'existing-project' : 'signed-in-elsewhere-or-out')
 }
 
 // ─── New-project key/recovery-code reveal ──────────────────────────────────
@@ -295,6 +300,7 @@ async function retry(): Promise<void> {
 const copied = ref<'key' | 'recovery_code' | null>(null)
 const savedConfirmed = ref(false)
 const finishing = ref(false)
+const finishError = ref<string | null>(null)
 
 function copy(field: 'key' | 'recovery_code'): void {
   if (!revealKey.value) return
@@ -306,10 +312,17 @@ function copy(field: 'key' | 'recovery_code'): void {
 async function finishNewProject(): Promise<void> {
   if (!revealKey.value) return
   finishing.value = true
+  finishError.value = null
   try {
-    await auth.login(revealKey.value.key)
+    // This card is the only place the new key is shown. If signing in with it
+    // fails (network, server error), keep the card so the buyer can try again
+    // instead of losing the key.
+    if (!(await auth.login(revealKey.value.key))) {
+      finishError.value = auth.loginError
+      return
+    }
     savedConfirmed.value = false
-    if (store.acknowledgeResult()) emit('done')
+    if (store.acknowledgeResult()) emit('done', 'new-project')
   } finally {
     finishing.value = false
   }

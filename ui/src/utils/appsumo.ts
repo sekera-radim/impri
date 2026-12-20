@@ -1,6 +1,16 @@
 import type { AppSumoLicense } from '../types'
 import { lifetimeTierLabel } from './billing'
 
+/**
+ * How an AppSumo activation ended, for the app to decide where to land:
+ * - `new-project`: the buyer created a project and is signed in to it;
+ * - `existing-project`: the license is on a project this browser is signed in to;
+ * - `signed-in-elsewhere-or-out`: the license is on the project of a pasted key,
+ *   but signing in with that key failed, so the browser is on another project
+ *   or on the login screen.
+ */
+export type AppSumoOutcome = 'new-project' | 'existing-project' | 'signed-in-elsewhere-or-out'
+
 /** "Lifetime Tier 2 (AppSumo)" from a redeemed license. */
 export function appsumoLicenseLabel(license: Pick<AppSumoLicense, 'plan'>): string {
   return `${lifetimeTierLabel(license.plan)} (AppSumo)`

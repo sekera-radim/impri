@@ -145,6 +145,11 @@ export const useAppSumoStore = defineStore('appsumo', () => {
     return lastClaimOpts ? claim(lastClaimOpts) : null
   }
 
+  /** The admin key the last claim was sent with, which is also what a retry sends. */
+  function lastClaimAdminKey(): string | null {
+    return lastClaimOpts?.adminKey ?? null
+  }
+
   /** The buyer saved the new project's key and recovery code. Returns true
    *  when the flow is over; false when a license redeemed meanwhile still
    *  waits for its project, and the screen goes on with that one. */
@@ -182,6 +187,7 @@ export const useAppSumoStore = defineStore('appsumo', () => {
     redeemFromUrl,
     claim,
     retryClaim,
+    lastClaimAdminKey,
     acknowledgeResult,
     finish,
   }
