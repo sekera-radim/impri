@@ -177,4 +177,4 @@ Impri doesn't run your tool, hold the agent's state or resume the thread. The ch
 
 ## Next step
 
-[Create a free Impri Cloud account](https://app.impri.dev/?signup=1), put the API key in `IMPRI_API_KEY` and run `python approvals.py start "Email the customer about their refund"`: the paused call shows up as a card in the inbox. Prefer your own infrastructure? [Self-host Impri](self-hosting.md) and set `IMPRI_BASE_URL`.
+[Create a free Impri Cloud account](https://app.impri.dev/?signup=1), put the API key in `IMPRI_API_KEY` and run `python approvals.py start "Email the customer about their refund"`: the paused call shows up as a card in the inbox. Prefer your own infrastructure? [Self-host Impri](self-hosting.md) and set `IMPRI_BASE_URL`. For the same pause in Agno, where `continue_run()` picks the run up again from a signed webhook, see [Agno human-in-the-loop with an approval inbox](human-approval-agno-agents.md).
