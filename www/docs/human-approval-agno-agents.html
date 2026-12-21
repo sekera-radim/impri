@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Approval for Agno Agents: Adding an External… — Impri Docs</title>
-<meta name="description" content="Add human approval to an Agno agent with an external inbox: wrap risky tools so they push to Impri, wait for a decision, and act only after an approve.">
+<title>Agno Human-in-the-Loop: Tool Approval in an Inbox — Impri Docs</title>
+<meta name="description" content="Mark an Agno tool requires_confirmation, open an Impri card when the run pauses, and confirm or reject the call with continue_run() from a signed webhook.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human Approval for Agno Agents: Adding an External… — Impri Docs">
-<meta property="og:description" content="Add human approval to an Agno agent with an external inbox: wrap risky tools so they push to Impri, wait for a decision, and act only after an approve.">
+<meta property="og:title" content="Agno Human-in-the-Loop: Tool Approval in an Inbox — Impri Docs">
+<meta property="og:description" content="Mark an Agno tool requires_confirmation, open an Impri card when the run pauses, and confirm or reject the call with continue_run() from a signed webhook.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-approval-agno-agents">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-agno-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Agno Agents: Adding an External Approval Inbox","description":"Add human approval to an Agno agent with an external inbox: wrap risky tools so they push to Impri, wait for a decision, and act only after an approve.","url":"https://impri.dev/docs/human-approval-agno-agents","inLanguage":"en","datePublished":"2026-09-28","dateModified":"2026-09-28","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Agno Agents: Adding an External Approval Inbox"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Agno Human-in-the-Loop: Tool Approval in an Inbox","description":"Mark an Agno tool requires_confirmation, open an Impri card when the run pauses, and confirm or reject the call with continue_run() from a signed webhook.","url":"https://impri.dev/docs/human-approval-agno-agents","inLanguage":"en","datePublished":"2026-09-28","dateModified":"2026-12-21","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Agno Human-in-the-Loop: Tool Approval in an Inbox"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,99 +151,336 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human Approval for Agno Agents: Adding an External Approval Inbox</span>
+      <span>Agno Human-in-the-Loop: Tool Approval in an Inbox</span>
     </nav>
-    <h1>Human Approval for Agno Agents: Adding an External Approval Inbox</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-28">2026-09-28</time></p>
-<p>Add human approval to an Agno agent with an external inbox: wrap risky tools so they push to Impri, wait for a decision, and act only after an approve.</p>
+    <h1>Agno Human-in-the-Loop: Tool Approval in an Inbox</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-21">2026-12-21</time></p>
+<p>Mark an Agno tool requires_confirmation, open an Impri card when the run pauses, and confirm or reject the call with continue_run() from a signed webhook.</p>
 <hr>
-<h2 id="the-problem-approval-that-lives-inside-the-terminal">The problem: approval that lives inside the terminal</h2>
-<p>Agent frameworks typically pause a run and ask the operator to confirm. That works while you are sitting at the process. It stops working when the agent runs as a service, on a schedule, or while you are away from your desk — nobody is at the prompt, and the run just sits there.</p>
-<p>An external inbox moves the question to where you are: a push notification, an email, a Slack or Telegram message. The agent&#39;s tool blocks until a person decides.</p>
-<p>Impri is only the approval gate. It stores the proposal, notifies a human and holds the decision. It doesn&#39;t run your agent, interpret the action or execute anything.</p>
+<h2 id="what-agno-pauses-for-and-who-it-asks">What Agno pauses for, and who it asks</h2>
+<p>Agno pauses a run when the model calls a tool marked <code>requires_confirmation=True</code>: <code>agent.run()</code> returns with <code>is_paused</code> set and one requirement per paused call, and <code>continue_run()</code> carries your <code>confirm()</code> or <code>reject()</code> back. To let someone else approve, later and elsewhere, open an Impri card per paused call and continue the run from Impri&#39;s signed webhook.</p>
+<p>Agno&#39;s <a href="https://docs.agno.com/hitl/overview" target="_blank" rel="noopener">human-in-the-loop docs</a> list these pauses (read 2026-12-21, agno 3.3.5):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pause</th>
+<th>Where you set it</th>
+<th>How it continues</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Confirmation</td>
+<td><code>@tool(requires_confirmation=True)</code>, or <code>requires_confirmation_tools=[...]</code> on a toolkit</td>
+<td><code>requirement.confirm()</code> or <code>requirement.reject(note)</code>, then <code>continue_run()</code></td>
+</tr>
+<tr>
+<td>User input</td>
+<td><code>@tool(requires_user_input=True, user_input_fields=[...])</code></td>
+<td>fill each field&#39;s <code>value</code> in <code>requirement.user_input_schema</code>, then <code>continue_run()</code></td>
+</tr>
+<tr>
+<td>External execution</td>
+<td><code>@tool(external_execution=True)</code></td>
+<td><code>requirement.set_external_execution_result(...)</code>, then <code>continue_run()</code></td>
+</tr>
+<tr>
+<td>Admin approval</td>
+<td><code>@approval</code> on the tool, <code>SqliteDb(..., approvals_table=&quot;approvals&quot;)</code></td>
+<td>an admin resolves the stored record with <code>db.update_approval(...)</code>, then <code>continue_run(run_id=..., session_id=...)</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>The docs&#39; examples ask with <code>input()</code> in the same loop that got the pause. Two things matter once the approver is somewhere else. Continuing by <code>run_id</code> needs <a href="https://docs.agno.com/hitl/overview" target="_blank" rel="noopener">the same database and session identity</a>. And a confirmation is not access control: the <a href="https://docs.agno.com/hitl/approval" target="_blank" rel="noopener">approval page</a> says &quot;Your application must authorize who can resolve and continue runs&quot;, because any process that calls <code>continue_run()</code> with a confirmed requirement runs the tool. Agno&#39;s AgentOS can post Approve and Deny buttons <a href="https://docs.agno.com/agent-os/interfaces/slack/hitl" target="_blank" rel="noopener">into Slack</a>. Impri is for the approver outside that thread: it notifies them (email, ntfy, web push, Slack, Discord, Telegram or your own webhook), lets them edit the amount, records the decision and the result, and its signed webhook continues the run in another process.</p>
 <hr>
-<h2 id="wrap-the-tool-not-the-agent">Wrap the tool, not the agent</h2>
-<p>The cleanest pattern is a plain Python function you hand to the agent as a tool. Inside it, the function proposes, waits, and only then performs the side effect. The model never gets a second, ungated route.</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># gated_tools.py</span>
+<h2 id="the-tool-pays-only-for-an-approved-card">The tool pays only for an approved card</h2>
+<p>The card&#39;s <code>idempotency_key</code> names the session, the run and the order. Impri answers a second <code>POST /v1/actions</code> with the same key by returning the first card, so the tool opens the card again to read the decision. Agno fills in <code>run_context</code> and leaves it out of the schema the model sees.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># impri.py</span>
 <span class="hljs-keyword">import</span> os
-<span class="hljs-keyword">import</span> time
-<span class="hljs-keyword">import</span> requests
+<span class="hljs-keyword">from</span> urllib.parse <span class="hljs-keyword">import</span> quote
 
-BASE = os.environ.get(<span class="hljs-string">&quot;IMPRI_BASE_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+<span class="hljs-keyword">import</span> httpx
+
+IMPRI_URL = os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
 HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
 
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">_ask_human</span>(<span class="hljs-params">kind: <span class="hljs-built_in">str</span>, title: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Push an action and block until a human decides. Returns the action JSON.&quot;&quot;&quot;</span>
-    created = requests.post(
-        <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span>/v1/actions&quot;</span>,
-        headers=HEADERS,
-        json={
-            <span class="hljs-string">&quot;kind&quot;</span>: kind,
-            <span class="hljs-string">&quot;title&quot;</span>: title,
-            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: body},
-            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">3600</span>,
-            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
-        },
-        timeout=<span class="hljs-number">15</span>,
-    )
-    created.raise_for_status()
-    action_id = created.json()[<span class="hljs-string">&quot;id&quot;</span>]
-
-    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
-        action = requests.get(
-            <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>
-        ).json()
-        <span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
-            action[<span class="hljs-string">&quot;id&quot;</span>] = action_id
-            <span class="hljs-keyword">return</span> action
-        time.sleep(<span class="hljs-number">5</span>)
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">impri</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">dict</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;GET when there is no body, POST otherwise. Raises on any non-2xx.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">if</span> body <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        res = httpx.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_URL}</span><span class="hljs-subst">{path}</span>&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>)
+    <span class="hljs-keyword">else</span>:
+        res = httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_URL}</span><span class="hljs-subst">{path}</span>&quot;</span>, headers=HEADERS, json=body, timeout=<span class="hljs-number">15</span>)
+    res.raise_for_status()
+    <span class="hljs-keyword">return</span> res.json()
 
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">post_release_notes</span>(<span class="hljs-params">version: <span class="hljs-built_in">str</span>, notes: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Publish release notes to the public changelog (requires human approval).&quot;&quot;&quot;</span>
-    action = _ask_human(
-        kind=<span class="hljs-string">&quot;changelog.publish&quot;</span>,
-        title=<span class="hljs-string">f&quot;Release notes for <span class="hljs-subst">{version}</span>&quot;</span>,
-        body=notes,
-    )
-    <span class="hljs-keyword">if</span> action[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
-        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Not published: request was <span class="hljs-subst">{action[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>.&quot;</span>
-
-    final_notes = action[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>]
-    <span class="hljs-keyword">try</span>:
-        publish_to_changelog(version, final_notes)  <span class="hljs-comment"># your real side effect</span>
-    <span class="hljs-keyword">except</span> Exception:
-        _report(action[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>)
-        <span class="hljs-keyword">raise</span>
-    _report(action[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;executed&quot;</span>)
-    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Published.&quot;</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">card_key</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span>, run_id: <span class="hljs-built_in">str</span>, order_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;agno/&lt;session&gt;/&lt;run&gt;/&lt;order&gt;, each part quoted so a &quot;/&quot; inside an id can&#x27;t shift the others.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;/&quot;</span>.join([<span class="hljs-string">&quot;agno&quot;</span>, quote(session_id, safe=<span class="hljs-string">&quot;&quot;</span>), quote(run_id, safe=<span class="hljs-string">&quot;&quot;</span>), quote(order_id, safe=<span class="hljs-string">&quot;&quot;</span>)])
 
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">_report</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span>, status: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    requests.post(
-        <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,
-        headers=HEADERS,
-        json={<span class="hljs-string">&quot;status&quot;</span>: status},
-        timeout=<span class="hljs-number">15</span>,
-    ).raise_for_status()</code></pre></div>
-<p>Then register <code>post_release_notes</code> in the agent&#39;s tool list the same way you register any other Python function. Because it returns a plain string on rejection or expiry, the model can tell the user what happened instead of crashing.</p>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">open_card</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span>, run_id: <span class="hljs-built_in">str</span>, args: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;One card per order in a paused run. Opening it again returns the same card.&quot;&quot;&quot;</span>
+    dollars = <span class="hljs-string">f&quot;<span class="hljs-subst">{args[<span class="hljs-string">&#x27;amount_cents&#x27;</span>] / <span class="hljs-number">100</span>:<span class="hljs-number">.2</span>f}</span>&quot;</span>
+    <span class="hljs-keyword">return</span> impri(<span class="hljs-string">&quot;/v1/actions&quot;</span>, {
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;refund.issue&quot;</span>,
+        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Refund $<span class="hljs-subst">{dollars}</span> on order <span class="hljs-subst">{args[<span class="hljs-string">&#x27;order_id&#x27;</span>]}</span>&quot;</span>,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: args[<span class="hljs-string">&quot;reason&quot;</span>]},
+        <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;order_id&quot;</span>: args[<span class="hljs-string">&quot;order_id&quot;</span>], <span class="hljs-string">&quot;amount&quot;</span>: dollars},
+        <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;payload.amount&quot;</span>],
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: card_key(session_id, run_id, args[<span class="hljs-string">&quot;order_id&quot;</span>]),
+        <span class="hljs-string">&quot;callback_url&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;PUBLIC_URL&#x27;</span>]}</span>/impri/webhook&quot;</span>,
+    })
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">report_result</span>(<span class="hljs-params">card_id: <span class="hljs-built_in">str</span>, status: <span class="hljs-built_in">str</span>, detail: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;A 409 means a result is already recorded: an earlier try got there first.&quot;&quot;&quot;</span>
+    res = httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI_URL}</span>/v1/actions/<span class="hljs-subst">{card_id}</span>/result&quot;</span>, headers=HEADERS,
+                     json={<span class="hljs-string">&quot;status&quot;</span>: status, <span class="hljs-string">&quot;detail&quot;</span>: detail}, timeout=<span class="hljs-number">15</span>)
+    <span class="hljs-keyword">if</span> res.status_code != <span class="hljs-number">409</span>:
+        res.raise_for_status()</code></pre></div>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># agent.py</span>
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> re
+<span class="hljs-keyword">from</span> decimal <span class="hljs-keyword">import</span> Decimal
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">from</span> agno.agent <span class="hljs-keyword">import</span> Agent
+<span class="hljs-keyword">from</span> agno.db.sqlite <span class="hljs-keyword">import</span> SqliteDb
+<span class="hljs-keyword">from</span> agno.models.openai <span class="hljs-keyword">import</span> OpenAIChat
+<span class="hljs-keyword">from</span> agno.run <span class="hljs-keyword">import</span> RunContext
+<span class="hljs-keyword">from</span> agno.tools <span class="hljs-keyword">import</span> tool
+
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> open_card, report_result
+
+
+<span class="hljs-meta">@tool(<span class="hljs-params">requires_confirmation=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">issue_refund</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span>, amount_cents: <span class="hljs-built_in">int</span>, reason: <span class="hljs-built_in">str</span>, run_context: RunContext</span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Refund all or part of an order. A person approves every refund first.
+
+    Args:
+        order_id: The order to refund.
+        amount_cents: The amount to refund, in cents.
+        reason: The customer&#x27;s reason, shown to the approver.
+    &quot;&quot;&quot;</span>
+    <span class="hljs-comment"># Opening the card again returns the existing one. Impri is the record:</span>
+    <span class="hljs-comment"># whoever confirmed the paused call, only an approved card pays.</span>
+    card = open_card(run_context.session_id, run_context.run_id,
+                     {<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: amount_cents, <span class="hljs-string">&quot;reason&quot;</span>: reason})
+    <span class="hljs-comment"># &quot;executed&quot;: an earlier continue paid and this one repeats the call.</span>
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;executed&quot;</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;not paid: card <span class="hljs-subst">{card[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>&quot;</span>
+
+    <span class="hljs-comment"># The reviewer may have edited the amount as text: parse it, allow only lower.</span>
+    amount = <span class="hljs-built_in">str</span>(card[<span class="hljs-string">&quot;payload&quot;</span>].get(<span class="hljs-string">&quot;amount&quot;</span>, <span class="hljs-string">&quot;&quot;</span>))
+    cents = <span class="hljs-built_in">int</span>(Decimal(amount) * <span class="hljs-number">100</span>) <span class="hljs-keyword">if</span> re.fullmatch(<span class="hljs-string">r&quot;\d{1,7}(\.\d{1,2})?&quot;</span>, amount) <span class="hljs-keyword">else</span> <span class="hljs-number">0</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-number">0</span> &lt; cents &lt;= amount_cents:
+        report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;edited amount out of range&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;not paid: edited amount out of range&quot;</span>
+
+    <span class="hljs-comment"># The card id is the payment API&#x27;s idempotency key: running this call</span>
+    <span class="hljs-comment"># again returns the first refund instead of paying twice.</span>
+    res = httpx.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;PAYMENTS_URL&#x27;</span>]}</span>/refunds&quot;</span>,
+                     headers={<span class="hljs-string">&quot;Idempotency-Key&quot;</span>: card[<span class="hljs-string">&quot;id&quot;</span>]},
+                     json={<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: cents}, timeout=<span class="hljs-number">30</span>)
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> res.is_success:
+        report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">f&quot;refund API: HTTP <span class="hljs-subst">{res.status_code}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;not paid: refund API HTTP <span class="hljs-subst">{res.status_code}</span>&quot;</span>
+    refund_id = res.json()[<span class="hljs-string">&quot;id&quot;</span>]
+    report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">f&quot;refund <span class="hljs-subst">{refund_id}</span>&quot;</span>)
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;refunded <span class="hljs-subst">{cents}</span> cents, refund <span class="hljs-subst">{refund_id}</span>&quot;</span>
+
+
+refund_agent = Agent(
+    name=<span class="hljs-string">&quot;Refund agent&quot;</span>,
+    model=OpenAIChat(<span class="hljs-built_in">id</span>=<span class="hljs-string">&quot;gpt-5.4-mini&quot;</span>),
+    instructions=<span class="hljs-string">&quot;You handle refund requests. Call issue_refund with the order id, &quot;</span>
+                 <span class="hljs-string">&quot;the amount in cents and the customer&#x27;s reason.&quot;</span>,
+    tools=[issue_refund],
+    <span class="hljs-comment"># The paused run is stored here, so another process can continue it.</span>
+    db=SqliteDb(db_file=<span class="hljs-string">&quot;agno.db&quot;</span>),
+)</code></pre></div>
 <hr>
-<h2 id="choices-worth-making-deliberately">Choices worth making deliberately</h2>
-<p><strong>Return the outcome as text.</strong> A rejected action is a normal result, not an exception. Returning <code>&quot;Not published: request was rejected.&quot;</code> lets the agent explain and offer a revision.</p>
-<p><strong>Keep <code>expires_in</code> short for interactive agents.</strong> One hour here means an unanswered request expires as <code>expired</code> rather than lingering for the 72-hour default.</p>
-<p><strong>Always use <code>final_preview</code>.</strong> The reviewer may have edited the notes. Publishing the agent&#39;s original text would silently ignore their correction.</p>
-<p><strong>Blocking vs. not blocking.</strong> The loop above blocks the tool call, which is simplest for a chat-style agent. For long waits, don&#39;t hold a worker thread open; see <a href="mcp">the MCP route</a>, where <code>impri_await_decision</code> does the waiting for you.</p>
+<h2 id="first-process-run-to-the-pause-open-a-card-exit">First process: run to the pause, open a card, exit</h2>
+<p><code>agent.run()</code> returns with <code>is_paused</code> and <code>active_requirements</code>, one per paused call, each holding the model&#39;s arguments in <code>tool_execution.tool_args</code>. The run is stored in <code>agno.db</code>, so nothing has to wait in memory.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># ask.py</span>
+<span class="hljs-keyword">import</span> sys
+
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> refund_agent
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> open_card
+
+<span class="hljs-comment"># One session per support ticket, e.g. python ask.py ticket-4411 &quot;Refund order A-1001 ...&quot;</span>
+run = refund_agent.run(sys.argv[<span class="hljs-number">2</span>], session_id=sys.argv[<span class="hljs-number">1</span>])
+
+<span class="hljs-keyword">if</span> run.is_paused:
+    <span class="hljs-comment"># The run is stored and this process can exit. Each paused call gets a card.</span>
+    <span class="hljs-keyword">for</span> req <span class="hljs-keyword">in</span> run.active_requirements:
+        card = open_card(run.session_id, run.run_id, req.tool_execution.tool_args)
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;waiting for approval: card <span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>, run <span class="hljs-subst">{run.run_id}</span>&quot;</span>)
+<span class="hljs-keyword">else</span>:
+    <span class="hljs-built_in">print</span>(run.content)</code></pre></div>
 <hr>
-<h2 id="a-gate-is-only-a-gate-if-it39s-the-only-path">A gate is only a gate if it&#39;s the only path</h2>
-<p>This is the honest limit. If your agent also has a general shell tool, or a second function that can call the changelog API directly, the model can route around the wrapped tool. Put the credential for the side effect behind the gated function only, and keep it out of the agent&#39;s other tools.</p>
-<p>Impri also doesn&#39;t judge the content. A reviewer sees the proposed text and decides; there is no automatic moderation.</p>
+<h2 id="second-process-the-webhook-decides-and-continues">Second process: the webhook decides and continues</h2>
+<p>Impri signs every callback over <code>timestamp.nonce.body</code> with the project&#39;s webhook secret (see <a href="webhooks">webhooks</a>). The handler checks the signature, then reads the card: the callback is a doorbell, the card is the record. Agno doesn&#39;t wait for the rest of a run&#39;s paused calls: <code>continue_run()</code> rejects each one that isn&#39;t confirmed. So the handler continues only when every card of the run is decided.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># webhook.py</span>
+<span class="hljs-keyword">import</span> hashlib
+<span class="hljs-keyword">import</span> hmac
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> threading
+<span class="hljs-keyword">import</span> time
+<span class="hljs-keyword">from</span> urllib.parse <span class="hljs-keyword">import</span> unquote
+
+<span class="hljs-keyword">from</span> agno.run.base <span class="hljs-keyword">import</span> RunStatus
+<span class="hljs-keyword">from</span> fastapi <span class="hljs-keyword">import</span> FastAPI, Request, Response
+<span class="hljs-keyword">from</span> fastapi.concurrency <span class="hljs-keyword">import</span> run_in_threadpool
+
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> refund_agent
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> impri, open_card
+
+app = FastAPI()
+
+<span class="hljs-comment"># Agno has no claim on a paused run: two continue_run() calls at once both run</span>
+<span class="hljs-comment"># the model and the tool. One lock per run (striped) serialises this worker&#x27;s callbacks.</span>
+LOCKS = [threading.Lock() <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">64</span>)]
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">valid_signature</span>(<span class="hljs-params">body: <span class="hljs-built_in">bytes</span>, headers</span>) -&gt; <span class="hljs-built_in">bool</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Impri signs `timestamp.nonce.body` with the project&#x27;s webhook secret.&quot;&quot;&quot;</span>
+    ts = headers.get(<span class="hljs-string">&quot;x-impri-timestamp&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    nonce = headers.get(<span class="hljs-string">&quot;x-impri-nonce&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ts.isdigit() <span class="hljs-keyword">or</span> <span class="hljs-built_in">abs</span>(time.time() - <span class="hljs-built_in">int</span>(ts)) &gt; <span class="hljs-number">300</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">False</span>
+    expected = <span class="hljs-string">&quot;sha256=&quot;</span> + hmac.new(os.environ[<span class="hljs-string">&quot;IMPRI_WEBHOOK_SECRET&quot;</span>].encode(),
+                                    <span class="hljs-string">f&quot;<span class="hljs-subst">{ts}</span>.<span class="hljs-subst">{nonce}</span>.&quot;</span>.encode() + body, hashlib.sha256).hexdigest()
+    <span class="hljs-keyword">return</span> hmac.compare_digest(expected, headers.get(<span class="hljs-string">&quot;x-impri-signature&quot;</span>, <span class="hljs-string">&quot;&quot;</span>))
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">decide_and_continue</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-comment"># The webhook is a doorbell: the card says what was decided, and for which run.</span>
+    card = impri(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>)
+    parts = [unquote(p) <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> <span class="hljs-built_in">str</span>(card.get(<span class="hljs-string">&quot;idempotency_key&quot;</span>) <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;&quot;</span>).split(<span class="hljs-string">&quot;/&quot;</span>)]
+    <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(parts) != <span class="hljs-number">4</span> <span class="hljs-keyword">or</span> parts[<span class="hljs-number">0</span>] != <span class="hljs-string">&quot;agno&quot;</span> <span class="hljs-keyword">or</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>, <span class="hljs-string">&quot;expired&quot;</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-number">204</span>  <span class="hljs-comment"># just created, already executed, or not ours</span>
+    _, session_id, run_id, _ = parts
+    <span class="hljs-keyword">with</span> LOCKS[<span class="hljs-built_in">hash</span>(run_id) % <span class="hljs-built_in">len</span>(LOCKS)]:
+        <span class="hljs-keyword">return</span> continue_if_decided(session_id, run_id)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">continue_if_decided</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span>, run_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    run = refund_agent.get_run_output(run_id=run_id, session_id=session_id)
+    <span class="hljs-keyword">if</span> run <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">or</span> run.status != RunStatus.paused:
+        <span class="hljs-keyword">return</span> <span class="hljs-number">410</span>  <span class="hljs-comment"># already continued; continue_run() on a finished run would fork it</span>
+
+    <span class="hljs-comment"># continue_run() rejects every paused call that isn&#x27;t confirmed, so wait</span>
+    <span class="hljs-comment"># until each card of this run is decided.</span>
+    decided = []
+    <span class="hljs-keyword">for</span> req <span class="hljs-keyword">in</span> run.active_requirements:
+        other = open_card(session_id, run_id, req.tool_execution.tool_args)
+        <span class="hljs-keyword">if</span> other[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;pending&quot;</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-number">204</span>  <span class="hljs-comment"># the last card&#x27;s callback continues the run</span>
+        decided.append((req, other))
+    <span class="hljs-keyword">for</span> req, other <span class="hljs-keyword">in</span> decided:
+        <span class="hljs-keyword">if</span> other[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;approved&quot;</span>:
+            req.confirm()
+        <span class="hljs-keyword">else</span>:
+            req.reject(note=<span class="hljs-string">f&quot;The refund was not approved (Impri card <span class="hljs-subst">{other[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>).&quot;</span>)
+
+    out = refund_agent.continue_run(run_id=run_id, session_id=session_id,
+                                    requirements=run.requirements)
+    <span class="hljs-keyword">if</span> out.is_paused:  <span class="hljs-comment"># the model asked for another refund: it gets its own card</span>
+        <span class="hljs-keyword">for</span> req <span class="hljs-keyword">in</span> out.active_requirements:
+            open_card(out.session_id, out.run_id, req.tool_execution.tool_args)
+    <span class="hljs-keyword">else</span>:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;run <span class="hljs-subst">{run_id}</span>: <span class="hljs-subst">{out.content}</span>&quot;</span>)  <span class="hljs-comment"># reply to the customer here</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-number">204</span>
+
+
+<span class="hljs-meta">@app.post(<span class="hljs-params"><span class="hljs-string">&quot;/impri/webhook&quot;</span></span>)</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">webhook</span>(<span class="hljs-params">request: Request</span>) -&gt; Response:
+    body = <span class="hljs-keyword">await</span> request.body()
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> valid_signature(body, request.headers):
+        <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-number">401</span>)
+    action_id = json.loads(body)[<span class="hljs-string">&quot;action_id&quot;</span>]
+    <span class="hljs-comment"># A 5xx (an exception here) makes Impri retry after 1 min, 5 min, 25 min, 2 h and 12 h.</span>
+    <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-keyword">await</span> run_in_threadpool(decide_and_continue, action_id))</code></pre></div>
 <hr>
-<h2 id="where-the-reviewer-decides">Where the reviewer decides</h2>
-<p>Decisions can be made in the <a href="inbox">inbox</a>, or from chat with <a href="slack-approval">Slack</a> or <a href="telegram-approval">Telegram</a>, and <a href="notifications">notifications</a> cover email, ntfy and web push. Each request and its result show up in the <a href="audit-log">audit log</a>. A Python SDK is also available: see <a href="sdk-python">sdk-python</a>.</p>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>On 2026-12-21 we ran these four files with agno 3.3.5, SQLAlchemy 2.1.10, FastAPI 0.168.3 and Python 3.12 against a local Impri server and a stub payment API (ruff clean). A scripted OpenAI-compatible server stood in for <code>gpt-5.4-mini</code> through <code>OPENAI_BASE_URL</code>, so the files ran unchanged. One install detail: <code>from agno.db.sqlite import SqliteDb</code> failed until greenlet was installed, so install <code>sqlalchemy[asyncio]</code>, not plain <code>sqlalchemy</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approved in Impri</td>
+<td>Impri&#39;s callback continued the run in the webhook process: one refund of 12,000 cents, card <code>executed</code>, and the model got &quot;refunded 12000 cents&quot; as the tool result</td>
+</tr>
+<tr>
+<td>Amount edited to <code>80.00</code></td>
+<td>One refund of 8,000 cents</td>
+</tr>
+<tr>
+<td>Amount edited to <code>500.00</code> or <code>abc</code></td>
+<td>No refund; card <code>execute_failed</code>, &quot;edited amount out of range&quot;</td>
+</tr>
+<tr>
+<td>Rejected, or card expired</td>
+<td><code>reject(note)</code>; the model got &quot;The refund was not approved (Impri card rejected).&quot; as the tool result</td>
+</tr>
+<tr>
+<td>Two refunds in one model turn</td>
+<td>One pause, two requirements, two cards. The first decision got a 204 and waited; the second continued the run: two refunds, one reply. With one approved and one rejected: one refund, and the model got both outcomes</td>
+</tr>
+<tr>
+<td><code>continue_run()</code> with one of two paused calls confirmed</td>
+<td>The other call was rejected (the model got &quot;Function call was rejected by the user&quot;) and the run completed: Agno doesn&#39;t wait, the handler does</td>
+</tr>
+<tr>
+<td>Payment API returned 503</td>
+<td>Card <code>execute_failed</code>; the model was told the refund failed</td>
+</tr>
+<tr>
+<td><code>confirm()</code> and <code>continue_run()</code> called directly while the card was pending</td>
+<td>&quot;not paid: card pending&quot;. The run completed, so the later approval got a 410 and paid nothing</td>
+</tr>
+<tr>
+<td>Correctly signed callback for a pending card</td>
+<td>204; nothing ran</td>
+</tr>
+<tr>
+<td>Wrong secret, 10-minute-old timestamp, body changed after signing</td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>continue_run()</code> on a completed run, without the status check</td>
+<td>No error: Agno forked a sibling run (new <code>run_id</code>, <code>forked_from_run_id</code> set to the old one) and called the model again. With the check: 410</td>
+</tr>
+<tr>
+<td>Two callbacks at once for one paused run, without the lock</td>
+<td>Both continued it: the tool ran twice (the payment API returned the first refund for the repeated key) and the model answered twice. With the lock: one continue, the other got 410</td>
+</tr>
+<tr>
+<td>Worker killed mid-payment (the payment took 20 s)</td>
+<td>Impri&#39;s delivery timed out after 10 s. Agno still stored the run as paused, so Impri&#39;s retry about two minutes later continued it and the payment API returned the first refund for the same key: one refund, card <code>executed</code></td>
+</tr>
+</tbody></table>
+</div>
+<hr>
+<h2 id="what-the-code-depends-on">What the code depends on</h2>
+<ul>
+<li><strong>Both processes share the database.</strong> The webhook continues a run it never started, by <code>run_id</code> and <code>session_id</code>. Here it is a SQLite file; in production, a database both reach (Agno ships adapters for Postgres, MySQL and others).</li>
+<li><strong>Continue only a paused run.</strong> <code>continue_run()</code> on a completed run starts a new model turn instead of failing, which is why a late or repeated callback gets a 410.</li>
+<li><strong>One continue at a time.</strong> Agno has no claim on a paused run. The lock covers one worker process; with several, take a lock they share, such as a row lock in your database. Either way, the card id as the payment&#39;s idempotency key keeps a repeat to one refund.</li>
+<li><strong>Answer after the continue.</strong> An exception becomes a 500, and Impri retries after 1 minute, 5 minutes, 25 minutes, 2 hours and 12 hours. A model turn longer than Impri&#39;s 10-second wait costs one extra callback, which finds the card <code>executed</code> (204) or the run finished (410).</li>
+</ul>
+<p>Impri never runs the refund: the tool does, and only for an approved card. Impri holds the card, notifies the approver, records the decision and the result you report, and retries a webhook you don&#39;t answer with a 2xx.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p>Create a key in the <a href="quickstart">quickstart</a>, paste the wrapper above around your riskiest tool, and try one request end to end. The <a href="how-to-add-human-approval-to-an-ai-agent">general how-to</a> covers the same three calls over curl and MCP.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-agno-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, and copy the project&#39;s webhook secret (<code>GET /v1/project</code> with an admin key returns <code>webhook_secret</code>). Install <code>agno openai &quot;sqlalchemy[asyncio]&quot; fastapi uvicorn httpx</code>, set <code>IMPRI_API_KEY</code>, <code>IMPRI_WEBHOOK_SECRET</code>, <code>PUBLIC_URL</code>, <code>PAYMENTS_URL</code> and <code>OPENAI_API_KEY</code>, start <code>uvicorn webhook:app --port 8787</code>, run <code>python ask.py ticket-4411 &quot;Refund order A-1001, it arrived broken&quot;</code> and approve the card in your inbox. To keep everything on your machine, run Impri from <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code> to it. The same pause in other Python frameworks: <a href="human-in-the-loop-pydantic-ai">Pydantic AI deferred tools</a> and <a href="human-in-the-loop-for-langchain-agents">LangChain's HumanInTheLoopMiddleware</a>; the three calls underneath: <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -257,10 +494,10 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approval-inbox-for-ai-agents">One Approval Inbox for All Your AI Agents</a></li>
-<li><a href="../docs/how-to-add-a-review-step-to-an-mcp-tool">Add a Human Approval Step to Any MCP Tool</a></li>
-<li><a href="../docs/approval-inbox-vs-spreadsheet-approval-tracking">Approval Inbox vs a Shared Spreadsheet</a></li>
-<li><a href="../docs/human-in-the-loop-temporal-workflows-for-ai-agents">Temporal Human-in-the-Loop with an Approval Inbox</a></li>
+<li><a href="../docs/human-approval-mastra-agents">Mastra Human-in-the-Loop: Tool Approval in an Inbox</a></li>
+<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
+<li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
+<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
   </ul>
 </nav>
   </main>
@@ -332,11 +569,12 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-problem-approval-that-lives-inside-the-terminal">The problem: approval that lives inside the terminal</a></li>
-<li class="ptoc-h2"><a href="#wrap-the-tool-not-the-agent">Wrap the tool, not the agent</a></li>
-<li class="ptoc-h2"><a href="#choices-worth-making-deliberately">Choices worth making deliberately</a></li>
-<li class="ptoc-h2"><a href="#a-gate-is-only-a-gate-if-it39s-the-only-path">A gate is only a gate if it's the only path</a></li>
-<li class="ptoc-h2"><a href="#where-the-reviewer-decides">Where the reviewer decides</a></li>
+<ul><li class="ptoc-h2"><a href="#what-agno-pauses-for-and-who-it-asks">What Agno pauses for, and who it asks</a></li>
+<li class="ptoc-h2"><a href="#the-tool-pays-only-for-an-approved-card">The tool pays only for an approved card</a></li>
+<li class="ptoc-h2"><a href="#first-process-run-to-the-pause-open-a-card-exit">First process: run to the pause, open a card, exit</a></li>
+<li class="ptoc-h2"><a href="#second-process-the-webhook-decides-and-continues">Second process: the webhook decides and continues</a></li>
+<li class="ptoc-h2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li>
+<li class="ptoc-h2"><a href="#what-the-code-depends-on">What the code depends on</a></li>
 <li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>

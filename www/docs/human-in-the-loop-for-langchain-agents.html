@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-for-langchain-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"LangChain Human-in-the-Loop With an Approval Inbox","description":"LangChain's HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.","url":"https://impri.dev/docs/human-in-the-loop-for-langchain-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"LangChain Human-in-the-Loop With an Approval Inbox"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"LangChain Human-in-the-Loop With an Approval Inbox","description":"LangChain's HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.","url":"https://impri.dev/docs/human-in-the-loop-for-langchain-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-21","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"LangChain Human-in-the-Loop With an Approval Inbox"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>LangChain Human-in-the-Loop With an Approval Inbox</span>
     </nav>
     <h1>LangChain Human-in-the-Loop With an Approval Inbox</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-21">2026-12-21</time></p>
 <p>LangChain&#39;s HumanInTheLoopMiddleware pauses a tool call. Impri shows the call to a person who approves, edits or rejects it, and any process resumes the agent.</p>
 <hr>
 <h2 id="what-the-middleware-does-and-what-it-leaves-to-you">What the middleware does, and what it leaves to you</h2>
@@ -303,7 +303,7 @@ claims.execute(<span class="hljs-string">&quot;CREATE TABLE IF NOT EXISTS resume
 <h2 id="what-impri-doesn39t-do-here">What Impri doesn&#39;t do here</h2>
 <p>Impri doesn&#39;t run your tool, hold the agent&#39;s state or resume the thread. The checkpointer keeps the paused run and <code>wake()</code> resumes it. Impri holds the pending call, shows it in the inbox and on the reviewer&#39;s phone, records who decided and when, and expires it after <code>expires_in</code>. The result you report sits next to the decision in the <a href="audit-log">audit log</a>. For the same pattern in a Deep Agents project, see <a href="human-in-the-loop-langchain-deep-agents">Deep Agents human-in-the-loop</a>. For a hand-built graph, see <a href="human-in-the-loop-langgraph">LangGraph checkpoints</a>.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-langchain-agents" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put the API key in <code>IMPRI_API_KEY</code> and run <code>python approvals.py start &quot;Email the customer about their refund&quot;</code>: the paused call shows up as a card in the inbox. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and set <code>IMPRI_BASE_URL</code>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-langchain-agents" target="_blank" rel="noopener">Create a free Impri Cloud account</a>, put the API key in <code>IMPRI_API_KEY</code> and run <code>python approvals.py start &quot;Email the customer about their refund&quot;</code>: the paused call shows up as a card in the inbox. Prefer your own infrastructure? <a href="self-hosting">Self-host Impri</a> and set <code>IMPRI_BASE_URL</code>. For the same pause in Agno, where <code>continue_run()</code> picks the run up again from a signed webhook, see <a href="human-approval-agno-agents">Agno human-in-the-loop with an approval inbox</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
