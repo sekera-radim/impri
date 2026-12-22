@@ -65,6 +65,27 @@ function serializeActionWithDelivery(db: Db, row: Record<string, unknown>) {
   };
 }
 
+/**
+ * Assigns `value` at a dot-path inside the payload, creating missing objects on the way. False when
+ * the path does not fit: the payload is no object, or a list is addressed by anything but one of its
+ * items or the next one (`length`, or a huge index, would make the process allocate the gap).
+ */
+function setPayloadField(payload: unknown, path: string[], value: unknown): boolean {
+  if (typeof payload !== 'object' || payload === null) return false;
+  let node = payload as Record<string, unknown>;
+  for (const [i, part] of path.entries()) {
+    if (Array.isArray(node) && !(/^(0|[1-9]\d*)$/.test(part) && Number(part) <= node.length)) return false;
+    if (i === path.length - 1) {
+      node[part] = value;
+      return true;
+    }
+    // Own fields only: an inherited one (constructor, …) is shared by the whole process.
+    if (!Object.hasOwn(node, part) || typeof node[part] !== 'object' || node[part] === null) node[part] = {};
+    node = node[part] as Record<string, unknown>;
+  }
+  return false;
+}
+
 export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   // POST /v1/actions
   app.post('/v1/actions', async (request, reply) => {
@@ -558,18 +579,15 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
         if (field === 'preview.body') {
           editedPreview.body = value as string;
         } else if (field.startsWith('payload.')) {
-          // Walk the dot-path inside the payload object and assign the new value.
           // The editable whitelist already confirmed this path is allowed (PLAYBOOK A3).
-          const parts = field.split('.').slice(1); // strip the leading 'payload' segment
-          let node: Record<string, unknown> = payloadClone;
-          for (let i = 0; i < parts.length - 1; i++) {
-            // Own fields only: an inherited one (constructor, …) is shared by the whole process.
-            if (!Object.hasOwn(node, parts[i]) || typeof node[parts[i]] !== 'object' || node[parts[i]] === null) {
-              node[parts[i]] = {};
-            }
-            node = node[parts[i]] as Record<string, unknown>;
+          if (!setPayloadField(payloadClone, field.split('.').slice(1), value)) {
+            return reply.status(422).send({
+              error: 'Unprocessable Entity',
+              message: `"${field}" does not address a field of this payload`,
+              invalid_keys: [field],
+              editable: editableList,
+            });
           }
-          node[parts[parts.length - 1]] = value;
           payloadChanged = true;
         }
       }
