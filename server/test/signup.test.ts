@@ -294,3 +294,35 @@ describe('POST /v1/signup — one network cannot use up everybody\'s share', () 
     expect((await signup(app, '203.0.113.7')).statusCode).toBe(201);
   });
 });
+
+describe('POST /v1/signup — the outside site', () => {
+  it.each([
+    ['via-chatgpt', 'via-chatgpt'],
+    ['https://intranet.acme.example/jane', null],
+    ['via-jan-novak', null],
+    ['jan-novak-8231', null],
+    ['', null],
+    [undefined, null],
+  ])('stores a plain name only (%s)', async (ref, expected) => {
+    process.env.ALLOW_SIGNUP = '1';
+    const { db, app } = await setup();
+    const res = await app.inject({ method: 'POST', url: '/v1/signup', payload: { ref } });
+    expect(res.statusCode).toBe(201);
+    const row = db.prepare('SELECT signup_ref FROM projects WHERE id = ?').get(res.json().project_id);
+    expect(row).toEqual({ signup_ref: expected });
+  });
+});
+
+it('the operator reads how many sign-ups each site brought', async () => {
+  process.env.ALLOW_SIGNUP = '1';
+  const { app } = await setup();
+  const operator = (await app.inject({ method: 'POST', url: '/v1/signup' })).json();
+  await app.inject({ method: 'POST', url: '/v1/signup', payload: { ref: 'via-google' } });
+  process.env.OPERATOR_PROJECT_ID = operator.project_id;
+  try {
+    const res = await app.inject({ url: '/v1/admin/stats', headers: { authorization: `Bearer ${operator.key}` } });
+    expect(res.json().by_ref.counts).toEqual([{ ref: 'via-google', count: 1 }]);
+  } finally {
+    delete process.env.OPERATOR_PROJECT_ID;
+  }
+});

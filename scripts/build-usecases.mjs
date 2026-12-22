@@ -165,6 +165,7 @@ function headHtml({ title, description, path, jsonLd, ogImage = OG_DEFAULT }) {
   ${FAVICON_LINKS}
   <link rel="stylesheet" href="/styles.css" />
   ${jsonLd.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
+  <script src="/source.js" defer></script>
 </head>
 <body>
 <div class="bg-aurora"></div><div class="bg-grid"></div><div class="bg-vignette"></div>`;

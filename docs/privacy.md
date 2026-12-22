@@ -23,7 +23,7 @@ The data controller for the hosted cloud is **Radim Sekera**. Contact: [sekera.d
 
 We only ever receive the content your agents choose to push. We do not scan, sell, or share it.
 
-If you sign up by following a link from an impri.dev page, we record which page that was (e.g. `/docs/quickstart`) and store it with the account, so we know which pages of impri.dev help people sign up — carried only as part of that one request, with no cookie and nothing stored in your browser.
+If you sign up by following a link from an impri.dev page, we record which page that was (e.g. `/docs/quickstart`) and store it with the account, so we know which pages of impri.dev help people sign up — carried only as part of that one request, with no cookie and nothing stored in your browser. We also record the name of the site you came from (carried only in the addresses of our own links, never in a cookie or your browser's storage), if it is one of about 30 well-known ones (e.g. Google, ChatGPT, GitHub), otherwise only "other"; never its address or what you searched for.
 
 ## What we do **not** collect
 

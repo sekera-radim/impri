@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import { nowSec } from '../db.js';
-import { createProjectWithAdminKey, checkRateLimit, sanitizeSignupSrc } from '../auth.js';
+import { createProjectWithAdminKey, checkRateLimit, sanitizeSignupRef, sanitizeSignupSrc } from '../auth.js';
 import { clientIp, networkOf } from '../client-network.js';
 
 const SignupBody = z.object({
@@ -13,6 +13,7 @@ const SignupBody = z.object({
   // 200 chars). The 10k cap here is only a basic payload-size guard against
   // an absurd body, not the spec'd limit.
   src: z.string().max(10_000).optional(),
+  ref: z.string().max(10_000).optional(), // the same: see sanitizeSignupRef()
 });
 
 const SIGNUPS_PER_NETWORK_PER_HOUR = 5;
@@ -71,10 +72,11 @@ export function registerSignupRoutes(app: FastifyInstance, db: Db): void {
 
     const projectName = parsed.data.name?.trim() || 'My Project';
     const signupSrc = sanitizeSignupSrc(parsed.data.src);
-    const result = await createProjectWithAdminKey(db, projectName, signupSrc);
+    const signupRef = sanitizeSignupRef(parsed.data.ref);
+    const result = await createProjectWithAdminKey(db, projectName, signupSrc, signupRef);
     // No e-mail anywhere in this flow (self-serve signup is key-only) — safe
     // to log signupSrc here; never add an e-mail/identity field to this line.
-    request.log.info({ projectId: result.projectId, signupSrc }, 'signup: created project');
+    request.log.info({ projectId: result.projectId, signupSrc, signupRef }, 'signup: created project');
 
     reply.status(201);
     return {

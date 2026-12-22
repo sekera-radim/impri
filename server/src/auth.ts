@@ -322,6 +322,20 @@ export function sanitizeSignupSrc(raw: unknown): string | null {
   return SIGNUP_SRC_RE.test(raw) ? raw : null;
 }
 
+// The outside site a sign-up came from, as named by www/source.js (the same list; a test keeps them
+// alike). Only these names are stored: anyone can put a person's name into a link, and the privacy
+// policy promises that nothing but a well-known site or "other" is kept.
+const SIGNUP_SITES = new Set([
+  'gemini', 'google', 'copilot', 'bing', 'duckduckgo', 'seznam', 'brave', 'yahoo', 'ecosia',
+  'chatgpt', 'claude', 'perplexity', 'github', 'gitlab', 'npm', 'appsumo', 'youtube', 'linkedin',
+  'facebook', 'x', 'reddit', 'quora', 'hackernews', 'producthunt', 'medium', 'devto', 'n8n',
+  'zapier', 'webtrh', 'other',
+]);
+
+export function sanitizeSignupRef(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.startsWith('via-') && SIGNUP_SITES.has(raw.slice(4)) ? raw : null;
+}
+
 // Create a fresh project with its own webhook secret and a single admin key.
 // Shared by first-run bootstrap and self-serve signup. `signupSrc` is the
 // page of impri.dev the sign-up link was on (already sanitized by the
@@ -331,6 +345,7 @@ export async function createProjectWithAdminKey(
   db: Db,
   projectName: string,
   signupSrc: string | null = null,
+  signupRef: string | null = null,
 ): Promise<BootstrapResult> {
   const projectId = genId('proj_');
   const webhookSecret = randomBytes(32).toString('base64url');
@@ -338,13 +353,14 @@ export async function createProjectWithAdminKey(
   const recovery = await mintRecoveryCode();
 
   db.prepare(
-    'INSERT INTO projects (id, name, webhook_secret, recovery_hash, signup_src, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO projects (id, name, webhook_secret, recovery_hash, signup_src, signup_ref, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
   ).run(
     projectId,
     projectName,
     webhookSecret,
     recovery.hash,
     signupSrc,
+    signupRef,
     nowSec(),
   );
 

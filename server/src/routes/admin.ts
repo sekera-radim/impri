@@ -99,6 +99,19 @@ function computeBySrc(db: Db, operator: string, since: number): { src: string | 
   );
 }
 
+// The same for the outside site (www/source.js): null = opened directly, or before 2026-12-22.
+function computeByRef(db: Db, operator: string, since: number): { ref: string | null; count: number }[] {
+  return db
+    .prepare(
+      `SELECT signup_ref AS ref, COUNT(*) AS count
+         FROM projects
+        WHERE created_at > ? AND id != ?
+        GROUP BY signup_ref
+        ORDER BY count DESC`,
+    )
+    .all(since, operator) as { ref: string | null; count: number }[];
+}
+
 export function registerAdminRoutes(app: FastifyInstance, db: Db): void {
   app.get('/v1/admin/stats', async (request, reply) => {
     const key = request.apiKey;
@@ -129,6 +142,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db): void {
       },
       by_tier: byTier,
       by_src: { window_days: srcDays, counts: computeBySrc(db, operator, now - srcDays * 86_400) },
+      by_ref: { window_days: srcDays, counts: computeByRef(db, operator, now - srcDays * 86_400) },
       paid: (byTier.indie ?? 0) + (byTier.team ?? 0),
       lifetime: LIFETIME_TIERS.reduce((sum, t) => sum + (byTier[t] ?? 0), 0),
       activity: {

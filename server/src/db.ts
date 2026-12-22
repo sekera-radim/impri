@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS projects (
   -- Nullable: most rows predate this column, and a sign-up with no/invalid
   -- src is intentionally recorded as NULL, never an error (see signup.ts).
   signup_src             TEXT,
+  signup_ref             TEXT,
   created_at             INTEGER NOT NULL
 );
 
@@ -346,6 +347,7 @@ function migrate(db: Db): void {
   if (!project.has('subscription_status')) db.exec('ALTER TABLE projects ADD COLUMN subscription_status TEXT');
   if (!project.has('current_period_end')) db.exec('ALTER TABLE projects ADD COLUMN current_period_end INTEGER');
   if (!project.has('signup_src')) db.exec('ALTER TABLE projects ADD COLUMN signup_src TEXT');
+  if (!project.has('signup_ref')) db.exec('ALTER TABLE projects ADD COLUMN signup_ref TEXT');
 
   if (!columns('watcher_items').has('size_bytes')) {
     db.exec('ALTER TABLE watcher_items ADD COLUMN size_bytes INTEGER');
