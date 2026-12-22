@@ -14,6 +14,9 @@ export const PreviewSchema = z.object({
 });
 export type Preview = z.infer<typeof PreviewSchema>;
 
+/** An editable path addresses the payload's own fields; `__proto__` would address every object in the process. */
+export const isSafeFieldPath = (path: string): boolean => !path.split('.').includes('__proto__');
+
 export const CreateActionBody = z.object({
   kind: z.string().min(1).max(100),
   // No CR/LF — title flows into notification headers (ntfy Title:, email
@@ -25,7 +28,7 @@ export const CreateActionBody = z.object({
   callback_url: httpUrl().optional(),
   expires_in: z.number().int().min(300).max(30 * 24 * 3600).default(72 * 3600),
   idempotency_key: z.string().max(255).optional(),
-  editable: z.array(z.string()).default([]),
+  editable: z.array(z.string().refine(isSafeFieldPath, 'Path must not contain "__proto__"')).default([]),
   // Optional hint: is re-executing this action safe (idempotent)?
   // true = yes, false = no (UI shows a warning badge), absent = unknown.
   idempotent: z.boolean().optional(),
