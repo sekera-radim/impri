@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-for-rag-agents-that-act">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for RAG Agents That Take Actions","description":"Gate a RAG agent's actions on what it retrieved: the reviewer sees the draft above its sources, edits only the draft, and a changed source blocks the send.","url":"https://impri.dev/docs/human-in-the-loop-for-rag-agents-that-act","inLanguage":"en","datePublished":"2026-07-24","dateModified":"2026-11-25","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for RAG Agents That Take Actions"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for RAG Agents That Take Actions","description":"Gate a RAG agent's actions on what it retrieved: the reviewer sees the draft above its sources, edits only the draft, and a changed source blocks the send.","url":"https://impri.dev/docs/human-in-the-loop-for-rag-agents-that-act","inLanguage":"en","datePublished":"2026-07-24","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for RAG Agents That Take Actions"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop for RAG Agents That Take Actions</span>
     </nav>
     <h1>Human-in-the-Loop for RAG Agents That Take Actions</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-25">2026-11-25</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Gate a RAG agent&#39;s actions on what it retrieved: the reviewer sees the draft above its sources, edits only the draft, and a changed source blocks the send.</p>
 <hr>
 <h2 id="a-good-draft-on-bad-grounding">A good draft on bad grounding</h2>
@@ -246,7 +246,7 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
 <p>Impri doesn&#39;t retrieve, rank or verify anything, and it can&#39;t tell whether a source supports the sentence next to it: the reviewer does that. It stores the card, notifies the reviewer, keeps the edit and the decision, and records the result. The gate holds only if the send function is the agent&#39;s only path to the customer: see <a href="how-to-add-human-approval-to-an-ai-agent">adding approval to an agent</a>. If the send succeeds and the result call fails, the next pass sends again; the <a href="gate-a-cron-job-with-human-approval">cron guide</a> covers that gap. For framework pauses, see the <a href="human-in-the-loop-for-langchain-agents">LangChain</a> and <a href="human-in-the-loop-llamaindex-agents">LlamaIndex</a> guides.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="quickstart">Self-host Impri</a> with <code>docker compose</code>, or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-rag-agents-that-act" target="_blank" rel="noopener">start free on the cloud</a> and <a href="api-keys">create an `actions`-scoped key</a> for the agent. Then set up <a href="notifications">notifications</a> so a waiting reply reaches whoever is on support duty.</p>
+<p><a href="quickstart">Self-host Impri</a> with <code>docker compose</code>, or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-rag-agents-that-act" target="_blank" rel="noopener">start free on the cloud</a> and <a href="api-keys">create a `propose`-scoped key</a> for the agent. Then set up <a href="notifications">notifications</a> so a waiting reply reaches whoever is on support duty.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/read-only-ai-agents-with-human-write-approval">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Read-Only AI Agents With Human Approval for Writes","description":"Run a read-only AI agent whose writes need human approval: database grants it can't undo, a propose tool, and an executor that applies each approved write once.","url":"https://impri.dev/docs/read-only-ai-agents-with-human-write-approval","inLanguage":"en","datePublished":"2026-12-06","dateModified":"2026-12-06","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Read-Only AI Agents With Human Approval for Writes"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Read-Only AI Agents With Human Approval for Writes","description":"Run a read-only AI agent whose writes need human approval: database grants it can't undo, a propose tool, and an executor that applies each approved write once.","url":"https://impri.dev/docs/read-only-ai-agents-with-human-write-approval","inLanguage":"en","datePublished":"2026-12-06","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Read-Only AI Agents With Human Approval for Writes"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Read-Only AI Agents With Human Approval for Writes</span>
     </nav>
     <h1>Read-Only AI Agents With Human Approval for Writes</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-06">2026-12-06</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Run a read-only AI agent whose writes need human approval: database grants it can&#39;t undo, a propose tool, and an executor that applies each approved write once.</p>
 <p>A read-only agent with human write approval holds read credentials only. Every write it wants becomes a card a person approves, and a separate executor, which holds the write credentials and no model, applies each approved card exactly once. The boundary is the credential: a prompt rule or a read-only session setting can be talked or <code>SET</code> around.</p>
 <hr>
@@ -202,7 +202,7 @@ KIND = <span class="hljs-string">&quot;orders.cancel&quot;</span>
     <span class="hljs-keyword">return</span> title, body
 
 
-<span class="hljs-comment"># Agent side: the agent_ro login and an Impri key with the `actions` scope.</span>
+<span class="hljs-comment"># Agent side: the agent_ro login and an Impri key with the `propose` scope.</span>
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_cancel</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">int</span>, reason: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
     <span class="hljs-keyword">with</span> psycopg.connect(os.environ[<span class="hljs-string">&quot;AGENT_RO_DSN&quot;</span>]) <span class="hljs-keyword">as</span> db:
         row = db.execute(<span class="hljs-string">&quot;SELECT status, total_cents FROM orders WHERE id = %s&quot;</span>,
@@ -263,7 +263,7 @@ CANCEL = (<span class="hljs-string">&quot;UPDATE orders SET status = &#x27;cance
 <hr>
 <h2 id="what-each-check-stopped-in-our-run">What each check stopped in our run</h2>
 <ul>
-<li><strong>Its own approval.</strong> An <code>actions</code> key can decide cards too: the agent&#39;s key approved its own card (200). The executor read the <a href="audit-log">audit log</a>, saw the agent&#39;s key as the approver and reported <code>execute_failed</code>; the order stayed paid. Stricter still: accept only your reviewers&#39; key ids. More on this in <a href="prevent-prompt-injection-from-executing-actions">stopping prompt injection from executing actions</a>.</li>
+<li><strong>Its own approval.</strong> In our run the agent&#39;s key had the <code>actions</code> scope, which can decide cards too: it approved its own card (200). The executor read the <a href="audit-log">audit log</a>, saw the agent&#39;s key as the approver and reported <code>execute_failed</code>; the order stayed paid. A <code>propose</code> key closes this: the API refuses its decisions with <code>403</code>. Stricter still: accept only your reviewers&#39; key ids. More on this in <a href="prevent-prompt-injection-from-executing-actions">stopping prompt injection from executing actions</a>.</li>
 <li><strong>A preview that lies.</strong> Anything holding the agent&#39;s key can open a card whose preview says order #3 while its payload says #4. A reviewer approved one; the executor rebuilt the preview from the payload, found a mismatch and changed nothing.</li>
 <li><strong>A stale approval.</strong> The order shipped between proposal and approval: <code>rowcount</code> was 0, the transaction rolled back, and the card became <code>execute_failed</code>.</li>
 <li><strong>Writing twice.</strong> We cut the connection after the commit, before the report: the card stayed <code>approved</code>, the next pass hit the <code>applied_actions</code> key and reported <code>executed</code>. Two executors started on the same card at the same moment: one cancelled the order, the other hit the key and got 409 on its report. One write each time.</li>
@@ -312,7 +312,7 @@ CANCEL = (<span class="hljs-string">&quot;UPDATE orders SET status = &#x27;cance
 <p>On 2026-12-06: PostgreSQL 18.6 in Docker, Python 3.12 with psycopg 3.3.9 and httpx 0.29.0, and a local Impri server built from the repository. A script called the two functions above in place of a model (the agent&#39;s side is the same with any framework), and a reviewer key made the decisions through the API the inbox uses. Nine cards and 19 permission probes; every result above is what we observed.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="self-hosting">Self-host Impri</a> next to your database (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fread-only-ai-agents-with-human-write-approval" target="_blank" rel="noopener">start free on Impri Cloud</a>. Create an <code>actions</code> key for the agent and an admin key for the executor, call <code>propose_cancel</code> once, and the card appears in your inbox. The pattern behind it: <a href="the-propose-approve-execute-pattern">propose, approve, execute</a>; when the agent writes SQL itself, see <a href="approve-database-writes-from-an-ai-agent">gating database writes from an AI agent</a>.</p>
+<p><a href="self-hosting">Self-host Impri</a> next to your database (<code>docker compose up</code>; the first admin key is in the server log) or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fread-only-ai-agents-with-human-write-approval" target="_blank" rel="noopener">start free on Impri Cloud</a>. Create a <code>propose</code> key for the agent and an admin key for the executor, call <code>propose_cancel</code> once, and the card appears in your inbox. The pattern behind it: <a href="the-propose-approve-execute-pattern">propose, approve, execute</a>; when the agent writes SQL itself, see <a href="approve-database-writes-from-an-ai-agent">gating database writes from an AI agent</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

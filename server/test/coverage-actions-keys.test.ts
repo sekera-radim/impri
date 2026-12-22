@@ -167,6 +167,58 @@ describe('Scope enforcement — limited-scope keys', () => {
     expect(res.statusCode).toBe(403);
   });
 
+  it('propose-scoped key submits, reads and reports, but can never decide', async () => {
+    const { app, adminKey } = await setup();
+    const { key } = await createScopedKey(app, adminKey, ['propose'], 'agent');
+    const create = (title: string) => app.inject({
+      method: 'POST', url: '/v1/actions', headers: auth(key),
+      payload: { kind: 'test', title, preview: { format: 'plain', body: 'b' } },
+    });
+    const created = await create('mine');
+    expect(created.statusCode).toBe(201);
+    const { id } = created.json();
+
+    const single = await app.inject({
+      method: 'POST', url: `/v1/actions/${id}/decision`, headers: auth(key), payload: { decision: 'approve', channel: 'web' },
+    });
+    expect(single.statusCode).toBe(403);
+    expect(single.json().message).toContain('cannot decide');
+    const bulk = await app.inject({
+      method: 'POST', url: '/v1/actions/bulk-decision', headers: auth(key), payload: { ids: [id], decision: 'approve' },
+    });
+    expect(bulk.statusCode).toBe(403);
+    const read = await app.inject({ method: 'GET', url: `/v1/actions/${id}`, headers: auth(key) });
+    expect(read.json().status).toBe('pending');
+    expect((await app.inject({ method: 'GET', url: '/v1/actions', headers: auth(key) })).statusCode).toBe(200);
+
+    // It cannot get around the scope with a stronger key, an auto-approve rule or a push subscription.
+    for (const [url, payload] of [
+      ['/v1/keys', { name: 'x', scopes: ['actions'] }],
+      ['/v1/rules', { name: 'x', match: {}, action: 'auto_approve' }],
+      ['/v1/push/subscribe', {}],
+      ['/v1/recovery-code', {}],
+    ] as const) {
+      expect([url, (await app.inject({ method: 'POST', url, headers: auth(key), payload })).statusCode]).toEqual([url, 403]);
+    }
+
+    await app.inject({ method: 'POST', url: `/v1/actions/${id}/decision`, headers: auth(adminKey), payload: { decision: 'approve' } });
+    const result = await app.inject({ method: 'POST', url: `/v1/actions/${id}/result`, headers: auth(key), payload: { status: 'executed' } });
+    expect(result.statusCode).toBe(200);
+  });
+
+  it('an actions key keeps everything it had, deciding included', async () => {
+    const { app, adminKey } = await setup();
+    const { key } = await createScopedKey(app, adminKey, ['actions'], 'old-agent');
+    const created = await app.inject({
+      method: 'POST', url: '/v1/actions', headers: auth(key),
+      payload: { kind: 'test', title: 'hi', preview: { format: 'plain', body: 'b' } },
+    });
+    const res = await app.inject({
+      method: 'POST', url: `/v1/actions/${created.json().id}/decision`, headers: auth(key), payload: { decision: 'approve' },
+    });
+    expect([created.statusCode, res.statusCode]).toEqual([201, 200]);
+  });
+
   it('admin scope is super-scope and passes all scope checks', async () => {
     const { app, adminKey } = await setup();
     // admin key created in setup already has ['admin'] scope

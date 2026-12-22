@@ -11,7 +11,7 @@
 //   IMPRI_API_KEY=im_xxx IMPRI_BASE_URL=https://api.impri.dev node agent.mjs
 //
 // Required scope: watch  (admin scope also works)
-// Optional:       actions  (to poll for items that landed in the inbox)
+// Optional:       propose  (to poll for items that landed in the inbox)
 //
 // Note on first run: Impri baselines the feed on the first run and does NOT
 // create inbox items for existing articles — only NEW items since that

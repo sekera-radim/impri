@@ -46,9 +46,10 @@ Resolution order:
 3. `ImpriConfigError` raised at construction time
 
 Key scopes (enforced server-side):
-- `actions` — create, list, get actions; decide, report result, await decision
+- `propose` — create, list, get actions; report result, await decision; cannot decide. For agents
+- `actions` — everything in `propose`, plus decide
 - `watch` — create/list/get/update/delete watchers
-- `admin` — key management, project read/write, export/erase; implies `actions` + `watch`
+- `admin` — key management, project read/write, export/erase; implies `propose` + `actions` + `watch`
 
 ```python
 client = impri.ImpriClient(api_key="im_...", base_url="https://api.impri.dev")
@@ -295,7 +296,7 @@ Any field value shorter than 5 characters is fully masked to `****`.
 ### Keys & Project (admin scope)
 
 ```python
-created = client.create_key("Agent key", ["actions"])
+created = client.create_key("Agent key", ["propose"])
 print(created["key"])   # im_... — shown only once, store immediately
 
 client.list_keys()

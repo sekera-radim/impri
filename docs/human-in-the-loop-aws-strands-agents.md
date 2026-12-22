@@ -90,4 +90,4 @@ Impri stores the proposed lifecycle change, notifies you, and holds the decision
 
 ## Next step
 
-Start with the [quickstart](quickstart.md) to get an `actions`-scope API key.
+Start with the [quickstart](quickstart.md) to get a `propose`-scope API key.

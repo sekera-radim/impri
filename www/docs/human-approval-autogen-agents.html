@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-autogen-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"AutoGen Human-in-the-Loop: Approve Code Before It Runs","description":"AutoGen calls approval_func before CodeExecutorAgent runs any code. Make it open an Impri card and wait, and the code runs only after a person approves it.","url":"https://impri.dev/docs/human-approval-autogen-agents","inLanguage":"en","datePublished":"2026-07-15","dateModified":"2026-12-10","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"AutoGen Human-in-the-Loop: Approve Code Before It Runs"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"AutoGen Human-in-the-Loop: Approve Code Before It Runs","description":"AutoGen calls approval_func before CodeExecutorAgent runs any code. Make it open an Impri card and wait, and the code runs only after a person approves it.","url":"https://impri.dev/docs/human-approval-autogen-agents","inLanguage":"en","datePublished":"2026-07-15","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"AutoGen Human-in-the-Loop: Approve Code Before It Runs"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>AutoGen Human-in-the-Loop: Approve Code Before It Runs</span>
     </nav>
     <h1>AutoGen Human-in-the-Loop: Approve Code Before It Runs</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-10">2026-12-10</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>AutoGen calls <code>approval_func</code> before <code>CodeExecutorAgent</code> runs any code. Make it open an Impri card and wait, and the code runs only after a person approves it.</p>
 <hr>
 <h2 id="how-autogen-stops-for-a-human">How AutoGen stops for a human</h2>
@@ -309,7 +309,7 @@ TASK = <span class="hljs-string">&quot;Delete archives in ./artifacts older than
 
 <span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
     asyncio.run(main())</code></pre></div>
-<p>Set <code>IMPRI_API_KEY</code> to a key with the <code>actions</code> scope. When the writer replies, a card titled &quot;Run agent code: …&quot; appears in the inbox with the code as its preview. Approve it from the inbox card: Slack, Telegram and Discord approval messages show only the title and the kind, not the code.</p>
+<p>Set <code>IMPRI_API_KEY</code> to a key with the <code>propose</code> scope. When the writer replies, a card titled &quot;Run agent code: …&quot; appears in the inbox with the code as its preview. Approve it from the inbox card: Slack, Telegram and Discord approval messages show only the title and the kind, not the code.</p>
 <h2 id="what-we-ran">What we ran</h2>
 <p>On 2026-12-03 with autogen-agentchat 0.7.5 against a local Impri server, the writer scripted with AutoGen&#39;s <code>ReplayChatCompletionClient</code>, the <code>work_dir</code> holding two archives older than seven days and one new one:</p>
 <div class="table-wrap"><table>
@@ -371,7 +371,7 @@ TASK = <span class="hljs-string">&quot;Delete archives in ./artifacts older than
 <h2 id="what-impri-does-and-doesn39t-do">What Impri does and doesn&#39;t do</h2>
 <p>Impri shows the code to a person and records who approved or rejected it and when. It doesn&#39;t read the code, judge whether it is safe, or run it: <code>LocalCommandLineCodeExecutor</code> runs it on your machine, and AutoGen itself warns that it recommends <code>DockerCommandLineCodeExecutor</code> instead (we tested the local one). The gate only holds if this runner is the only agent in the team that can execute code.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-autogen-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope and run the team on a scratch directory: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-microsoft-agent-framework">Microsoft Agent Framework</a>, <a href="human-in-the-loop-semantic-kernel">Semantic Kernel</a>, <a href="human-approval-for-crewai-agents">CrewAI</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-autogen-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>propose</code> scope and run the team on a scratch directory: the card appears in your inbox. To keep everything on your own machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL=http://localhost:8484</code>. The same pattern for other frameworks: <a href="human-in-the-loop-microsoft-agent-framework">Microsoft Agent Framework</a>, <a href="human-in-the-loop-semantic-kernel">Semantic Kernel</a>, <a href="human-approval-for-crewai-agents">CrewAI</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

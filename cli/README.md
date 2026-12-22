@@ -63,7 +63,7 @@ impri reject  act_abc123
 | Command | Description |
 |---|---|
 | `impri keys list [--json]` | List all keys (admin scope required) |
-| `impri keys create --name <n> --scopes <actions\|watch\|admin>` | Create key — shown exactly once |
+| `impri keys create --name <n> --scopes <propose\|actions\|watch\|admin>` | Create key — shown exactly once |
 | `impri keys revoke <id> [--yes]` | Revoke a key permanently |
 
 ## Configuration

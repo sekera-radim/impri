@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/maker-checker-pattern-for-ai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Understanding the Maker-Checker Pattern for AI Agents","description":"Maker-checker means the identity that proposes an AI agent action is never the one that approves it — a rule agents break unless you wire the split yourself.","url":"https://impri.dev/docs/maker-checker-pattern-for-ai-agents","inLanguage":"en","datePublished":"2026-10-24","dateModified":"2026-11-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Understanding the Maker-Checker Pattern for AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Understanding the Maker-Checker Pattern for AI Agents","description":"Maker-checker means the identity that proposes an AI agent action is never the one that approves it — a rule agents break unless you wire the split yourself.","url":"https://impri.dev/docs/maker-checker-pattern-for-ai-agents","inLanguage":"en","datePublished":"2026-10-24","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Understanding the Maker-Checker Pattern for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Understanding the Maker-Checker Pattern for AI Agents</span>
     </nav>
     <h1>Understanding the Maker-Checker Pattern for AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-30">2026-11-30</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Maker-checker means the identity that proposes an AI agent action is never the one that approves it — a rule agents break unless you wire the split yourself.</p>
 <hr>
 <h2 id="where-the-pattern-comes-from">Where the pattern comes from</h2>
@@ -172,7 +172,7 @@ pre code.hljs{display:block;overflow-x:auto}
     &quot;preview&quot;: {&quot;format&quot;: &quot;plain&quot;, &quot;body&quot;: &quot;Invoice #4471, due in 30 days.&quot;},
     &quot;expires_in&quot;: 3600
   }&#x27;</span></code></pre></div>
-<p><code>$AGENT_KEY</code> only needs the <code>actions</code> scope to do this. The checker is whoever later calls <code>POST /v1/actions/:id/decision</code>, <code>POST /v1/actions/bulk-decision</code>, or clicks approve in a chat channel. For decisions made through Slack, Discord, or Telegram, that identity is recorded as the platform&#39;s own user — not the agent&#39;s key at all:</p>
+<p><code>$AGENT_KEY</code> only needs the <code>propose</code> scope to do this. The checker is whoever later calls <code>POST /v1/actions/:id/decision</code>, <code>POST /v1/actions/bulk-decision</code>, or clicks approve in a chat channel. For decisions made through Slack, Discord, or Telegram, that identity is recorded as the platform&#39;s own user — not the agent&#39;s key at all:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -205,11 +205,11 @@ pre code.hljs{display:block;overflow-x:auto}
 </div>
 <p>(Source: <code>server/src/interactive-decision.ts</code> builds the chat identities; <code>server/src/routes/actions.ts</code> records <code>key.keyId</code> for web and API decisions.)</p>
 <hr>
-<h2 id="what-impri-does-not-enforce">What Impri does <em>not</em> enforce</h2>
-<p>This is the part worth being honest about: Impri doesn&#39;t have a separate &quot;propose&quot; scope and &quot;decide&quot; scope. Both <code>POST /v1/actions</code> and <code>POST /v1/actions/:id/decision</code> check the same <code>actions</code> scope. If you hand your agent process a key with that scope and your own code calls the decision endpoint with it, nothing in Impri stops it — the separation has to come from how you wire the agent, not from a permission the API refuses to grant.</p>
-<p>Two habits make the split real instead of cosmetic:</p>
+<h2 id="what-impri-enforces-and-what-it-doesn39t">What Impri enforces, and what it doesn&#39;t</h2>
+<p>Give the agent a key with the <code>propose</code> scope (<a href="api-keys">API keys</a>). It can call <code>POST /v1/actions</code>, read the decision and report the result, and the decision endpoints answer <code>403</code>, so the maker cannot be its own checker even if the agent gets hold of its key. A key with the older <code>actions</code> scope can do both: <code>POST /v1/actions/:id/decision</code> accepts it, whoever created the action. If your agent still runs on one, create a <code>propose</code> key, switch the agent to it and revoke the old key.</p>
+<p>Two things remain yours:</p>
 <ul>
-<li><strong>Give the agent a key it is never asked to decide with.</strong> Code the agent to call <code>POST /v1/actions</code> and <code>GET /v1/actions/:id</code> only. Don&#39;t give it a code path to the decision endpoints.</li>
+<li><strong>Don&#39;t leave an <code>actions</code> or <code>admin</code> key where the agent can read it.</strong> The scope only helps if the agent&#39;s environment holds no stronger key.</li>
 <li><strong>Put the human decision behind a channel the agent doesn&#39;t control.</strong> Slack/Discord/Telegram buttons are the cleanest, because the platform — not your key management — authenticates who clicked. Impri then checks the clicker against the channel&#39;s approver list and lets only the first click count (<a href="approval-inbox-vs-slack-buttons">measured for Slack</a>). A human deciding through the web inbox should log in with their own key, not the agent&#39;s.</li>
 </ul>
 <p>There&#39;s also no quorum feature: <code>decisions</code> has a <code>UNIQUE(action_id)</code> constraint, so exactly one verdict is recorded per action, first writer wins. If your policy needs two independent humans to sign off, Impri won&#39;t do that natively — you&#39;d chain two actions yourself (e.g. treat the first approval as provisional and gate execution behind a second review your own code requests).</p>
@@ -312,7 +312,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#where-the-pattern-comes-from">Where the pattern comes from</a></li>
 <li class="ptoc-h2"><a href="#what-quotmakerquot-and-quotcheckerquot-map-to-in-practice">What &quot;maker&quot; and &quot;checker&quot; map to in practice</a></li>
-<li class="ptoc-h2"><a href="#what-impri-does-not-enforce">What Impri does not enforce</a></li>
+<li class="ptoc-h2"><a href="#what-impri-enforces-and-what-it-doesn39t">What Impri enforces, and what it doesn't</a></li>
 <li class="ptoc-h2"><a href="#verifying-the-split-after-the-fact">Verifying the split after the fact</a></li>
 <li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>

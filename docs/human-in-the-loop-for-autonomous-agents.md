@@ -189,7 +189,7 @@ In November 2026 we ran these files unchanged against a local Impri server, with
 
 ## Boundaries
 
-Impri holds the card, notifies the reviewer and records the decision. It doesn't plan steps, choose which tools are risky or run the send: the executor does. The agent can't read why a card was rejected (`GET /v1/actions/:id` returns the verdict, not a comment), so the model learns only that a person said no. Give the executor and the agent their own keys, and keep any generic HTTP tool away from the agent: an `actions` key can decide cards too, as [preventing prompt injection from executing actions](prevent-prompt-injection-from-executing-actions.md) explains. For the single-call version of the gate, see [how to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md); for a run that must stop, see [blocking vs polling](blocking-vs-polling-for-human-approval.md).
+Impri holds the card, notifies the reviewer and records the decision. It doesn't plan steps, choose which tools are risky or run the send: the executor does. The agent can't read why a card was rejected (`GET /v1/actions/:id` returns the verdict, not a comment), so the model learns only that a person said no. Give the executor and the agent their own keys, make the agent's a `propose` key, and keep any generic HTTP tool away from the agent: an `actions` key can decide cards too, as [preventing prompt injection from executing actions](prevent-prompt-injection-from-executing-actions.md) explains. For the single-call version of the gate, see [how to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md); for a run that must stop, see [blocking vs polling](blocking-vs-polling-for-human-approval.md).
 
 ## Next step
 

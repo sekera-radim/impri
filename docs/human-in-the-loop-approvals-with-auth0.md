@@ -102,7 +102,7 @@ What the run showed:
 - **Two executors, one refund.** Both saw the card approved. The card ID is the idempotency key of the refund call, so the payment side made one refund, and the second report got `409` ("already executed").
 - **A rejected card does nothing.** The executor returned `rejected` and made no call.
 
-Keep the Impri key inside the tool. A key with the `actions` scope can also decide cards, so the model gets `propose_refund`, never the key or a generic HTTP tool. More on where that line sits: [trust boundaries for AI agents](trust-boundaries-for-ai-agents.md).
+Keep the Impri key inside the tool and give it the `propose` scope: a key with the `actions` scope can also decide cards. The model gets `propose_refund`, never the key or a generic HTTP tool. More on where that line sits: [trust boundaries for AI agents](trust-boundaries-for-ai-agents.md).
 
 ---
 
@@ -114,4 +114,4 @@ On 2026-12-07: Python 3.12 with httpx and a local Impri server built from the re
 
 ## Next step
 
-[Start free on Impri Cloud](https://app.impri.dev/?signup=1) or [self-host it](self-hosting.md), create an `actions` key for the tool, and call `propose_refund` once: the card shows up in your inbox. Point the [decision webhook](webhooks.md) at the executor, and keep Auth0 for the approvals that belong to the account holder.
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1) or [self-host it](self-hosting.md), create a `propose` key for the tool, and call `propose_refund` once: the card shows up in your inbox. Point the [decision webhook](webhooks.md) at the executor, and keep Auth0 for the approvals that belong to the account holder.

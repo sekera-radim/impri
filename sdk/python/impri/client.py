@@ -330,7 +330,7 @@ class ImpriClient:
     ) -> ActionCreated:
         """Submit an action for human approval.
 
-        POST /v1/actions (requires 'actions' scope).
+        POST /v1/actions (requires 'propose' or 'actions' scope).
 
         Returns HTTP 201 for new actions, 200 when an idempotency_key or
         content duplicate (same kind+title+preview) is found. Check
@@ -382,7 +382,7 @@ class ImpriClient:
     def get_action(self, action_id: str) -> Action:
         """Fetch a single action with its current status and decision.
 
-        GET /v1/actions/:id (requires 'actions' scope).
+        GET /v1/actions/:id (requires 'propose' or 'actions' scope).
 
         The ``decision`` field is present only after a human has approved or
         rejected. Use ``decision["final_preview"]`` for execution when editable
@@ -403,7 +403,7 @@ class ImpriClient:
     ) -> PagedResult:
         """List actions for the project, newest first.
 
-        GET /v1/actions (requires 'actions' scope).
+        GET /v1/actions (requires 'propose' or 'actions' scope).
 
         Args:
             status: Filter by action status (e.g. ``"pending"``).
@@ -574,7 +574,7 @@ class ImpriClient:
     ) -> ResultAck:
         """Report execution outcome after an approved action has been executed.
 
-        POST /v1/actions/:id/result (requires 'actions' scope).
+        POST /v1/actions/:id/result (requires 'propose' or 'actions' scope).
 
         Call this after executing an approved action to transition the state to
         ``"executed"`` or ``"execute_failed"``.
@@ -872,7 +872,7 @@ class ImpriClient:
     def create_key(
         self,
         name: str,
-        scopes: List[Literal["actions", "watch", "admin"]],
+        scopes: List[Literal["propose", "actions", "watch", "admin"]],
     ) -> ApiKeyCreated:
         """Create a new API key for the caller's project.
 

@@ -21,7 +21,7 @@ before approving — the agent always sends the `decision.final_preview`, so
 the human's edits are honored.
 
 **Script:** `email-approval-agent/agent.mjs` (Node 18+, no npm install)
-**Scope:** `actions`
+**Scope:** `propose`
 
 ```bash
 IMPRI_API_KEY=im_xxx node email-approval-agent/agent.mjs
@@ -35,7 +35,7 @@ Propose a Reddit comment, gate the post on approval. The inbox card links
 directly to the thread so the reviewer can read context before deciding.
 
 **Script:** `reddit-reply-agent/agent.mjs` (Node 18+, no npm install)
-**Scope:** `actions`
+**Scope:** `propose`
 
 ```bash
 IMPRI_API_KEY=im_xxx node reddit-reply-agent/agent.mjs
@@ -50,7 +50,7 @@ change summary and diff link, use idempotency keys for CI retries, and
 fail the pipeline step when the reviewer rejects.
 
 **Script:** `deploy-gate/agent.mjs` (Node 18+, no npm install)
-**Scope:** `actions`
+**Scope:** `propose`
 
 ```bash
 IMPRI_API_KEY=im_xxx GIT_SHA=a3f8c91 node deploy-gate/agent.mjs
@@ -65,7 +65,7 @@ auto-execute; high-value ones require explicit human approval. Written in
 Python to show that any language works against the REST API.
 
 **Script:** `payment-approval/agent.py` (Python 3.8+, stdlib only)
-**Scope:** `actions`
+**Scope:** `propose`
 
 ```bash
 IMPRI_API_KEY=im_xxx APPROVAL_THRESHOLD=100 python3 payment-approval/agent.py
@@ -81,7 +81,7 @@ half of the Impri API: `POST /v1/watchers`, schedule, deduplication, and
 how to list/pause watchers.
 
 **Script:** `rss-watcher-to-inbox/agent.mjs` (Node 18+, no npm install)
-**Scope:** `watch` (+ `actions` to read the inbox)
+**Scope:** `watch` (+ `propose` to read the inbox)
 
 ```bash
 IMPRI_API_KEY=im_xxx node rss-watcher-to-inbox/agent.mjs
@@ -132,7 +132,8 @@ with historical articles when you first add a feed.
 
 | Scope | Required for |
 |---|---|
-| `actions` | Submit, poll, and report actions (recipes 1–4) |
+| `propose` | Submit, poll, and report actions; cannot decide (recipes 1–4) |
+| `actions` | Everything in `propose`, plus approve and reject |
 | `watch` | Create and manage watchers (recipe 5) |
 | `admin` | Create keys, inspect project — implies all other scopes |
 
@@ -142,5 +143,5 @@ Create a scoped key with:
 curl -X POST http://localhost:8484/v1/keys \
   -H "Authorization: Bearer $ADMIN_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"name": "my-agent", "scopes": ["actions", "watch"]}'
+  -d '{"name": "my-agent", "scopes": ["propose", "watch"]}'
 ```

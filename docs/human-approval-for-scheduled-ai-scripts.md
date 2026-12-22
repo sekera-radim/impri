@@ -87,7 +87,7 @@ The `execute` job reads that file, calls `GET /v1/actions/:id` once, and either 
 
 ## Secrets and scopes
 
-Store `IMPRI_API_KEY` as a GitHub Actions repository secret, never in the workflow file itself. Scope it to `actions` only — a CI script proposing and checking actions has no reason to hold `admin` or `watch` scope. If the propose and execute workflows run as separate jobs, they can share the same `actions`-scoped key; there's no benefit to splitting it further.
+Store `IMPRI_API_KEY` as a GitHub Actions repository secret, never in the workflow file itself. Scope it to `propose` only — a CI script proposing and checking actions has no reason to hold `admin` or `watch` scope. If the propose and execute workflows run as separate jobs, they can share the same `propose`-scoped key; there's no benefit to splitting it further.
 
 ---
 

@@ -28,7 +28,7 @@ curl -X POST https://api.impri.dev/v1/actions \
   }'
 ```
 
-`$AGENT_KEY` only needs the `actions` scope to do this. The checker is whoever later calls `POST /v1/actions/:id/decision`, `POST /v1/actions/bulk-decision`, or clicks approve in a chat channel. For decisions made through Slack, Discord, or Telegram, that identity is recorded as the platform's own user — not the agent's key at all:
+`$AGENT_KEY` only needs the `propose` scope to do this. The checker is whoever later calls `POST /v1/actions/:id/decision`, `POST /v1/actions/bulk-decision`, or clicks approve in a chat channel. For decisions made through Slack, Discord, or Telegram, that identity is recorded as the platform's own user — not the agent's key at all:
 
 | Decision channel | Identity recorded in `decisions.decided_by` | Distinct from the agent's key? |
 |---|---|---|
@@ -41,13 +41,13 @@ curl -X POST https://api.impri.dev/v1/actions \
 
 ---
 
-## What Impri does *not* enforce
+## What Impri enforces, and what it doesn't
 
-This is the part worth being honest about: Impri doesn't have a separate "propose" scope and "decide" scope. Both `POST /v1/actions` and `POST /v1/actions/:id/decision` check the same `actions` scope. If you hand your agent process a key with that scope and your own code calls the decision endpoint with it, nothing in Impri stops it — the separation has to come from how you wire the agent, not from a permission the API refuses to grant.
+Give the agent a key with the `propose` scope ([API keys](api-keys.md)). It can call `POST /v1/actions`, read the decision and report the result, and the decision endpoints answer `403`, so the maker cannot be its own checker even if the agent gets hold of its key. A key with the older `actions` scope can do both: `POST /v1/actions/:id/decision` accepts it, whoever created the action. If your agent still runs on one, create a `propose` key, switch the agent to it and revoke the old key.
 
-Two habits make the split real instead of cosmetic:
+Two things remain yours:
 
-- **Give the agent a key it is never asked to decide with.** Code the agent to call `POST /v1/actions` and `GET /v1/actions/:id` only. Don't give it a code path to the decision endpoints.
+- **Don't leave an `actions` or `admin` key where the agent can read it.** The scope only helps if the agent's environment holds no stronger key.
 - **Put the human decision behind a channel the agent doesn't control.** Slack/Discord/Telegram buttons are the cleanest, because the platform — not your key management — authenticates who clicked. Impri then checks the clicker against the channel's approver list and lets only the first click count ([measured for Slack](approval-inbox-vs-slack-buttons.md)). A human deciding through the web inbox should log in with their own key, not the agent's.
 
 There's also no quorum feature: `decisions` has a `UNIQUE(action_id)` constraint, so exactly one verdict is recorded per action, first writer wins. If your policy needs two independent humans to sign off, Impri won't do that natively — you'd chain two actions yourself (e.g. treat the first approval as provisional and gate execution behind a second review your own code requests).

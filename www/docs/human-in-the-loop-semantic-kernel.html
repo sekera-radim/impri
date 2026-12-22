@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-semantic-kernel">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Semantic Kernel Function Calls","description":"An auto function invocation filter turns a Semantic Kernel function call into an Impri card; your code sends only what a person approved, and only once.","url":"https://impri.dev/docs/human-in-the-loop-semantic-kernel","inLanguage":"en","datePublished":"2026-09-05","dateModified":"2026-12-10","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for Semantic Kernel Function Calls"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Semantic Kernel Function Calls","description":"An auto function invocation filter turns a Semantic Kernel function call into an Impri card; your code sends only what a person approved, and only once.","url":"https://impri.dev/docs/human-in-the-loop-semantic-kernel","inLanguage":"en","datePublished":"2026-09-05","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for Semantic Kernel Function Calls"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop for Semantic Kernel Function Calls</span>
     </nav>
     <h1>Human-in-the-Loop for Semantic Kernel Function Calls</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-10">2026-12-10</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>An auto function invocation filter turns a Semantic Kernel function call into an Impri card; your code sends only what a person approved, and only once.</p>
 <hr>
 <h2 id="what-semantic-kernel-gives-you-and-where-it-stops">What Semantic Kernel gives you, and where it stops</h2>
@@ -372,7 +372,7 @@ kernel.AutoFunctionInvocationFilters.Add(<span class="hljs-keyword">new</span> I
 <h2 id="what-impri-does-and-doesn39t-do">What Impri does and doesn&#39;t do</h2>
 <p>Impri stores the card, notifies the reviewer and records who approved or rejected it, and when. It doesn&#39;t read the email, judge it, or send it: your sender does. The gate holds only if this plugin is the agent&#39;s only way to send mail.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-semantic-kernel" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope, set <code>IMPRI_API_KEY</code> and ask your agent to email someone: the card appears in your inbox. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and use <code>http://localhost:8484/</code> as the base address.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-semantic-kernel" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>propose</code> scope, set <code>IMPRI_API_KEY</code> and ask your agent to email someone: the card appears in your inbox. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and use <code>http://localhost:8484/</code> as the base address.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

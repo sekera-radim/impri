@@ -107,7 +107,7 @@ export type BulkDecisionBody = z.infer<typeof BulkDecisionBody>;
 
 export const CreateKeyBody = z.object({
   name: z.string().min(1).max(100),
-  scopes: z.array(z.enum(['actions', 'watch', 'admin'])).min(1),
+  scopes: z.array(z.enum(['propose', 'actions', 'watch', 'admin'])).min(1),
   // No project_id: a key always belongs to the caller's project. Accepting a
   // client-supplied project_id let an admin key mint keys into another project.
 });

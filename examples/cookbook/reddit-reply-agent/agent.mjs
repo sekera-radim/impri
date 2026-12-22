@@ -10,7 +10,7 @@
 //   IMPRI_API_KEY=im_xxx node agent.mjs
 //   IMPRI_API_KEY=im_xxx REDDIT_ACCESS_TOKEN=xxx node agent.mjs
 //
-// Required scope: actions
+// Required scope: propose
 
 const API_KEY = process.env.IMPRI_API_KEY;
 const BASE = (process.env.IMPRI_BASE_URL ?? 'http://localhost:8484').replace(/\/+$/, '');

@@ -227,7 +227,7 @@ Cloud endpoint: `https://api.impri.dev` — set `IMPRI_BASE_URL=https://api.impr
 | Exception | When |
 |-----------|------|
 | `ImpriConfigError` | `api_key` missing at construction time |
-| `ImpriUnauthorized` | 401/403 — wrong key or missing scope (`actions` required) |
+| `ImpriUnauthorized` | 401/403 — wrong key or missing scope (`propose` required; `actions` to decide) |
 | `ImpriNotFound` | 404 — unknown `action_id` or wrong project |
 | `ImpriConflict` | 409 — action already decided or idempotency race |
 | `ImpriExpired` | 410 — approval window closed |

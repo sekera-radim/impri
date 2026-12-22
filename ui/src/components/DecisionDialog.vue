@@ -270,6 +270,9 @@ async function confirm(): Promise<void> {
           : 'Unprocessable entity'
       } else if (err.status === 409) {
         errorMessage.value = `Conflict: ${err.body.message ?? err.body.current_status ?? 'action already decided'}`
+      } else if (err.status === 403) {
+        // A "propose" key opens the inbox but may not decide.
+        errorMessage.value = 'This key cannot decide. Sign in with an "actions" or "admin" key.'
       } else {
         errorMessage.value = `Error (${err.status}): ${err.message}`
       }

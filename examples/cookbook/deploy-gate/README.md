@@ -25,7 +25,7 @@ CI pipeline builds + pushes image
 ## Requirements
 
 - Node 18+ (no npm install)
-- Impri API key with `actions` scope
+- Impri API key with `propose` scope
 - Running Impri instance
 
 ## Quick start

@@ -115,7 +115,7 @@ class ImpriClient:
         if status in (401, 403):
             raise ImpriUnauthorized(
                 "Authentication failed — verify IMPRI_API_KEY is correct "
-                "and has the required scope (needs 'actions').",
+                "and has the required scope (needs 'propose').",
                 status_code=status,
             )
         if status == 402:

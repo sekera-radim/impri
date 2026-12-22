@@ -193,7 +193,7 @@ Option 2 leaves the card at `approved`; add the `PostToolUse` report from Option
 
 ## Which one to use
 
-Option 1 when the agent's process stays up during the review. Option 2 for jobs, serverless functions and anything that restarts: nothing waits in memory, and the reviewer can answer the next morning. An agent key needs only the `actions` scope; `POST /v1/actions` allows 60 requests per minute per key. Impri holds the decision and never runs the command: Claude Code does, and the gate covers only calls that reach your callback or hook.
+Option 1 when the agent's process stays up during the review. Option 2 for jobs, serverless functions and anything that restarts: nothing waits in memory, and the reviewer can answer the next morning. An agent key needs only the `propose` scope; `POST /v1/actions` allows 60 requests per minute per key. Impri holds the decision and never runs the command: Claude Code does, and the gate covers only calls that reach your callback or hook.
 
 ## Next step
 

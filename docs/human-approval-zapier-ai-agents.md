@@ -103,7 +103,7 @@ return {
 };
 ```
 
-Zapier "advises against inputting sensitive information such as api_key in Code or Webhook steps as plain text" and suggests a private app on its Developer Platform instead ([Code examples](https://help.zapier.com/hc/en-us/articles/8496197098253)). The Input Data fields above are plain text, so use a key with only the `actions` scope; it can also decide cards through the API, so guard it like the Gmail connection. Webhooks by Zapier needs a paid plan, and a Code step gets 1 second on the Free plan.
+Zapier "advises against inputting sensitive information such as api_key in Code or Webhook steps as plain text" and suggests a private app on its Developer Platform instead ([Code examples](https://help.zapier.com/hc/en-us/articles/8496197098253)). The Input Data fields above are plain text, so use a key with only the `propose` scope: it cannot decide cards. It still reads every card in the project, so guard it like the Gmail connection. Webhooks by Zapier needs a paid plan, and a Code step gets 1 second on the Free plan.
 
 ## What we ran, and what it showed
 
@@ -127,4 +127,4 @@ Impri holds the card, notifies your reviewers, records who decided and when, and
 
 ## Next step
 
-[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key with the `actions` scope, put Zap 2's hook URL into Zap 1's `callback_url`, and run Zap 1 once: the card appears in your inbox. A self-hosted Impri works too if Zapier can reach it over the internet ([Self-hosting](self-hosting.md)). For the same pattern without Zapier, see [How to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md).
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key with the `propose` scope, put Zap 2's hook URL into Zap 1's `callback_url`, and run Zap 1 once: the card appears in your inbox. A self-hosted Impri works too if Zapier can reach it over the internet ([Self-hosting](self-hosting.md)). For the same pattern without Zapier, see [How to add human approval to an AI agent](how-to-add-human-approval-to-an-ai-agent.md).

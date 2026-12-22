@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-n8n-ai-agent">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for n8n AI Agent Workflows","description":"Add human approval for n8n AI Agent workflows using Impri's REST API in stock HTTP Request and Wait nodes — no custom node, no code beyond one small Function…","url":"https://impri.dev/docs/human-approval-n8n-ai-agent","inLanguage":"en","datePublished":"2026-07-16","dateModified":"2026-12-05","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for n8n AI Agent Workflows"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for n8n AI Agent Workflows","description":"Add human approval for n8n AI Agent workflows using Impri's REST API in stock HTTP Request and Wait nodes — no custom node, no code beyond one small Function…","url":"https://impri.dev/docs/human-approval-n8n-ai-agent","inLanguage":"en","datePublished":"2026-07-16","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for n8n AI Agent Workflows"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human Approval for n8n AI Agent Workflows</span>
     </nav>
     <h1>Human Approval for n8n AI Agent Workflows</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-05">2026-12-05</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Add human approval for n8n AI Agent workflows using Impri&#39;s REST API in stock HTTP Request and Wait nodes — no custom node, no code beyond one small Function block.</p>
 <hr>
 <h2 id="where-the-gate-goes-in-the-workflow">Where the gate goes in the workflow</h2>
@@ -192,7 +192,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </tr>
 </tbody></table>
 </div>
-<p>Set <code>Authorization: Bearer im_&lt;key&gt;</code> once as an n8n <strong>Header Auth</strong> credential and reuse it on both HTTP Request nodes. A key scoped to <code>actions</code> only is enough — this workflow never needs <code>admin</code>.</p>
+<p>Set <code>Authorization: Bearer im_&lt;key&gt;</code> once as an n8n <strong>Header Auth</strong> credential and reuse it on both HTTP Request nodes. A key scoped to <code>propose</code> only is enough — this workflow never needs <code>admin</code>.</p>
 <h2 id="building-the-request-in-a-code-node">Building the request in a Code node</h2>
 <div class="code-block"><span class="code-lang">javascript</span><pre><code class="hljs"><span class="hljs-comment">// Code node, right after the AI Agent node</span>
 <span class="hljs-keyword">const</span> ticket = $(<span class="hljs-string">&#x27;Zendesk Trigger&#x27;</span>).<span class="hljs-property">item</span>.<span class="hljs-property">json</span>;

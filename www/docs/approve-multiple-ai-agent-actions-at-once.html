@@ -224,7 +224,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Bulk-decision does not look at the actions&#39; content and decide for you — it still takes an explicit <code>approve</code> or <code>reject</code> from a human (or a script a human runs), applied uniformly to every ID in the request. It is not a filter or a rule engine; if you want &quot;auto-approve anything under $50,&quot; that&#39;s <a href="rules">approval rules</a>, evaluated at creation time, not a bulk decision after the fact. And because bulk decisions skip edits entirely, any action in the batch that genuinely needs a human to tweak the preview before approving should be pulled out and decided individually.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p>Get a key with the <code>actions</code> scope from the <a href="quickstart">quickstart</a>, then try bulk-decision against a few test actions before pointing a script at a real backlog.</p>
+<p>Create a key with the <code>actions</code> scope (<a href="api-keys">API keys</a>); the quickstart&#39;s <code>propose</code> key gets <code>403</code> on bulk-decision. Then try it against a few test actions before pointing a script at a real backlog.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

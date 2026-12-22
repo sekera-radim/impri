@@ -249,7 +249,7 @@ npm install /path/to/impri/sdk/typescript</code></pre></div>
   <span class="hljs-attr">editable</span>: [<span class="hljs-string">&#x27;preview.body&#x27;</span>],
 })
 <span class="hljs-comment">// action.id, action.status === &#x27;pending&#x27;, action.inbox_url, action.expires_at</span></code></pre></div>
-<p>Requires <code>actions</code> scope. Rate-limited to <strong>60 POST/min per key</strong>.</p>
+<p>Requires <code>propose</code> (or <code>actions</code>) scope. Rate-limited to <strong>60 POST/min per key</strong>.</p>
 <p>Returns <code>201</code> on a new action and <code>200</code> when an existing one is found via <code>idempotency_key</code> or a soft-duplicate (same <code>kind</code>, <code>title</code>, <code>preview</code>, <code>payload</code>, <code>target_url</code> and <code>editable</code>, already pending). Check <code>action.duplicate_of</code> to distinguish — if set, it holds the original action&#39;s id.</p>
 <h3 id="getaction"><code>getAction</code></h3>
 <div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">const</span> action = <span class="hljs-keyword">await</span> client.<span class="hljs-title function_">getAction</span>(<span class="hljs-string">&#x27;act_abc123&#x27;</span>)
@@ -456,7 +456,7 @@ npm install /path/to/impri/sdk/typescript</code></pre></div>
 <div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// Create a key</span>
 <span class="hljs-keyword">const</span> created = <span class="hljs-keyword">await</span> client.<span class="hljs-title function_">createKey</span>({
   <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;my-agent&#x27;</span>,
-  <span class="hljs-attr">scopes</span>: [<span class="hljs-string">&#x27;actions&#x27;</span>],  <span class="hljs-comment">// &#x27;actions&#x27; | &#x27;watch&#x27; | &#x27;admin&#x27; (admin implies others)</span>
+  <span class="hljs-attr">scopes</span>: [<span class="hljs-string">&#x27;propose&#x27;</span>],  <span class="hljs-comment">// &#x27;propose&#x27; | &#x27;actions&#x27; | &#x27;watch&#x27; | &#x27;admin&#x27; (admin implies others)</span>
 })
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(created.<span class="hljs-property">key</span>)  <span class="hljs-comment">// raw im_... value — returned ONCE, store immediately</span>
 
