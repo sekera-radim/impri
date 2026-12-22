@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/self-hosting">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Self-Hosting Impri","description":"Impri is fully self-hostable. docker compose up gives you the complete stack: API server, web inbox, SQLite database, and the watcher scheduler. No licence…","url":"https://impri.dev/docs/self-hosting","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-11-24","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Self-Hosting Impri"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Self-Hosting Impri","description":"Impri is fully self-hostable. docker compose up gives you the complete stack: API server, web inbox, SQLite database, and the watcher scheduler. No licence…","url":"https://impri.dev/docs/self-hosting","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Self-Hosting Impri"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Self-Hosting Impri</span>
     </nav>
     <h1>Self-Hosting Impri</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-24">2026-11-24</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Impri is fully self-hostable. <code>docker compose up</code> gives you the complete stack: API server, web inbox, SQLite database, and the watcher scheduler. No licence required, no external services needed to get started.</p>
 <hr>
 <h2 id="requirements">Requirements</h2>
@@ -430,13 +430,22 @@ docker compose -f /home/impri/docker-compose.yml <span class="hljs-built_in">cp<
 <p>Decisions (what a human approved or rejected) are the most critical data. The database schema stores them in an append-only <code>decisions</code> table with a <code>decisions</code> unique constraint that prevents overwrite.</p>
 <hr>
 <h2 id="upgrading">Upgrading</h2>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Pull the latest images</span>
-docker compose pull
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Get the new version: main, or a release tag such as v0.1.3</span>
+git pull
 
-<span class="hljs-comment"># Restart with zero-downtime (the server handles SQLite migrations on startup)</span>
-docker compose up -d</code></pre></div>
+<span class="hljs-comment"># Rebuild and restart (the server handles SQLite migrations on startup)</span>
+docker compose up -d --build</code></pre></div>
 <p>There are no manual migration steps for v1 — schema migrations run automatically on startup. Database backups before upgrading are always a good idea.</p>
 <hr>
+<h3 id="security-release-v013-22-december-2026">Security release v0.1.3 (22 December 2026)</h3>
+<p>If you run your own Impri server from v0.1.2 or earlier, update it. The hosted service at impri.dev is already fixed. We checked its data and found no sign of misuse.</p>
+<ul>
+<li><strong>Editable fields (critical).</strong> An API key that can create actions could gain rights it did not have.</li>
+<li><strong>Approval from chat (high).</strong> A Slack or Telegram channel without a signing secret accepted a forged button.</li>
+<li><strong>Approval reused (high).</strong> Repeating an <code>idempotency_key</code> with a different payload returned the earlier approval without saying so. <code>@impri/mcp</code> 0.1.4 refuses it.</li>
+<li><strong>Outbound requests (medium).</strong> Redirects could reach private addresses. Webhooks no longer follow redirects, so give the final URL.</li>
+</ul>
+<p>Back up the database, update and restart. The start adds one column and deletes nothing. For Telegram, run &quot;Set up webhook&quot; once if your channel had no secret.</p>
 <h2 id="monitoring">Monitoring</h2>
 <ul>
 <li><strong>Health endpoint</strong>: <code>GET /healthz</code> returns <code>{&quot;status&quot;:&quot;ok&quot;,&quot;ts&quot;:&lt;unix&gt;}</code> — use it for uptime checks.</li>
@@ -535,6 +544,7 @@ docker compose up -d</code></pre></div>
 <li class="ptoc-h2"><a href="#reverse-proxy-https">Reverse proxy (HTTPS)</a></li>
 <li class="ptoc-h2"><a href="#backups">Backups</a></li>
 <li class="ptoc-h2"><a href="#upgrading">Upgrading</a></li>
+<li class="ptoc-h3"><a href="#security-release-v013-22-december-2026">Security release v0.1.3 (22 December 2026)</a></li>
 <li class="ptoc-h2"><a href="#monitoring">Monitoring</a></li>
 <li class="ptoc-h2"><a href="#watcher-scheduler">Watcher scheduler</a></li></ul>
 </nav>
