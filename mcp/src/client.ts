@@ -22,6 +22,8 @@ export interface ActionCreated {
   id: string;
   status: "pending";
   inbox_url: string;
+  /** The key was used before for another request; its decision does not cover this one. */
+  request_changed?: boolean;
 }
 
 export type ActionStatus =

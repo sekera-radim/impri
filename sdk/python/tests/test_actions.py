@@ -157,6 +157,19 @@ class TestCreateAction(unittest.TestCase):
         self.assertEqual(t1.calls[0]["body"]["idempotency_key"],
                          t2.calls[0]["body"]["idempotency_key"])
 
+    def test_auto_idempotency_key_covers_the_whole_request(self):
+        keys = []
+        for extra in ({}, {"payload": {"amount": 10}}, {"payload": {"amount": 9999}}, {"target_url": "https://example.com"}):
+            client, t = make_client((201, ACTION_CREATED))
+            client.create_action(kind="k", title="t", preview={"format": "plain", "body": "b"}, **extra)
+            keys.append(t.calls[0]["body"]["idempotency_key"])
+        self.assertEqual(len(set(keys)), 4)
+
+    def test_a_decision_made_for_another_request_is_refused(self):
+        client, _ = make_client((200, {**ACTION_CREATED, "status": "approved", "request_changed": True}))
+        with self.assertRaises(ImpriConflict):
+            client.create_action(kind="k", title="t", preview={"format": "plain", "body": "b"}, idempotency_key="x")
+
     def test_returns_action_created(self):
         client, _ = make_client((201, ACTION_CREATED))
         result = client.create_action(

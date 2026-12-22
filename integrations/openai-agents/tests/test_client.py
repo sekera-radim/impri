@@ -350,6 +350,23 @@ class TestRequiresApproval(unittest.IsolatedAsyncioTestCase):
         mock_http.aclose = AsyncMock()
         return ImpriClient(api_key="im_x", http_client=mock_http)
 
+    async def test_an_approval_of_other_arguments_never_runs_this_call(self):
+        mock_http = AsyncMock()
+        mock_http.request = AsyncMock(return_value=_make_response(200, {"id": "act_x", "status": "approved", "request_changed": True}))
+        client = ImpriClient(api_key="im_x", http_client=mock_http)
+        ran = []
+
+        @client.requires_approval(kind="refund", title="Refund", preview={"format": "plain", "body": "fixed"})
+        async def refund(amount: int) -> None:
+            ran.append(amount)
+
+        for amount in (10, 9999):
+            with self.assertRaises(ImpriConflict):
+                await refund(amount)
+        self.assertEqual(ran, [])
+        keys = {call.kwargs["json"]["idempotency_key"] for call in mock_http.request.call_args_list}
+        self.assertEqual(len(keys), 2)
+
     async def test_approved_calls_wrapped_function(self):
         client = self._make_client("act_ok")
         called_with: dict = {}

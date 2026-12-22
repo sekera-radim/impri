@@ -87,7 +87,7 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * Stable djb2-XOR hash — pure JS, no deps.
- * Used to auto-generate idempotency keys from (kind, title, preview.body).
+ * Used to auto-generate idempotency keys.
  */
 function djb2(str: string): number {
   let hash = 5381
@@ -98,16 +98,17 @@ function djb2(str: string): number {
 }
 
 /**
- * Generate a stable idempotency key for a given (kind, title, previewBody)
- * triple, scoped to the current process and UTC calendar day. This means
+ * Generate a stable idempotency key for the whole request, so an approval of
+ * one payload is never handed to another. Scoped to the current process and UTC calendar day. This means
  * retried calls within the same logical task on the same day de-duplicate
  * automatically; callers may always override by supplying their own key.
  */
-function autoIdempotencyKey(kind: string, title: string, previewBody: string): string {
+function autoIdempotencyKey(params: CreateActionParams): string {
   const dayBucket = Math.floor(Date.now() / 86_400_000)
   const pid =
     typeof process !== 'undefined' && typeof process.pid === 'number' ? process.pid : 0
-  const hash = djb2(`${kind}\x00${title}\x00${previewBody}`).toString(16)
+  const { kind, title, preview, payload = null, target_url = null, editable = [] } = params
+  const hash = djb2(JSON.stringify([kind, title, preview.body, payload, target_url, editable])).toString(16)
   return `sdk-${pid}-${dayBucket}-${hash}`
 }
 
@@ -310,8 +311,7 @@ export class ImpriClient {
    * when an idempotency_key match or soft-dup (same kind+title+preview hash,
    * already pending) is found — check `.duplicate_of` to distinguish.
    *
-   * An idempotency_key is auto-generated from (kind, title, preview.body)
-   * when omitted, scoped to the current process and UTC calendar day.
+   * An idempotency_key is auto-generated from the request when omitted, scoped to the current process and UTC calendar day.
    *
    * Requires 'actions' scope.
    */
@@ -320,9 +320,11 @@ export class ImpriClient {
       ...params,
       idempotency_key:
         params.idempotency_key ??
-        autoIdempotencyKey(params.kind, params.title, params.preview.body),
+        autoIdempotencyKey(params),
     }
-    return this._request<ActionCreated>('POST', '/actions', body)
+    const created = await this._request<ActionCreated>('POST', '/actions', body)
+    if (created.request_changed) throw new ImpriConflict('This idempotency_key already stands for a different request, so its decision does not cover this one. Send the changed action under a new key.', created)
+    return created
   }
 
   /**

@@ -22,6 +22,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { checkRateLimit } from '../auth.js';
 import {
+  channelSecret,
   buildDiscordApprovalSig,
   verifyDiscordSignature,
   safeEqual,
@@ -163,7 +164,8 @@ export function registerDiscordInteractionRoutes(app: FastifyInstance, db: Db): 
       const [verdict, actionId, receivedButtonSig] = parts;
 
       // 8. Verify button HMAC (Layer 2).
-      const expectedButtonSig = buildDiscordApprovalSig(String(config.hmac_secret), verdict, actionId);
+      const buttonSecret = channelSecret(config.hmac_secret);
+      const expectedButtonSig = buttonSecret ? buildDiscordApprovalSig(buttonSecret, verdict, actionId) : '';
       if (!safeEqual(receivedButtonSig, expectedButtonSig)) {
         return reply.status(200).send({
           type: DISCORD_CHANNEL_MESSAGE_WITH_SOURCE,

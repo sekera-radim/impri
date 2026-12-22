@@ -15,6 +15,7 @@ import { randomBytes, createHmac } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import {
+  channelSecret,
   buildSlackApprovalSig,
   verifySlackSignature,
   safeEqual,
@@ -404,7 +405,8 @@ export function registerSlackOAuthRoutes(app: FastifyInstance, db: Db): void {
     const [verdict, actionId, receivedButtonSig] = parts;
 
     // Verify button HMAC using the channel's dedicated button_secret
-    const expectedButtonSig = buildSlackApprovalSig(String(config.button_secret), verdict, actionId);
+    const buttonSecret = channelSecret(config.button_secret);
+    const expectedButtonSig = buttonSecret ? buildSlackApprovalSig(buttonSecret, verdict, actionId) : '';
     if (!safeEqual(receivedButtonSig, expectedButtonSig)) {
       return reply.status(200).send('');
     }

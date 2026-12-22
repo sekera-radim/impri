@@ -64,7 +64,7 @@ action = await client.create_action(
 
 The call requires `actions` scope and is rate-limited to **60 POST/min per key**.
 
-`create_action` returns 201 on a new action and 200 when an existing action is found via `idempotency_key` match or a soft-duplicate (same `kind` + `title` + `preview` hash, already pending). Check `action.duplicate_of` to tell which case you are in — if set, the action was a duplicate and the field holds the original action's id.
+`create_action` returns 201 on a new action and 200 when an existing action is found via `idempotency_key` match or a soft-duplicate (same `kind`, `title`, `preview`, `payload`, `target_url` and `editable`, already pending). Check `action.duplicate_of` to tell which case you are in — if set, the action was a duplicate and the field holds the original action's id.
 
 `editable` is a list of dot-path field names the reviewer may change before approving (`"preview.body"` is the common one). An empty list means the reviewer cannot edit — they can only approve or reject as-is.
 

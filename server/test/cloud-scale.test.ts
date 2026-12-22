@@ -83,7 +83,7 @@ describe('web push', () => {
     process.env.VAPID_PRIVATE_KEY = keys.privateKey;
     const { db, projectId } = await setup();
     db.prepare('INSERT INTO push_subscriptions (id, project_id, endpoint, p256dh, auth, created_at) VALUES (?,?,?,?,?,?)')
-      .run(genId('push_'), projectId, 'https://push.example.com/dead', 'p', 'a', nowSec());
+      .run(genId('push_'), projectId, 'https://1.1.1.1/dead', 'p', 'a', nowSec());
 
     vi.spyOn(webpush, 'sendNotification').mockRejectedValue({ statusCode: 410 });
     await notifyPush(db, projectId, { title: 't', body: 'b', url: 'https://x/inbox' });

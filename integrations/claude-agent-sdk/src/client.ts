@@ -5,7 +5,7 @@
  * ergonomic helpers: requiresApproval (HOF) and approvalGate (inline gate).
  */
 
-import { ImpriConfigError, ImpriExpired, ImpriRejected, ImpriTimeout } from "./errors.js";
+import { ImpriConfigError, ImpriConflict, ImpriExpired, ImpriRejected, ImpriTimeout } from "./errors.js";
 import { apiRequest, type HttpConfig } from "./http.js";
 import type {
   Action,
@@ -89,7 +89,9 @@ export class ImpriClient {
 
   /** POST /v1/actions — submit an action for human approval. */
   async createAction(params: CreateActionParams): Promise<ActionCreated> {
-    return apiRequest<ActionCreated>(this.cfg, "POST", "/actions", params);
+    const created = await apiRequest<ActionCreated>(this.cfg, "POST", "/actions", params);
+    if (created.request_changed) throw new ImpriConflict("This idempotency_key already stands for a different request, so its decision does not cover this one. Send the changed action under a new key.", created);
+    return created;
   }
 
   /** GET /v1/actions/:id — fetch a single action with its current status. */

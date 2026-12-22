@@ -17,6 +17,21 @@ export type Preview = z.infer<typeof PreviewSchema>;
 /** An editable path addresses the payload's own fields; `__proto__` would address every object in the process. */
 export const isSafeFieldPath = (path: string): boolean => !path.split('.').includes('__proto__');
 
+// http/https URL that also rejects private-IP literals at validation time.
+// DNS-based SSRF (hostname resolving to a private IP) is caught at fetch time
+// by fetchGuarded() in net-guard.ts.
+const httpUrlPublic = (label = 'URL') =>
+  z.string().url().refine(v => {
+    try {
+      const u = new URL(v);
+      if (!['http:', 'https:'].includes(u.protocol)) return false;
+      const host = u.hostname.replace(/^\[|\]$/g, '');
+      return !(isIP(host) && isPrivateIp(host));
+    } catch {
+      return false;
+    }
+  }, `Only http/https URLs to non-private addresses are allowed for ${label}`);
+
 export const CreateActionBody = z.object({
   kind: z.string().min(1).max(100),
   // No CR/LF — title flows into notification headers (ntfy Title:, email
@@ -27,7 +42,7 @@ export const CreateActionBody = z.object({
   target_url: httpUrl().optional(),
   callback_url: httpUrl().optional(),
   expires_in: z.number().int().min(300).max(30 * 24 * 3600).default(72 * 3600),
-  idempotency_key: z.string().max(255).optional(),
+  idempotency_key: z.string().min(1).max(255).optional(),
   editable: z.array(z.string().refine(isSafeFieldPath, 'Path must not contain "__proto__"')).default([]),
   // Optional hint: is re-executing this action safe (idempotent)?
   // true = yes, false = no (UI shows a warning badge), absent = unknown.
@@ -63,7 +78,7 @@ export const ResultBody = z.object({
 export type ResultBody = z.infer<typeof ResultBody>;
 
 export const PushSubscribeBody = z.object({
-  endpoint: httpUrl().refine(u => /^https:\/\//i.test(u), 'endpoint must be https'),
+  endpoint: httpUrlPublic('endpoint').refine(u => /^https:\/\//i.test(u), 'endpoint must be https'),
   keys: z.object({
     p256dh: z.string().min(1).max(512),
     auth: z.string().min(1).max(512),
@@ -336,21 +351,6 @@ export type UpdateRuleBody = z.infer<typeof UpdateRuleBody>;
 // ---------------------------------------------------------------------------
 // Notification channel schemas
 // ---------------------------------------------------------------------------
-
-// http/https URL that also rejects private-IP literals at validation time.
-// DNS-based SSRF (hostname resolving to a private IP) is caught at fetch time
-// by fetchGuarded() in net-guard.ts.
-const httpUrlPublic = (label = 'URL') =>
-  z.string().url().refine(v => {
-    try {
-      const u = new URL(v);
-      if (!['http:', 'https:'].includes(u.protocol)) return false;
-      const host = u.hostname.replace(/^\[|\]$/g, '');
-      return !(isIP(host) && isPrivateIp(host));
-    } catch {
-      return false;
-    }
-  }, `Only http/https URLs to non-private addresses are allowed for ${label}`);
 
 export const SlackConfig = z.object({
   // Incoming-webhook URL — required when approval_mode is false (plain delivery).

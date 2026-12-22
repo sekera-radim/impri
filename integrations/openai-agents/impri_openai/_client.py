@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import inspect
+import json
 import os
 import time
 import warnings
@@ -232,7 +233,13 @@ class ImpriClient:
         if editable:
             body["editable"] = editable
 
-        return await self._request("POST", "/actions", json=body)
+        created: dict[str, Any] = await self._request("POST", "/actions", json=body)
+        if created.get("request_changed"):
+            raise ImpriConflict(
+                "This idempotency_key already stands for a different request, so its "
+                "decision does not cover this one. Send the changed action under a new key."
+            )
+        return created  # type: ignore[return-value]
 
     async def get_action(self, action_id: str) -> dict[str, Any]:
         """GET /v1/actions/:id — fetch a single action with its current status.
@@ -467,7 +474,11 @@ class ImpriClient:
 
                 # Auto-generate stable idempotency key when caller didn't supply one
                 ik = push_kwargs.get("idempotency_key") or _auto_idempotency_key(
-                    kind, resolved_title, resolved_preview.get("body", "")
+                    kind,
+                    resolved_title,
+                    resolved_preview.get("body", ""),
+                    # The call itself: approving one set of arguments never runs another.
+                    [list(args), kwargs, push_kwargs, editable or []],
                 )
 
                 # Submit and wait
@@ -550,7 +561,7 @@ class ImpriClient:
             # report_result('executed') is called automatically here
         """
         ik = push_kwargs.pop("idempotency_key", None) or _auto_idempotency_key(
-            kind, title, preview.get("body", "")
+            kind, title, preview.get("body", ""), [push_kwargs, editable or []]
         )
         created = await self.create_action(
             kind,
@@ -721,13 +732,14 @@ class ImpriClient:
 # Auto idempotency key
 # ---------------------------------------------------------------------------
 
-def _auto_idempotency_key(kind: str, title: str, body: str) -> str:
+def _auto_idempotency_key(kind: str, title: str, body: str, request: Any = None) -> str:
     """Generate a stable idempotency key for automatic deduplication.
 
-    Keyed by (kind, title, preview.body) and a UTC wall-clock day bucket so
+    Keyed by the request (``request`` holds what else it carries: arguments, payload,
+    target) and a UTC wall-clock day bucket so
     that repeated calls within the same logical day de-duplicate automatically.
     Callers can always override by passing ``idempotency_key=`` explicitly.
     """
     day = time.strftime("%Y-%m-%d", time.gmtime())
-    content = f"{kind}\x00{title}\x00{body}\x00{day}"
+    content = json.dumps([kind, title, body, day, request], sort_keys=True, default=str)
     return "sdk-" + hashlib.sha256(content.encode()).hexdigest()[:32]

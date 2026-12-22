@@ -34,6 +34,21 @@ export function htmlEscape(s: string): string {
 // ---------------------------------------------------------------------------
 
 /**
+ * A channel's signing secret, or null when it has none worth the name. A missing one must never be
+ * turned into a string: "undefined" and "" are secrets everybody knows.
+ */
+export function channelSecret(value: unknown): string | null {
+  return typeof value === 'string' && value.length >= 16 ? value : null;
+}
+
+/** The same for our own side of the channel: without a secret nothing is signed, and last_error says why. */
+export function requireChannelSecret(value: unknown): string {
+  const secret = channelSecret(value);
+  if (!secret) throw new Error('The channel has no signing secret. Save it again with approval mode on to get one.');
+  return secret;
+}
+
+/**
  * Derive the Telegram webhook secret_token from the per-channel hmac_secret.
  * Output is 64 lowercase hex chars (only [0-9a-f]) — satisfies Telegram's
  * secret_token character constraint.
@@ -516,7 +531,7 @@ async function sendTelegramApproval(
 ): Promise<void> {
   const botToken = String(config.bot_token);
   const chatId = String(config.chat_id);
-  const hmacSecret = String(config.hmac_secret);
+  const hmacSecret = requireChannelSecret(config.hmac_secret);
 
   const approveData = `a:${actionId}:${buildTelegramApprovalSig(hmacSecret, 'a', actionId)}`;
   const rejectData  = `r:${actionId}:${buildTelegramApprovalSig(hmacSecret, 'r', actionId)}`;
@@ -630,7 +645,7 @@ async function sendDiscordApproval(
 ): Promise<void> {
   const botToken = String(config.bot_token);
   const channelId = String(config.channel_id);
-  const hmacSecret = String(config.hmac_secret);
+  const hmacSecret = requireChannelSecret(config.hmac_secret);
 
   const approveId = `a:${actionId}:${buildDiscordApprovalSig(hmacSecret, 'a', actionId)}`;
   const rejectId  = `r:${actionId}:${buildDiscordApprovalSig(hmacSecret, 'r', actionId)}`;
