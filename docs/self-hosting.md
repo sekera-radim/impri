@@ -205,16 +205,27 @@ Decisions (what a human approved or rejected) are the most critical data. The da
 ## Upgrading
 
 ```bash
-# Pull the latest images
-docker compose pull
+# Get the new version: main, or a release tag such as v0.1.3
+git pull
 
-# Restart with zero-downtime (the server handles SQLite migrations on startup)
-docker compose up -d
+# Rebuild and restart (the server handles SQLite migrations on startup)
+docker compose up -d --build
 ```
 
 There are no manual migration steps for v1 — schema migrations run automatically on startup. Database backups before upgrading are always a good idea.
 
 ---
+
+### Security release v0.1.3 (22 December 2026)
+
+If you run your own Impri server from v0.1.2 or earlier, update it. The hosted service at impri.dev is already fixed. We checked its data and found no sign of misuse.
+
+- **Editable fields (critical).** An API key that can create actions could gain rights it did not have.
+- **Approval from chat (high).** A Slack or Telegram channel without a signing secret accepted a forged button.
+- **Approval reused (high).** Repeating an `idempotency_key` with a different payload returned the earlier approval without saying so. `@impri/mcp` 0.1.4 refuses it.
+- **Outbound requests (medium).** Redirects could reach private addresses. Webhooks no longer follow redirects, so give the final URL.
+
+Back up the database, update and restart. The start adds one column and deletes nothing. For Telegram, run "Set up webhook" once if your channel had no secret.
 
 ## Monitoring
 
