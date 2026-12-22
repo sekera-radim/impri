@@ -589,3 +589,36 @@ describe('POST /v1/integrations/slack/interactions — shared app', () => {
     expect(decisions.cnt).toBe(1);
   });
 });
+
+describe('shared app — two projects on one Slack channel', () => {
+  it('decides through the channel of the project the action belongs to', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}), text: async () => '' }));
+    const { db, app, adminKey, projectId } = await setup();
+    // Another project claims the same team and channel first.
+    db.prepare('INSERT INTO projects (id, name, created_at) VALUES (?, ?, ?)').run('proj_other', 'Other', nowSec());
+    const other = insertSharedChannel(db, 'proj_other', 'another-button-secret-0987654321');
+    const { buttonSecret } = insertSharedChannel(db, projectId);
+    const actionId = await createPendingAction(app, adminKey);
+    const status = () => (db.prepare('SELECT status FROM actions WHERE id = ?').get(actionId) as { status: string }).status;
+
+    await postSharedInteraction(app, buildSharedPayload('a', actionId, other.buttonSecret));
+    expect(status()).toBe('pending');
+    await postSharedInteraction(app, buildSharedPayload('a', actionId, buttonSecret));
+    expect(status()).toBe('approved');
+  });
+});
+
+describe('shared app — Slack connected twice to the same channel', () => {
+  it('accepts buttons signed by either connection', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}), text: async () => '' }));
+    const { db, app, adminKey, projectId } = await setup();
+    for (const secret of ['first-button-secret-1234567890', 'second-button-secret-123456789']) {
+      insertSharedChannel(db, projectId, secret);
+    }
+    for (const secret of ['first-button-secret-1234567890', 'second-button-secret-123456789']) {
+      const actionId = await createPendingAction(app, adminKey);
+      await postSharedInteraction(app, buildSharedPayload('a', actionId, secret));
+      expect((db.prepare('SELECT status FROM actions WHERE id = ?').get(actionId) as { status: string }).status).toBe('approved');
+    }
+  });
+});

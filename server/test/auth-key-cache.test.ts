@@ -11,7 +11,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import argon2 from 'argon2';
 import { createDb, nowSec } from '../src/db.js';
-import { bootstrapAdminKey, verifyApiKey } from '../src/auth.js';
+import { createApp } from '../src/index.js';
+import { bootstrapAdminKey, TooManyWrongKeysError, verifyApiKey } from '../src/auth.js';
 
 // Every test bootstraps its own random key, so the module-level cache never
 // carries an entry from one test into another.
@@ -104,5 +105,52 @@ describe('verifyApiKey — verified-key cache', () => {
     vi.setSystemTime(Date.now() + 2 * 60_000);
     expect(await verifyApiKey(db, key)).not.toBeNull();
     expect(verifySpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('verifyApiKey — guessing at a known prefix', () => {
+  const guess = (key: string, i: number) => key.slice(0, 16) + `guess${i}`.padEnd(key.length - 16, 'x');
+
+  it('stops paying for argon2 after ten wrong keys, even when they arrive at once', async () => {
+    const { db, key, verifySpy } = await setup();
+    const results = await Promise.all(Array.from({ length: 25 }, (_, i) => verifyApiKey(db, guess(key, i), '203.0.113.9').catch((err: unknown) => err)));
+    expect(results.filter(r => r === null)).toHaveLength(10);
+    expect(results.filter(r => r instanceof TooManyWrongKeysError)).toHaveLength(15);
+    expect(verifySpy).toHaveBeenCalledTimes(10);
+  });
+
+  it('never locks the owner out, even right after a restart', async () => {
+    const { db, key } = await setup();
+    for (let i = 0; i < 15; i++) await verifyApiKey(db, guess(key, i), '203.0.113.9').catch(() => null);
+    // From the guesser's own network it is told to wait, not that the key is invalid.
+    await expect(verifyApiKey(db, key, '203.0.113.9')).rejects.toBeInstanceOf(TooManyWrongKeysError);
+    expect(await verifyApiKey(db, key, '198.51.100.4')).not.toBeNull();
+  });
+
+  it('answers 429 over HTTP on the hosted service, and does not limit behind a proxy of one\'s own', async () => {
+    vi.stubEnv('FLY_APP_NAME', 'test');
+    const { db, key } = await setup();
+    const app = await createApp(db);
+    await app.ready();
+    const call = (raw: string, headers: Record<string, string> = {}) =>
+      app.inject({ method: 'GET', url: '/v1/actions', headers: { authorization: `Bearer ${raw}`, ...headers } });
+    const fly = { 'fly-client-ip': '203.0.113.9' };
+    for (let i = 0; i < 10; i++) expect((await call(guess(key, i), fly)).statusCode).toBe(401);
+    const limited = await call(key, fly);
+    expect([limited.statusCode, limited.headers['retry-after']]).toEqual([429, '60']);
+    // Elsewhere anybody can send that header, so it counts for nothing.
+    vi.unstubAllEnvs();
+    for (let i = 0; i < 11; i++) expect((await call(guess(key, i), fly)).statusCode).toBe(401);
+    expect((await call(key)).statusCode).toBe(200);
+    await app.close();
+  });
+
+  it('does not count right keys', async () => {
+    const { db, key } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (let i = 0; i < 12; i++) {
+      expect(await verifyApiKey(db, key)).not.toBeNull();
+      vi.setSystemTime(Date.now() + 6 * 60_000);
+    }
   });
 });

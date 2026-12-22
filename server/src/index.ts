@@ -1,3 +1,5 @@
+import { TooManyWrongKeysError } from './auth.js';
+import { vouchedNetwork } from './client-network.js';
 import './types.js';
 import Fastify, { errorCodes, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
@@ -295,7 +297,13 @@ export async function createApp(db: Db, reporter: ErrorReporter = errorReporter)
       // Public endpoints don't need auth
       return;
     }
-    const keyRecord = await verifyApiKey(db, rawKey);
+    let keyRecord: Awaited<ReturnType<typeof verifyApiKey>>;
+    try {
+      keyRecord = await verifyApiKey(db, rawKey, vouchedNetwork(request));
+    } catch (err) {
+      if (!(err instanceof TooManyWrongKeysError)) throw err;
+      return reply.status(429).header('Retry-After', '60').send({ error: 'Too Many Requests', message: 'Too many wrong API keys from your network. Try again in a minute.' });
+    }
     if (!keyRecord) {
       return reply.status(401).send({ error: 'Unauthorized', message: 'Invalid or revoked API key' });
     }

@@ -149,15 +149,40 @@ function rememberVerifiedKey(digest: string, record: ApiKeyRecord): void {
   });
 }
 
-async function verifyApiKeyWithArgon2(db: Db, rawKey: string, digest: string): Promise<ApiKeyRecord | null> {
+// A key's prefix is not secret (the key list shows it), so anybody who has seen one can make the server
+// run argon2 with made-up rests. Limited per prefix AND network: per prefix alone, a stranger's
+// guesses would lock out the owner of the key. In memory, like the cache.
+const WRONG_KEYS_PER_MINUTE = 10;
+const wrongKeys = new Map<string, { minute: number; count: number }>();
+
+/** Not "invalid key": the inbox throws away a key it is told is invalid, and it was shown only once. */
+export class TooManyWrongKeysError extends Error {}
+
+function tooManyWrong(guesser: string): boolean {
+  const seen = wrongKeys.get(guesser);
+  return seen !== undefined && seen.minute === Math.floor(nowSec() / 60) && seen.count >= WRONG_KEYS_PER_MINUTE;
+}
+
+function countWrong(guesser: string, by: 1 | -1): void {
+  const minute = Math.floor(nowSec() / 60);
+  for (const [other, seen] of wrongKeys) if (seen.minute !== minute) wrongKeys.delete(other);
+  wrongKeys.set(guesser, { minute, count: Math.max(0, (wrongKeys.get(guesser)?.count ?? 0) + by) });
+}
+
+async function verifyApiKeyWithArgon2(db: Db, rawKey: string, digest: string, network: string | null): Promise<ApiKeyRecord | null> {
   const prefix = rawKey.slice(0, 16);
   const row = db.prepare(
     'SELECT * FROM api_keys WHERE key_prefix = ? AND revoked_at IS NULL',
   ).get(prefix) as Record<string, unknown> | undefined;
   if (!row) return null;
 
+  const guesser = `${prefix}|${network}`;
+  if (network !== null && tooManyWrong(guesser)) throw new TooManyWrongKeysError();
+  // Counted before the check, so requests sent at once do not all get through; a right key is given back.
+  countWrong(guesser, 1);
   const valid = await argon2.verify(row.key_hash as string, rawKey);
   if (!valid) return null;
+  countWrong(guesser, -1);
 
   // Update last_used_at
   db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(nowSec(), row.id);
@@ -174,7 +199,7 @@ async function verifyApiKeyWithArgon2(db: Db, rawKey: string, digest: string): P
   return record;
 }
 
-export async function verifyApiKey(db: Db, rawKey: string): Promise<ApiKeyRecord | null> {
+export async function verifyApiKey(db: Db, rawKey: string, network: string | null = null): Promise<ApiKeyRecord | null> {
   if (!rawKey.startsWith('im_')) return null;
 
   const digest = createHash('sha256').update(rawKey).digest('hex');
@@ -185,7 +210,7 @@ export async function verifyApiKey(db: Db, rawKey: string): Promise<ApiKeyRecord
   // cache each would otherwise run its own argon2.verify for the same key.
   let pending = inFlightVerifications.get(digest);
   if (!pending) {
-    pending = verifyApiKeyWithArgon2(db, rawKey, digest)
+    pending = verifyApiKeyWithArgon2(db, rawKey, digest, network)
       .finally(() => inFlightVerifications.delete(digest));
     inFlightVerifications.set(digest, pending);
   }
