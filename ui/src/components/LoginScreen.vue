@@ -327,7 +327,8 @@ async function createKey(): Promise<void> {
       return
     }
     if (res.status === 429) {
-      signupError.value = 'Too many attempts — please wait a minute and try again.'
+      const { message } = (await res.json().catch(() => ({}))) as { message?: string }
+      signupError.value = message ?? 'Too many attempts — please wait a minute and try again.'
       return
     }
     const json = (await res.json()) as { key?: string; recovery_code?: string; message?: string }

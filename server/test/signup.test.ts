@@ -2,13 +2,17 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createDb } from '../src/db.js';
 import { createApp } from '../src/index.js';
 import type { Db } from '../src/db.js';
+import { resetSignupShares } from '../src/routes/signup.js';
 
 // Isolate env so ALLOW_SIGNUP doesn't leak between tests.
 // Each test that needs it sets it explicitly.
 beforeEach(() => {
+  resetSignupShares();
+  process.env.FLY_APP_NAME = 'test';
   delete process.env.ALLOW_SIGNUP;
 });
 afterEach(() => {
+  delete process.env.FLY_APP_NAME;
   delete process.env.ALLOW_SIGNUP;
 });
 
@@ -271,5 +275,22 @@ describe('POST /v1/signup — src attribution', () => {
       payload: { src: 'a'.repeat(10_001) },
     });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe('POST /v1/signup — one network cannot use up everybody\'s share', () => {
+  const signup = (app: Awaited<ReturnType<typeof setup>>['app'], ip: string) =>
+    app.inject({ method: 'POST', url: '/v1/signup', headers: { 'fly-client-ip': ip }, payload: {} });
+
+  it('stops one IPv6 network after five an hour, whatever part of its /48 it uses', async () => {
+    process.env.ALLOW_SIGNUP = '1';
+    const { app } = await setup();
+    const codes: number[] = [];
+    for (let i = 1; i <= 7; i++) codes.push((await signup(app, `2001:db8:1:${i}::1`)).statusCode);
+    expect(codes).toEqual([201, 201, 201, 201, 201, 429, 429]);
+    // The same network written out in full, and another one.
+    expect((await signup(app, '2001:0db8:0001:0002:0:0:0:9')).statusCode).toBe(429);
+    expect((await signup(app, '2001:db8:2::1')).statusCode).toBe(201);
+    expect((await signup(app, '203.0.113.7')).statusCode).toBe(201);
   });
 });

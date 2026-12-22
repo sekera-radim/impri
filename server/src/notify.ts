@@ -23,6 +23,13 @@ export interface NotifyPayload {
 // Applied to title in ntfy headers and email subject lines.
 export const headerSafe = (s: string) => s.replace(/[\r\n]+/g, ' ');
 
+// An HTTP header carries bytes, so fetch throws on anything past Latin-1 ("č", an emoji) and garbles the
+// rest. ntfy reads RFC 2047 encoded words in its headers.
+export const ntfyHeader = (s: string): string => {
+  const safe = headerSafe(s);
+  return /^[\x20-\x7e]*$/.test(safe) ? safe : `=?UTF-8?B?${Buffer.from(safe, 'utf8').toString('base64')}?=`;
+};
+
 // HTML-escape for Telegram — prevents markup injection when values are
 // interpolated into the HTML parse_mode body.
 export function htmlEscape(s: string): string {
@@ -191,9 +198,9 @@ export async function notifyNtfy(payload: NotifyPayload): Promise<void> {
     await fetch(url, {
       method: 'POST',
       headers: {
-        'Title': headerSafe(payload.title),
+        'Title': ntfyHeader(payload.title),
         'Priority': 'default',
-        'Tags': `impri,${headerSafe(payload.kind)}`,
+        'Tags': ntfyHeader(`impri,${payload.kind}`),
         'Click': payload.inboxUrl,
         'Content-Type': 'text/plain',
       },
@@ -692,9 +699,9 @@ async function sendNtfyChannel(
     method: 'POST',
     headers: {
       // headerSafe strips CR/LF — header-injection guard (same as global notifyNtfy).
-      'Title': headerSafe(title),
+      'Title': ntfyHeader(title),
       'Priority': 'default',
-      'Tags': `impri,${headerSafe(kind)}`,
+      'Tags': ntfyHeader(`impri,${kind}`),
       'Click': inboxUrl,
       'Content-Type': 'text/plain',
     },

@@ -368,24 +368,6 @@ export function registerSlackOAuthRoutes(app: FastifyInstance, db: Db): void {
 
     const slackChannelId = (payload.channel as { id?: string } | undefined)?.id ?? '';
 
-    // Look up the shared-app channel matching this team + channel
-    const channel = db.prepare(`
-      SELECT id, project_id, type, enabled, config
-      FROM notification_channels
-      WHERE type = 'slack'
-        AND enabled = 1
-        AND json_extract(config, '$.shared_app') = 1
-        AND json_extract(config, '$.team_id') = ?
-        AND json_extract(config, '$.slack_channel_id') = ?
-    `).get(teamId, slackChannelId) as SharedSlackChannelRow | undefined;
-
-    if (!channel) {
-      // No matching channel — not our event; acknowledge silently.
-      return reply.status(200).send('');
-    }
-
-    const config = JSON.parse(channel.config) as SharedSlackConfig;
-
     // Extract action value: "{v}:{actionId}:{sig}"
     const actions     = payload.actions as Array<{ value?: string }> | undefined;
     const actionValue = actions?.[0]?.value ?? '';
@@ -404,12 +386,30 @@ export function registerSlackOAuthRoutes(app: FastifyInstance, db: Db): void {
 
     const [verdict, actionId, receivedButtonSig] = parts;
 
-    // Verify button HMAC using the channel's dedicated button_secret
-    const buttonSecret = channelSecret(config.button_secret);
-    const expectedButtonSig = buttonSecret ? buildSlackApprovalSig(buttonSecret, verdict, actionId) : '';
-    if (!safeEqual(receivedButtonSig, expectedButtonSig)) {
+    // The channel of the project the action belongs to. Team and channel alone are not enough: two
+    // projects can post to one Slack channel, and an admin can type any team id into a config.
+    // Connecting Slack again adds a row with a secret of its own, so the one that signed this button is picked.
+    const channels = db.prepare(`
+      SELECT id, project_id, type, enabled, config
+      FROM notification_channels
+      WHERE type = 'slack'
+        AND enabled = 1
+        AND json_extract(config, '$.shared_app') = 1
+        AND json_extract(config, '$.team_id') = ?
+        AND json_extract(config, '$.slack_channel_id') = ?
+        AND project_id = (SELECT project_id FROM actions WHERE id = ?)
+    `).all(teamId, slackChannelId, actionId) as SharedSlackChannelRow[];
+    const channel = channels.find(row => {
+      const secret = channelSecret((JSON.parse(row.config) as SharedSlackConfig).button_secret);
+      return secret !== null && safeEqual(receivedButtonSig, buildSlackApprovalSig(secret, verdict, actionId));
+    });
+
+    if (!channel) {
+      // No matching channel, or a button none of them signed: acknowledge silently.
       return reply.status(200).send('');
     }
+
+    const config = JSON.parse(channel.config) as SharedSlackConfig;
 
     const responseUrl = String(payload.response_url ?? '');
     // SSRF defense-in-depth: restrict response_url to the expected Slack domain

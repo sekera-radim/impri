@@ -27,11 +27,17 @@ export function registerPushRoutes(app: FastifyInstance, db: Db): void {
     const { endpoint, keys } = parsed.data;
     const now = nowSec();
     // Upsert by endpoint (a browser may re-subscribe with the same endpoint).
-    db.prepare(`
+    // It moves to another project only with the browser's own keys: the endpoint alone is no proof.
+    const stored = db.prepare(`
       INSERT INTO push_subscriptions (id, project_id, endpoint, p256dh, auth, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(endpoint) DO UPDATE SET project_id = excluded.project_id, p256dh = excluded.p256dh, auth = excluded.auth
+        WHERE push_subscriptions.project_id = excluded.project_id
+           OR (push_subscriptions.p256dh = excluded.p256dh AND push_subscriptions.auth = excluded.auth)
     `).run(genId('push_'), key.projectId, endpoint, keys.p256dh, keys.auth, now);
+    if (stored.changes === 0) {
+      return reply.status(409).send({ error: 'Conflict', message: 'This browser is subscribed in another project. Turn notifications off and on again.' });
+    }
 
     reply.status(201);
     return { subscribed: true };
