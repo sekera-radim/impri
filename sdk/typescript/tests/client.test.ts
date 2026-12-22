@@ -193,6 +193,25 @@ describe('createAction', () => {
     expect(body.idempotency_key).toMatch(/^sdk-\d+-\d+-[0-9a-f]+$/)
   })
 
+  it('auto-generates another key for another payload', async () => {
+    const created = { id: 'act_1', status: 'pending', inbox_url: 'u', expires_at: 0, created_at: 0 }
+    const mockFetch = vi.fn().mockImplementation(async () => resp(201, created))
+    vi.stubGlobal('fetch', mockFetch)
+    const base = { kind: 'refund', title: 'T', preview: { format: 'plain' as const, body: 'B' } }
+    for (const payload of [undefined, { amount: 10 }, { amount: 9999 }, { amount: 10 }]) await client().createAction({ ...base, payload })
+    const keys = mockFetch.mock.calls.map(c => JSON.parse((c[1] as RequestInit).body as string).idempotency_key)
+    expect(new Set(keys).size).toBe(3)
+    expect(keys[3]).toBe(keys[1])
+  })
+
+  it('never runs a wrapped function on an approval given to another request', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(resp(200, { id: ACT_ID, status: 'approved', inbox_url: 'u', expires_at: 0, created_at: 0, request_changed: true })))
+    const fn = vi.fn()
+    const gated = client().requiresApproval(fn, { kind: 'refund', title: 'T', preview: () => ({ format: 'plain', body: 'B' }), idempotency_key: 'order-7' })
+    await expect(gated()).rejects.toThrow('does not cover this one')
+    expect(fn).not.toHaveBeenCalled()
+  })
+
   it('returns duplicate_of on a 200 idempotent response', async () => {
     const dup = {
       id: ACT_ID,

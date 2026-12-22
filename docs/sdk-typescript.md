@@ -122,7 +122,7 @@ const action = await client.createAction({
 
 Requires `actions` scope. Rate-limited to **60 POST/min per key**.
 
-Returns `201` on a new action and `200` when an existing one is found via `idempotency_key` or a soft-duplicate (same `kind` + `title` + preview hash, already pending). Check `action.duplicate_of` to distinguish — if set, it holds the original action's id.
+Returns `201` on a new action and `200` when an existing one is found via `idempotency_key` or a soft-duplicate (same `kind`, `title`, `preview`, `payload`, `target_url` and `editable`, already pending). Check `action.duplicate_of` to distinguish — if set, it holds the original action's id.
 
 ### `getAction`
 

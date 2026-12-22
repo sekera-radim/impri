@@ -29,6 +29,8 @@ export interface ActionCreated {
   created_at: number;
   /** Set when a pending action with same kind+title+preview hash already exists. */
   duplicate_of?: string;
+  /** The key was used before for another request; its decision does not cover this one. */
+  request_changed?: boolean;
 }
 
 export interface Decision {

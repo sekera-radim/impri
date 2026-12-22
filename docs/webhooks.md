@@ -35,7 +35,7 @@ Impri POSTs to `https://your-agent.example.com/impri/webhook` once after the act
 
 ### Restrictions on callback URLs
 
-For security, `callback_url` must be an `http://` or `https://` URL. `javascript:` and `data:` schemes are rejected. By default the SSRF guard also blocks URLs that resolve to private IP ranges (RFC 1918, loopback, link-local) — this protects against an agent being manipulated into sending secrets to an internal service. On an isolated intranet deployment you can opt out by setting `IMPRI_ALLOW_PRIVATE_TARGETS=1` in the server environment.
+For security, `callback_url` must be an `http://` or `https://` URL. `javascript:` and `data:` schemes are rejected. Give the final address: a delivery answered with a redirect is not followed and counts as failed. By default the SSRF guard also blocks URLs that resolve to private IP ranges (RFC 1918, loopback, link-local) — this protects against an agent being manipulated into sending secrets to an internal service. On an isolated intranet deployment you can opt out by setting `IMPRI_ALLOW_PRIVATE_TARGETS=1` in the server environment.
 
 ---
 

@@ -36,6 +36,9 @@ export async function pushAction(
   args: PushActionArgs,
 ): Promise<ToolResult> {
   const result = await apiRequest<ActionCreated>(config, "POST", "/actions", args);
+  if (result.request_changed) {
+    throw new Error("Conflict — This idempotency_key already stands for a different request, so its decision does not cover this one. Send the changed action under a new key.");
+  }
   return jsonResult({
     action_id: result.id,
     status: result.status,

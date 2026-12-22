@@ -19,7 +19,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { checkRateLimit } from '../auth.js';
 import { fetchGuarded } from '../net-guard.js';
-import { deriveWebhookSecret, buildTelegramApprovalSig, safeEqual, htmlEscape } from '../notify.js';
+import { channelSecret, deriveWebhookSecret, buildTelegramApprovalSig, safeEqual, htmlEscape } from '../notify.js';
 import { scheduleWebhookDelivery } from '../webhooks.js';
 import { commitInteractiveDecision } from '../interactive-decision.js';
 import type { ActionRow } from '../interactive-decision.js';
@@ -138,7 +138,8 @@ export function registerTelegramWebhookRoutes(app: FastifyInstance, db: Db): voi
       }
 
       // --- Step 2–4: Verify X-Telegram-Bot-Api-Secret-Token ---
-      const hmacSecret = String(config.hmac_secret ?? '');
+      const hmacSecret = channelSecret(config.hmac_secret);
+      if (!hmacSecret) return reply.status(403).send('');
       const expectedToken = deriveWebhookSecret(hmacSecret);
       const receivedToken = String(
         (request.headers as Record<string, string | string[] | undefined>)['x-telegram-bot-api-secret-token'] ?? '',

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
-import { genId, hashContent, nowSec, encodeCursor, decodeCursor } from '../db.js';
+import { genId, canonicalJson, hashContent, nowSec, encodeCursor, decodeCursor } from '../db.js';
 import { hasScope, checkRateLimit } from '../auth.js';
 import { approvalsLimitReached, getProjectBilling, TIER_LIMITS } from '../billing.js';
 import { scheduleWebhookDelivery } from '../webhooks.js';
@@ -44,6 +44,16 @@ function serializeAction(row: Record<string, unknown>) {
       ? (JSON.parse(row.result_payload as string) as Record<string, unknown>)
       : undefined,
   };
+}
+
+/**
+ * The action an idempotency key already stands for. A decision covers what the human saw, so a
+ * caller that now asks for something else is told: it must run the stored request, or ask again
+ * under a new key.
+ */
+function serializeReplay(db: Db, existing: Record<string, unknown>, requestHash: string) {
+  const changed = typeof existing.request_hash === 'string' && existing.request_hash !== requestHash;
+  return { ...serializeActionWithDelivery(db, existing), ...(changed ? { request_changed: true } : {}) };
 }
 
 function serializeActionWithDelivery(db: Db, row: Record<string, unknown>) {
@@ -114,6 +124,10 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
     const now = nowSec();
     const previewHash = hashContent(body.kind, body.title, body.preview.body);
 
+    const requestHash = hashContent(canonicalJson([
+      body.kind, body.title, body.preview, body.payload ?? null, body.target_url ?? null, body.editable,
+    ]));
+
     // Idempotency check
     if (body.idempotency_key) {
       const existing = db.prepare(
@@ -121,15 +135,15 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
       ).get(key.projectId, body.idempotency_key) as Record<string, unknown> | undefined;
       if (existing) {
         reply.status(200);
-        return serializeActionWithDelivery(db, existing);
+        return serializeReplay(db, existing, requestHash);
       }
     }
 
-    // Soft-dedup: same (kind, title, preview_hash) in pending state
+    // Soft-dedup: the same request still waiting for a decision
     if (!body.idempotency_key) {
       const dup = db.prepare(
-        "SELECT * FROM actions WHERE project_id = ? AND kind = ? AND preview_hash = ? AND status = 'pending'",
-      ).get(key.projectId, body.kind, previewHash) as Record<string, unknown> | undefined;
+        "SELECT * FROM actions WHERE project_id = ? AND kind = ? AND request_hash = ? AND status = 'pending'",
+      ).get(key.projectId, body.kind, requestHash) as Record<string, unknown> | undefined;
       if (dup) {
         reply.status(200);
         return { ...serializeActionWithDelivery(db, dup), duplicate_of: dup.id };
@@ -177,8 +191,8 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
         INSERT INTO actions
           (id, project_id, kind, title, preview, payload, target_url, callback_url,
            expires_at, idempotency_key, editable, status, preview_hash, created_at, updated_at,
-           idempotent, undo)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           idempotent, undo, request_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         actionId,
         key.projectId,
@@ -197,6 +211,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
         now,
         body.idempotent !== undefined ? (body.idempotent ? 1 : 0) : null,
         body.undo ?? null,
+        requestHash,
       );
 
       // For auto-decisions, insert a synthetic decision row so GET /v1/actions/:id
@@ -244,7 +259,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
         ).get(key.projectId, body.idempotency_key) as Record<string, unknown> | undefined;
         if (existing) {
           reply.status(200);
-          return serializeActionWithDelivery(db, existing);
+          return serializeReplay(db, existing, requestHash);
         }
       }
       throw err;

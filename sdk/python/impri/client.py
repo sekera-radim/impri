@@ -81,15 +81,22 @@ from .models import (
 _DEFAULT_BASE_URL = "http://localhost:8484"
 
 
-def _auto_idempotency_key(kind: str, title: str, preview_body: str) -> str:
+def _auto_idempotency_key(
+    kind: str, title: str, preview_body: str, payload: Any = None, target_url: Optional[str] = None, editable: Any = None
+) -> str:
     """Stable per-task idempotency key so retried calls deduplicate automatically.
 
-    Stability scope: same (process, UTC day, kind, title, preview body).
+    Stability scope: same process, UTC day and request. The payload counts, so an
+    approval of one is never handed to another.
     A different day bucket ensures that genuinely new actions on the same content
     (e.g. a daily digest) are not silently swallowed.
     """
     day_bucket = int(time.time()) // 86400
-    content = f"{os.getpid()}:{day_bucket}:{kind}:{title}:{preview_body}"
+    content = json.dumps(
+        [os.getpid(), day_bucket, kind, title, preview_body, payload, target_url, editable or []],
+        sort_keys=True,
+        default=str,
+    )
     digest = hashlib.sha256(content.encode()).hexdigest()[:32]
     return f"sdk_{digest}"
 
@@ -339,14 +346,14 @@ class ImpriClient:
             callback_url:    Webhook URL for decision delivery (http/https only).
             expires_in:      Seconds until the action expires (300–2592000; default 72 h).
             idempotency_key: Deduplication key (max 255 chars). When omitted, the SDK
-                             generates a stable key from (pid, day, kind, title, preview.body)
+                             generates a stable key from the process, the day and the request
                              so retried calls within the same task deduplicate automatically.
             editable:        Dot-path list of fields the reviewer may modify before approving
                              (e.g. ``["preview.body"]``).
         """
         if idempotency_key is None:
             idempotency_key = _auto_idempotency_key(
-                kind, title, preview.get("body", "")
+                kind, title, preview.get("body", ""), payload, target_url, editable
             )
 
         req_body: Dict[str, Any] = {
@@ -364,7 +371,13 @@ class ImpriClient:
         if callback_url is not None:
             req_body["callback_url"] = callback_url
 
-        return self._request("POST", "/actions", body=req_body)  # type: ignore[return-value]
+        created: Dict[str, Any] = self._request("POST", "/actions", body=req_body)  # type: ignore[assignment]
+        if created.get("request_changed"):
+            raise ImpriConflict(
+                "This idempotency_key already stands for a different request, so its "
+                "decision does not cover this one. Send the changed action under a new key."
+            )
+        return created  # type: ignore[return-value]
 
     def get_action(self, action_id: str) -> Action:
         """Fetch a single action with its current status and decision.

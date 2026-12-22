@@ -19,6 +19,7 @@ import type { Db } from '../db.js';
 import { checkRateLimit } from '../auth.js';
 import { fetchGuarded } from '../net-guard.js';
 import {
+  channelSecret,
   buildSlackApprovalSig,
   verifySlackSignature,
   safeEqual,
@@ -62,7 +63,9 @@ export function registerSlackInteractionRoutes(app: FastifyInstance, db: Db): vo
 
       const config = JSON.parse(channel.config) as Record<string, unknown>;
 
-      if (config.approval_mode !== true) {
+      // Shared-app channels have their own endpoint and no signing secret of their own.
+      const signingSecret = channelSecret(config.signing_secret);
+      if (config.approval_mode !== true || config.shared_app === true || !signingSecret) {
         return reply.status(404).send('');
       }
 
@@ -72,7 +75,7 @@ export function registerSlackInteractionRoutes(app: FastifyInstance, db: Db): vo
       const receivedSig = String(request.headers['x-slack-signature'] ?? '');
       const receivedTs  = String(request.headers['x-slack-request-timestamp'] ?? '');
 
-      if (!verifySlackSignature(rawBody, String(config.signing_secret), receivedSig, receivedTs)) {
+      if (!verifySlackSignature(rawBody, signingSecret, receivedSig, receivedTs)) {
         return reply.status(403).send('');
       }
 
@@ -113,7 +116,7 @@ export function registerSlackInteractionRoutes(app: FastifyInstance, db: Db): vo
       const [verdict, actionId, receivedButtonSig] = parts;
 
       // 7. Verify button HMAC (Layer 2).
-      const expectedButtonSig = buildSlackApprovalSig(String(config.signing_secret), verdict, actionId);
+      const expectedButtonSig = buildSlackApprovalSig(signingSecret, verdict, actionId);
       if (!safeEqual(receivedButtonSig, expectedButtonSig)) {
         return reply.status(200).send('');
       }

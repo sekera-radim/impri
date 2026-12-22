@@ -59,7 +59,8 @@ CREATE TABLE IF NOT EXISTS actions (
   updated_at      INTEGER NOT NULL,
   idempotent      INTEGER,
   undo            TEXT,
-  result_payload  TEXT
+  result_payload  TEXT,
+  request_hash    TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_actions_idempotency
@@ -462,6 +463,23 @@ function migrate(db: Db): void {
   if (!action.has('result_payload')) {
     db.exec('ALTER TABLE actions ADD COLUMN result_payload TEXT');
   }
+  // What was asked for under an idempotency key; null on rows older than the check.
+  if (!action.has('request_hash')) {
+    db.exec('ALTER TABLE actions ADD COLUMN request_hash TEXT');
+  }
+
+  // Approval mode switched on by an edit used to leave the channel without the secret its buttons
+  // are signed with. Such a channel never worked safely; now it gets one (a Telegram webhook has to
+  // be registered again to learn it).
+  const unsigned = db.prepare(
+    `SELECT id, config FROM notification_channels
+      WHERE type IN ('telegram', 'discord') AND json_extract(config, '$.approval_mode') = 1
+        AND length(coalesce(json_extract(config, '$.hmac_secret'), '')) < 16`,
+  ).all() as { id: string; config: string }[];
+  for (const row of unsigned) {
+    const config = { ...(JSON.parse(row.config) as Record<string, unknown>), hmac_secret: randomBytes(32).toString('hex') };
+    db.prepare('UPDATE notification_channels SET config = ? WHERE id = ?').run(JSON.stringify(config), row.id);
+  }
 
   // Account recovery code hash — nullable; existing projects get it via
   // POST /v1/recovery-code once the user sets one from the dashboard.
@@ -492,6 +510,14 @@ export function genId(prefix: string): string {
 
 export function hashContent(...parts: string[]): string {
   return createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 32);
+}
+
+/** JSON with sorted keys, so the same request hashes the same however its keys were ordered. */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v) ?? 'null';
 }
 
 // Opaque keyset pagination cursor: "<created_at>.<id>" base64url-encoded.

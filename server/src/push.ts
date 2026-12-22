@@ -1,5 +1,6 @@
 import webpush from 'web-push';
 import type { Db } from './db.js';
+import { assertPublicUrl } from './net-guard.js';
 
 // Web push (VAPID). Opt-in via env like billing: without VAPID keys the push
 // channel is simply off (email/ntfy still work). Generate keys once with
@@ -49,6 +50,7 @@ export async function notifyPush(db: Db, projectId: string, payload: PushPayload
 
   await Promise.all(subs.map(async (s) => {
     try {
+      await assertPublicUrl(s.endpoint);
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         body,

@@ -185,7 +185,13 @@ class ImpriClient:
             body["idempotency_key"] = idempotency_key
         if editable is not None:
             body["editable"] = editable
-        return self._request("POST", "/actions", body)  # type: ignore[return-value]
+        created: Dict[str, Any] = self._request("POST", "/actions", body)  # type: ignore[assignment]
+        if created.get("request_changed"):
+            raise ImpriConflict(
+                "This idempotency_key already stands for a different request, so its "
+                "decision does not cover this one. Send the changed action under a new key."
+            )
+        return created  # type: ignore[return-value]
 
     def get_action(self, action_id: str) -> Dict[str, Any]:
         """GET /v1/actions/:id — fetch action with its current decision."""

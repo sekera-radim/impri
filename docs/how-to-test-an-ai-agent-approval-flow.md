@@ -98,7 +98,7 @@ In a real agent, replace the polling loop with your actual wrapper or the [SDK](
 - **Edits outside the whitelist.** Approving with `edited` keys that are not in `editable` is rejected with HTTP 422. Assert that your agent never receives text it was not meant to accept.
 - **Double decision.** A second decision on an already-decided action returns 409. Two reviewers, or a retrying script, must not flip the outcome.
 - **Result before approval.** `POST /v1/actions/:id/result` returns 409 unless the action is `approved`. A test that calls it on a rejected action catches agents that report success without checking.
-- **Duplicate proposals.** An identical pending action (same kind, title and preview) is returned as a duplicate with HTTP 200 instead of a second card; an `idempotency_key` does the same on retries. Test that a retry loop does not flood the inbox.
+- **Duplicate proposals.** An identical pending action (same kind, title, preview, payload, target and editable fields) is returned as a duplicate with HTTP 200 instead of a second card; an `idempotency_key` does the same on retries. When the request under that key has changed, the stored action comes back with `request_changed: true`: the decision covers the stored request, so run that one or ask again under a new key. Test that a retry loop does not flood the inbox.
 - **Expiry.** `expires_in` has a floor of 300 seconds, so you cannot make an action expire in a fast unit test. Test the `expired` branch by stubbing the status your code reads, and keep one slow end-to-end test for CI nightly.
 - **Rate limit.** `POST /v1/actions` allows 60 requests per minute per key. Keep parallel test runs on separate keys.
 

@@ -5,6 +5,7 @@ import type { Db } from '../db.js';
 import { genId, nowSec } from '../db.js';
 import { hasScope, checkRateLimit } from '../auth.js';
 import {
+  requireChannelSecret,
   maskConfig,
   dispatchChannelType,
   deriveWebhookSecret,
@@ -263,6 +264,12 @@ async function callDeleteWebhook(botToken: string, channelId: string): Promise<v
   }
 }
 
+/** Interactive approval signs its buttons with this secret, so the mode is never on without one. */
+function withApprovalSecret(type: string, config: Record<string, unknown>): Record<string, unknown> {
+  if ((type !== 'telegram' && type !== 'discord') || config.approval_mode !== true || config.hmac_secret) return config;
+  return { ...config, hmac_secret: randomBytes(32).toString('hex') };
+}
+
 export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db): void {
   // GET /v1/notification-channels
   // List all channels for the calling project. Config masked.
@@ -309,13 +316,7 @@ export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db):
     // when the operator omits it. Inject BEFORE Zod validation so the schema's
     // min(16) constraint is satisfied and the generated secret is stored.
     let channelConfig = body.config as Record<string, unknown>;
-    if (
-      (body.type === 'telegram' || body.type === 'discord') &&
-      channelConfig.approval_mode === true &&
-      !channelConfig.hmac_secret
-    ) {
-      channelConfig = { ...channelConfig, hmac_secret: randomBytes(32).toString('hex') };
-    }
+    channelConfig = withApprovalSecret(body.type, channelConfig);
 
     const configValidation = validateConfig(body.type, channelConfig);
     if (!configValidation.success) {
@@ -369,7 +370,7 @@ export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db):
       callSetWebhook(
         String(channelConfig.bot_token),
         id,
-        String(channelConfig.hmac_secret),
+        requireChannelSecret(channelConfig.hmac_secret),
       ).catch(() => {});
     }
 
@@ -432,7 +433,7 @@ export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db):
     let mergedConfig = previousConfig;
     let configChanged = false;
     if (body.config !== undefined) {
-      mergedConfig = { ...mergedConfig, ...(body.config as Record<string, unknown>) };
+      mergedConfig = withApprovalSecret(channel.type, { ...mergedConfig, ...(body.config as Record<string, unknown>) });
       const cv = validateConfig(channel.type, mergedConfig);
       if (!cv.success) {
         return reply.status(400).send({ error: 'Bad Request', message: 'Invalid config', issues: cv.error.issues });
@@ -490,7 +491,7 @@ export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db):
         callSetWebhook(
           String(mergedConfig.bot_token),
           channel.id,
-          String(mergedConfig.hmac_secret),
+          requireChannelSecret(mergedConfig.hmac_secret),
         ).catch(() => {});
       } else {
         // approval_mode turned off or channel disabled — deregister webhook.
@@ -741,7 +742,7 @@ export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db):
     }
 
     const webhookUrl = `${bUrl!}/v1/integrations/telegram/webhook/${channel.id}`;
-    const secretToken = deriveWebhookSecret(String(cfg.hmac_secret));
+    const secretToken = deriveWebhookSecret(requireChannelSecret(cfg.hmac_secret));
 
     try {
       const res = await fetchGuarded(`https://api.telegram.org/bot${cfg.bot_token}/setWebhook`, {
