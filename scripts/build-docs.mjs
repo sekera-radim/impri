@@ -256,6 +256,15 @@ function truncateAtWord(text, max) {
 }
 
 /**
+ * "<title> — Impri Docs" within `max` chars. The brand gives way before the title does: a headline
+ * cut with an ellipsis in the search results (16 pages, 12/2026) costs more than a shorter suffix.
+ */
+function titleWithSuffix(title, max = 70) {
+  const suffix = [' — Impri Docs', ' — Impri', ''].find((s) => title.length + s.length <= max);
+  return suffix === undefined ? truncateAtWord(title, max) : title + suffix;
+}
+
+/**
  * Extract a short description from the rendered doc body, for use in
  * <meta name="description"> and og:description. Picks the first paragraph
  * that's actually descriptive (skipping short leads like "_Last updated:
@@ -550,9 +559,8 @@ function renderDocPage({ slug, title, desc, section, contentHtml, sidebarHtml, p
   // The <title>/og:title tag is "<H1> — Impri Docs": the H1 itself is the
   // exact target search phrase (see scripts/seo/brief.md) and stays full
   // length everywhere else (breadcrumb, JSON-LD headline, hub/llms.txt) —
-  // only this rendered tag gets truncated to Google/Bing's ~70-char budget.
-  const TITLE_SUFFIX = ' — Impri Docs';
-  const titleTag = escHtml(truncateAtWord(title, 70 - TITLE_SUFFIX.length)) + TITLE_SUFFIX;
+  // only this rendered tag has to fit Google/Bing's ~70-char budget.
+  const titleTag = escHtml(titleWithSuffix(title));
   const descAttr = escAttrWithBudget(desc, 160);
   return `<!DOCTYPE html>
 <html lang="en">
