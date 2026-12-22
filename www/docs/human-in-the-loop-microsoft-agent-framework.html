@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human-in-the-Loop in Microsoft Agent Framework — Impri Docs</title>
-<meta name="description" content="Microsoft Agent Framework can pause a tool call for confirmation — here's how to wire that pause to a real human approval inbox instead of a console prompt.">
+<title>Microsoft Agent Framework Human-in-the-Loop Approval — Impri Docs</title>
+<meta name="description" content="Pause a Microsoft Agent Framework tool until a person approves: store the AgentSession in Python and resume it from an Impri webhook in another process.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human-in-the-Loop in Microsoft Agent Framework — Impri Docs">
-<meta property="og:description" content="Microsoft Agent Framework can pause a tool call for confirmation — here's how to wire that pause to a real human approval inbox instead of a console prompt.">
+<meta property="og:title" content="Microsoft Agent Framework Human-in-the-Loop Approval — Impri Docs">
+<meta property="og:description" content="Pause a Microsoft Agent Framework tool until a person approves: store the AgentSession in Python and resume it from an Impri webhook in another process.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop in Microsoft Agent Framework","description":"Microsoft Agent Framework can pause a tool call for confirmation — here's how to wire that pause to a real human approval inbox instead of a console prompt.","url":"https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework","inLanguage":"en","datePublished":"2026-09-03","dateModified":"2026-12-10","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop in Microsoft Agent Framework"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Microsoft Agent Framework Human-in-the-Loop Approval","description":"Pause a Microsoft Agent Framework tool until a person approves: store the AgentSession in Python and resume it from an Impri webhook in another process.","url":"https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework","inLanguage":"en","datePublished":"2026-09-03","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Microsoft Agent Framework Human-in-the-Loop Approval"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -151,77 +151,386 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human-in-the-Loop in Microsoft Agent Framework</span>
+      <span>Microsoft Agent Framework Human-in-the-Loop Approval</span>
     </nav>
-    <h1>Human-in-the-Loop in Microsoft Agent Framework</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-10">2026-12-10</time></p>
-<p>Microsoft Agent Framework can pause a tool call for confirmation — here&#39;s how to wire that pause to a real human approval inbox instead of a console prompt.</p>
+    <h1>Microsoft Agent Framework Human-in-the-Loop Approval</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
+<p>Pause a Microsoft Agent Framework tool until a person approves: store the AgentSession in Python and resume it from an Impri webhook in another process.</p>
 <hr>
-<h2 id="what-agent-framework-gives-you-and-what-it-doesn39t">What Agent Framework gives you, and what it doesn&#39;t</h2>
-<p>Microsoft Agent Framework&#39;s approval pattern lets a function tool declare that it requires confirmation before running; the framework pauses the agent loop, surfaces the pending call, and resumes once your code returns a decision. That&#39;s the right shape — propose, pause, decide, execute — but the framework leaves the &quot;decide&quot; part to you. In a local console app that&#39;s a <code>Console.ReadLine()</code>. In anything that runs unattended (a scheduled job, a Teams bot, a background worker with no one watching stdin), you need somewhere durable to put that pending decision and something that notifies an actual person.</p>
-<p>That&#39;s the gap Impri fills. It doesn&#39;t replace Agent Framework&#39;s approval hook — it becomes the thing the hook calls into.</p>
-<p>Still on Semantic Kernel, the framework Agent Framework succeeds? The same gate works there as an auto function invocation filter: <a href="human-in-the-loop-semantic-kernel">Human-in-the-Loop for Semantic Kernel Function Calls</a>.</p>
+<h2 id="how-tool-approval-works-in-agent-framework">How tool approval works in Agent Framework</h2>
+<p>In Microsoft Agent Framework, a tool marked <code>@tool(approval_mode=&quot;always_require&quot;)</code> doesn&#39;t run when the model calls it. The run ends, and <code>result.user_input_requests</code> holds one approval request per call. You answer each with <code>to_function_approval_response(True)</code> or <code>False</code> in a new run on the same <code>AgentSession</code>, and only then does the tool run.</p>
+<p>Who gets asked is up to you: the examples in Microsoft&#39;s <a href="https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval" target="_blank" rel="noopener">tool approval page</a> use <code>input()</code> in the same process. To let a manager approve an hour later, on a phone, three things have to be added: a stored session, a card the manager can open, and a second process that resumes. Below, <a href="how-to-add-human-approval-to-an-ai-agent">Impri</a> is the card and its signed webhook starts the second process.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Python</th>
+<th>.NET</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mark the tool</td>
+<td><code>@tool(approval_mode=&quot;always_require&quot;)</code></td>
+<td><code>new ApprovalRequiredAIFunction(fn)</code></td>
+</tr>
+<tr>
+<td>Find the requests</td>
+<td><code>result.user_input_requests</code></td>
+<td><code>ToolApprovalRequestContent</code> in the response messages</td>
+</tr>
+<tr>
+<td>Answer one</td>
+<td><code>request.to_function_approval_response(True)</code></td>
+<td><code>request.CreateResponse(true)</code></td>
+</tr>
+<tr>
+<td>Store the session</td>
+<td><code>session.to_dict()</code>, <code>AgentSession.from_dict(...)</code></td>
+<td><code>SerializeSessionAsync</code>, <code>DeserializeSessionAsync</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>The .NET names are from Microsoft&#39;s docs and the framework&#39;s source (read 2026-12-22). The code on this page is Python, and we ran it.</p>
 <hr>
-<h2 id="wrapping-a-sensitive-tool-call">Wrapping a sensitive tool call</h2>
-<p>Say the agent manages IT support tickets: it can read tickets, draft resolutions, and — the sensitive part — close a ticket and post the resolution to a Teams channel. Closing a ticket is hard to undo cleanly (reopening loses the original SLA clock), so it&#39;s the one tool worth gating.</p>
-<div class="code-block"><span class="code-lang">csharp</span><pre><code class="hljs"><span class="hljs-keyword">using</span> System.Net.Http.Json;
+<h2 id="open-one-impri-card-per-approval-request">Open one Impri card per approval request</h2>
+<p>The card&#39;s <code>idempotency_key</code> names the session and the approval request. Impri answers a second <code>POST /v1/actions</code> with the same key by returning the first card, so any process can open the card again to read the decision.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># impri.py</span>
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">from</span> urllib.parse <span class="hljs-keyword">import</span> quote, unquote
 
-<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TicketApprovalTool</span>
-{
-    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> HttpClient _http;
-    <span class="hljs-keyword">private</span> <span class="hljs-keyword">const</span> <span class="hljs-built_in">string</span> ImpriBase = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
+<span class="hljs-keyword">import</span> httpx
 
-    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TicketApprovalTool</span>(<span class="hljs-params">HttpClient http</span>)</span> =&gt; _http = http;
+IMPRI_URL = os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
 
-    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;<span class="hljs-built_in">string</span>&gt; <span class="hljs-title">CloseTicketWithApproval</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> ticketId, <span class="hljs-built_in">string</span> resolutionSummary</span>)</span>
-    {
-        <span class="hljs-comment">// 1. Push the proposed action instead of closing the ticket directly</span>
-        <span class="hljs-keyword">var</span> createResponse = <span class="hljs-keyword">await</span> _http.PostAsJsonAsync(<span class="hljs-string">$&quot;<span class="hljs-subst">{ImpriBase}</span>/v1/actions&quot;</span>, <span class="hljs-keyword">new</span>
-        {
-            kind = <span class="hljs-string">&quot;ticket.close&quot;</span>,
-            title = <span class="hljs-string">$&quot;Close ticket <span class="hljs-subst">{ticketId}</span>&quot;</span>,
-            preview = <span class="hljs-keyword">new</span> { format = <span class="hljs-string">&quot;markdown&quot;</span>, body = resolutionSummary },
-            target_url = <span class="hljs-string">$&quot;https://support.example.com/tickets/<span class="hljs-subst">{ticketId}</span>&quot;</span>,
-            expires_in = <span class="hljs-number">14400</span>, <span class="hljs-comment">// 4 hours — support SLAs don&#x27;t wait long</span>
-            editable = <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;preview.body&quot;</span> }
-        });
-        <span class="hljs-keyword">var</span> action = <span class="hljs-keyword">await</span> createResponse.Content.ReadFromJsonAsync&lt;ActionResponse&gt;();
 
-        <span class="hljs-comment">// 2. Poll until a human decides</span>
-        ActionStatus status;
-        <span class="hljs-keyword">do</span>
-        {
-            <span class="hljs-keyword">await</span> Task.Delay(TimeSpan.FromSeconds(<span class="hljs-number">10</span>));
-            <span class="hljs-keyword">var</span> poll = <span class="hljs-keyword">await</span> _http.GetFromJsonAsync&lt;ActionStatus&gt;(
-                <span class="hljs-string">$&quot;<span class="hljs-subst">{ImpriBase}</span>/v1/actions/<span class="hljs-subst">{action!.Id}</span>&quot;</span>);
-            status = poll!;
-        } <span class="hljs-keyword">while</span> (status.Status == <span class="hljs-string">&quot;pending&quot;</span>);
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">impri</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">dict</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;GET when there is no body, POST otherwise. Raises on any non-2xx.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">with</span> httpx.AsyncClient(base_url=IMPRI_URL, headers=HEADERS, timeout=<span class="hljs-number">8</span>) <span class="hljs-keyword">as</span> http:
+        res = <span class="hljs-keyword">await</span> (http.get(path) <span class="hljs-keyword">if</span> body <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> http.post(path, json=body))
+        res.raise_for_status()
+        <span class="hljs-keyword">return</span> res.json()
 
-        <span class="hljs-comment">// 3. Only close the ticket if approved, and use the human-edited text</span>
-        <span class="hljs-keyword">if</span> (status.Status != <span class="hljs-string">&quot;approved&quot;</span>)
-            <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;Ticket <span class="hljs-subst">{ticketId}</span> not closed — reviewer <span class="hljs-subst">{status.Status}</span> the action.&quot;</span>;
 
-        <span class="hljs-keyword">var</span> finalSummary = status.Decision!.FinalPreview.Body;
-        <span class="hljs-keyword">await</span> CloseTicketInSystem(ticketId, finalSummary); <span class="hljs-comment">// your actual ticketing call</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">card_key</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span>, request_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;maf/<span class="hljs-subst">{quote(session_id, safe=<span class="hljs-string">&#x27;&#x27;</span>)}</span>/<span class="hljs-subst">{quote(request_id, safe=<span class="hljs-string">&#x27;&#x27;</span>)}</span>&quot;</span>
 
-        <span class="hljs-keyword">await</span> _http.PostAsJsonAsync(<span class="hljs-string">$&quot;<span class="hljs-subst">{ImpriBase}</span>/v1/actions/<span class="hljs-subst">{action.Id}</span>/result&quot;</span>,
-            <span class="hljs-keyword">new</span> { status = <span class="hljs-string">&quot;executed&quot;</span> });
 
-        <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;Ticket <span class="hljs-subst">{ticketId}</span> closed with reviewer-approved summary.&quot;</span>;
-    }
-}</code></pre></div>
-<p>Register <code>CloseTicketWithApproval</code> as the tool the agent calls instead of a direct <code>CloseTicket</code> function. The model never gets a code path that closes a ticket without going through this method first.</p>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">session_of</span>(<span class="hljs-params">card: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>:
+    parts = <span class="hljs-built_in">str</span>(card.get(<span class="hljs-string">&quot;idempotency_key&quot;</span>) <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;&quot;</span>).split(<span class="hljs-string">&quot;/&quot;</span>)
+    <span class="hljs-keyword">return</span> unquote(parts[<span class="hljs-number">1</span>]) <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(parts) == <span class="hljs-number">3</span> <span class="hljs-keyword">and</span> parts[<span class="hljs-number">0</span>] == <span class="hljs-string">&quot;maf&quot;</span> <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span>
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">open_card</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span>, request_id: <span class="hljs-built_in">str</span>, args: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;One card per approval request. Opening it again returns the same card.&quot;&quot;&quot;</span>
+    dollars = <span class="hljs-string">f&quot;<span class="hljs-subst">{args[<span class="hljs-string">&#x27;amount_cents&#x27;</span>] / <span class="hljs-number">100</span>:<span class="hljs-number">.2</span>f}</span>&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> impri(<span class="hljs-string">&quot;/v1/actions&quot;</span>, {
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;refund.issue&quot;</span>,
+        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Refund $<span class="hljs-subst">{dollars}</span> on order <span class="hljs-subst">{args[<span class="hljs-string">&#x27;order_id&#x27;</span>]}</span>&quot;</span>,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: args[<span class="hljs-string">&quot;reason&quot;</span>]},
+        <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;order_id&quot;</span>: args[<span class="hljs-string">&quot;order_id&quot;</span>], <span class="hljs-string">&quot;amount&quot;</span>: dollars},
+        <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;payload.amount&quot;</span>],
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: card_key(session_id, request_id),
+        <span class="hljs-string">&quot;callback_url&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;PUBLIC_URL&#x27;</span>]}</span>/impri/webhook&quot;</span>,
+    })
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">report_result</span>(<span class="hljs-params">card_id: <span class="hljs-built_in">str</span>, status: <span class="hljs-built_in">str</span>, detail: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-keyword">try</span>:
+        <span class="hljs-keyword">await</span> impri(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{card_id}</span>/result&quot;</span>, {<span class="hljs-string">&quot;status&quot;</span>: status, <span class="hljs-string">&quot;detail&quot;</span>: detail})
+    <span class="hljs-keyword">except</span> httpx.HTTPStatusError <span class="hljs-keyword">as</span> err:
+        <span class="hljs-keyword">if</span> err.response.status_code != <span class="hljs-number">409</span>:  <span class="hljs-comment"># 409: an earlier try already reported</span>
+            <span class="hljs-keyword">raise</span></code></pre></div>
 <hr>
-<h2 id="why-this-matters-more-with-planning-agents">Why this matters more with planning agents</h2>
-<p>Agent Framework agents often run multi-step plans: read the ticket, search a knowledge base, draft a resolution, then close it. A plan like that can execute three or four tool calls in a row without a human in view. If only the final, destructive step is gated, everything upstream of it — the reads, the drafting — can run freely, and the human only sees the one decision that actually matters: the summary about to be posted and the ticket about to close. That&#39;s the right place to spend a reviewer&#39;s attention, not on every intermediate read.</p>
-<p>If your agent runs on a schedule (see <a href="gate-a-cron-job-with-human-approval">gate a cron job with human approval</a> for that pattern specifically), there&#39;s no console attached at all — the approval inbox is the only place a decision can land.</p>
+<h2 id="store-the-session-not-just-the-question">Store the session, not just the question</h2>
+<p>The pending request lives inside the <code>AgentSession</code>, and Agent Framework ignores an approval that the session never asked for. So the whole session goes to the database, next to its open requests. <code>claim()</code> is there because two processes that load the same stored session would both run the tool.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># store.py</span>
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> sqlite3
+<span class="hljs-keyword">import</span> time
+
+<span class="hljs-keyword">from</span> agent_framework <span class="hljs-keyword">import</span> AgentSession, Content
+
+LEASE = <span class="hljs-number">120</span>  <span class="hljs-comment"># seconds; longer than your slowest model turn plus tool call</span>
+
+db = sqlite3.connect(<span class="hljs-string">&quot;sessions.db&quot;</span>, isolation_level=<span class="hljs-literal">None</span>, timeout=<span class="hljs-number">10</span>)
+db.execute(<span class="hljs-string">&quot;CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, session TEXT NOT NULL,&quot;</span>
+           <span class="hljs-string">&quot; pending TEXT NOT NULL, claimed_at REAL NOT NULL DEFAULT 0)&quot;</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">load</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[AgentSession, <span class="hljs-built_in">list</span>[Content]] | <span class="hljs-literal">None</span>:
+    row = db.execute(<span class="hljs-string">&quot;SELECT session, pending FROM sessions WHERE id = ?&quot;</span>, (session_id,)).fetchone()
+    <span class="hljs-keyword">if</span> row <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+    <span class="hljs-keyword">return</span> AgentSession.from_dict(json.loads(row[<span class="hljs-number">0</span>])), [Content.from_dict(r) <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> json.loads(row[<span class="hljs-number">1</span>])]
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">save</span>(<span class="hljs-params">session: AgentSession, pending: <span class="hljs-built_in">list</span>[Content]</span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Store the session and its open approval requests, and release the claim.&quot;&quot;&quot;</span>
+    db.execute(<span class="hljs-string">&quot;INSERT INTO sessions (id, session, pending) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE&quot;</span>
+               <span class="hljs-string">&quot; SET session = excluded.session, pending = excluded.pending, claimed_at = 0&quot;</span>,
+               (session.session_id, json.dumps(session.to_dict()), json.dumps([r.to_dict() <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> pending])))
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">claim</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">bool</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Only one process may resume a session. A dead one&#x27;s claim lapses after LEASE.&quot;&quot;&quot;</span>
+    now = time.time()
+    <span class="hljs-keyword">return</span> db.execute(<span class="hljs-string">&quot;UPDATE sessions SET claimed_at = ? WHERE id = ? AND claimed_at &lt; ?&quot;</span>,
+                      (now, session_id, now - LEASE)).rowcount == <span class="hljs-number">1</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">release</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    db.execute(<span class="hljs-string">&quot;UPDATE sessions SET claimed_at = 0 WHERE id = ?&quot;</span>, (session_id,))</code></pre></div>
 <hr>
-<h2 id="handling-rejection-and-expiry">Handling rejection and expiry</h2>
-<p><code>expires_in</code> above is set to four hours because a stale ticket resolution isn&#39;t worth posting a day later. If the action expires or gets rejected, <code>status.Status</code> will be <code>&quot;expired&quot;</code> or <code>&quot;rejected&quot;</code>, and the method above returns without calling the ticketing system — there&#39;s no separate branch to remember, because the close call only happens inside the <code>approved</code> check.</p>
+<h2 id="the-tool-pays-only-for-an-approved-card">The tool pays only for an approved card</h2>
+<p>Agent Framework passes the approval to the tool in <code>ctx.metadata[&quot;approval_response&quot;]</code>, with the same id as the request, and leaves <code>ctx</code> out of the schema the model sees. <code>OpenAIChatCompletionClient</code> keeps the conversation in the session, so the stored row is all the second process needs.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># agent.py</span>
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> re
+<span class="hljs-keyword">from</span> decimal <span class="hljs-keyword">import</span> Decimal
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">from</span> agent_framework <span class="hljs-keyword">import</span> Agent, AgentSession, Content, FunctionInvocationContext, Message, tool
+<span class="hljs-keyword">from</span> agent_framework.openai <span class="hljs-keyword">import</span> OpenAIChatCompletionClient
+
+<span class="hljs-keyword">import</span> store
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> open_card, report_result
+
+
+<span class="hljs-meta">@tool(<span class="hljs-params">approval_mode=<span class="hljs-string">&quot;always_require&quot;</span></span>)</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">issue_refund</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span>, amount_cents: <span class="hljs-built_in">int</span>, reason: <span class="hljs-built_in">str</span>, ctx: FunctionInvocationContext</span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Refund all or part of an order. A person approves every refund first.&quot;&quot;&quot;</span>
+    approval = ctx.metadata.get(<span class="hljs-string">&quot;approval_response&quot;</span>)
+    <span class="hljs-keyword">if</span> approval <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">or</span> ctx.session <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;not paid: no approval&quot;</span>
+    <span class="hljs-comment"># Opening the card again returns the existing one. Impri is the record:</span>
+    <span class="hljs-comment"># whoever answered the approval request, only an approved card pays.</span>
+    card = <span class="hljs-keyword">await</span> open_card(ctx.session.session_id, approval.<span class="hljs-built_in">id</span>,
+                           {<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: amount_cents, <span class="hljs-string">&quot;reason&quot;</span>: reason})
+    <span class="hljs-comment"># &quot;executed&quot;: an earlier try paid, died before saving, and this one repeats it.</span>
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;executed&quot;</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;not paid: card <span class="hljs-subst">{card[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>&quot;</span>
+
+    <span class="hljs-comment"># The reviewer may have edited the amount as text: parse it, allow only lower.</span>
+    amount = <span class="hljs-built_in">str</span>(card[<span class="hljs-string">&quot;payload&quot;</span>].get(<span class="hljs-string">&quot;amount&quot;</span>, <span class="hljs-string">&quot;&quot;</span>))
+    cents = <span class="hljs-built_in">int</span>(Decimal(amount) * <span class="hljs-number">100</span>) <span class="hljs-keyword">if</span> re.fullmatch(<span class="hljs-string">r&quot;\d{1,7}(\.\d{1,2})?&quot;</span>, amount) <span class="hljs-keyword">else</span> <span class="hljs-number">0</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-number">0</span> &lt; cents &lt;= amount_cents:
+        <span class="hljs-keyword">await</span> report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;edited amount out of range&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;not paid: edited amount out of range&quot;</span>
+
+    <span class="hljs-comment"># The card id is the payment API&#x27;s idempotency key: a repeat of this call</span>
+    <span class="hljs-comment"># returns the first refund instead of paying twice.</span>
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">with</span> httpx.AsyncClient(timeout=<span class="hljs-number">30</span>) <span class="hljs-keyword">as</span> http:
+        res = <span class="hljs-keyword">await</span> http.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;PAYMENTS_URL&#x27;</span>]}</span>/refunds&quot;</span>,
+                              headers={<span class="hljs-string">&quot;Idempotency-Key&quot;</span>: card[<span class="hljs-string">&quot;id&quot;</span>]},
+                              json={<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: cents})
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> res.is_success:
+        <span class="hljs-keyword">await</span> report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">f&quot;refund API: HTTP <span class="hljs-subst">{res.status_code}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;not paid: refund API HTTP <span class="hljs-subst">{res.status_code}</span>&quot;</span>
+    refund_id = res.json()[<span class="hljs-string">&quot;id&quot;</span>]
+    <span class="hljs-keyword">await</span> report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">f&quot;refund <span class="hljs-subst">{refund_id}</span>&quot;</span>)
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;refunded <span class="hljs-subst">{cents}</span> cents, refund <span class="hljs-subst">{refund_id}</span>&quot;</span>
+
+
+refund_agent = Agent(
+    client=OpenAIChatCompletionClient(model=<span class="hljs-string">&quot;gpt-5.4-mini&quot;</span>),
+    name=<span class="hljs-string">&quot;RefundAgent&quot;</span>,
+    instructions=<span class="hljs-string">&quot;You handle refund requests. Call issue_refund with the order id, &quot;</span>
+                 <span class="hljs-string">&quot;the amount in cents and the customer&#x27;s reason.&quot;</span>,
+    tools=[issue_refund],
+)
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">run_turn</span>(<span class="hljs-params">session: AgentSession, messages: <span class="hljs-built_in">str</span> | <span class="hljs-built_in">list</span>[Message]</span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Run until the agent answers or needs approval. Returns the answer, or None while waiting.&quot;&quot;&quot;</span>
+    result = <span class="hljs-keyword">await</span> refund_agent.run(messages, session=session)
+    pending = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> result.user_input_requests <span class="hljs-keyword">if</span> r.<span class="hljs-built_in">type</span> == <span class="hljs-string">&quot;function_approval_request&quot;</span>]
+    store.save(session, pending)  <span class="hljs-comment"># first the session, then the cards that point to it</span>
+    <span class="hljs-keyword">await</span> open_cards(session, pending)
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">if</span> pending <span class="hljs-keyword">else</span> result.text
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">open_cards</span>(<span class="hljs-params">session: AgentSession, pending: <span class="hljs-built_in">list</span>[Content]</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>]:
+    <span class="hljs-keyword">return</span> [<span class="hljs-keyword">await</span> open_card(session.session_id, r.<span class="hljs-built_in">id</span>, r.function_call.parse_arguments()) <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> pending]</code></pre></div>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># ask.py</span>
+<span class="hljs-keyword">import</span> asyncio
+<span class="hljs-keyword">import</span> sys
+
+<span class="hljs-keyword">import</span> store
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> open_cards, refund_agent, run_turn
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">main</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span>, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    saved = store.load(session_id)
+    session, pending = saved <span class="hljs-keyword">or</span> (refund_agent.create_session(session_id=session_id), [])
+    <span class="hljs-keyword">if</span> pending:  <span class="hljs-comment"># still waiting: make sure every request has its card</span>
+        <span class="hljs-keyword">await</span> open_cards(session, pending)
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;this ticket is already waiting for approval&quot;</span>)
+        <span class="hljs-keyword">return</span>
+    <span class="hljs-built_in">print</span>(<span class="hljs-keyword">await</span> run_turn(session, text) <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;waiting for approval in Impri&quot;</span>)
+
+
+<span class="hljs-comment"># One session per support ticket, e.g. python ask.py ticket-4411 &quot;Refund order A-1001 ...&quot;</span>
+asyncio.run(main(sys.argv[<span class="hljs-number">1</span>], sys.argv[<span class="hljs-number">2</span>]))</code></pre></div>
 <hr>
-<h2 id="what-impri-isn39t-doing-here">What Impri isn&#39;t doing here</h2>
-<p>Impri doesn&#39;t know what a support ticket is, doesn&#39;t validate the resolution text, and doesn&#39;t talk to your ticketing system. It stores the proposed action, shows it to a human, and hands back a decision. Agent Framework still owns the agent loop and the actual tool execution; Impri owns exactly one question — did a person say yes — and nothing else. If you need branching logic across multiple approvals or a multi-step review workflow, that belongs in your own orchestration, not in the gate itself.</p>
-<p>For the general integration pattern this builds on, see <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a>. For wrapping other SDKs the same way, see <a href="integrations">integrations</a>. New to Impri? Start with the <a href="quickstart">quickstart</a>.</p>
+<h2 id="the-webhook-resumes-the-run">The webhook resumes the run</h2>
+<p>Impri signs each callback with the project&#39;s webhook secret (see <a href="webhooks">webhooks</a>). The handler checks the signature, reads the card and answers the approval request.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># webhook.py</span>
+<span class="hljs-keyword">import</span> hashlib
+<span class="hljs-keyword">import</span> hmac
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> time
+
+<span class="hljs-keyword">from</span> agent_framework <span class="hljs-keyword">import</span> Message
+<span class="hljs-keyword">from</span> fastapi <span class="hljs-keyword">import</span> FastAPI, Request, Response
+
+<span class="hljs-keyword">import</span> store
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> open_cards, run_turn
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> impri, session_of
+
+app = FastAPI()
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">valid_signature</span>(<span class="hljs-params">body: <span class="hljs-built_in">bytes</span>, headers</span>) -&gt; <span class="hljs-built_in">bool</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Impri signs `timestamp.nonce.body` with the project&#x27;s webhook secret.&quot;&quot;&quot;</span>
+    ts = headers.get(<span class="hljs-string">&quot;x-impri-timestamp&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    nonce = headers.get(<span class="hljs-string">&quot;x-impri-nonce&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ts.isdigit() <span class="hljs-keyword">or</span> <span class="hljs-built_in">abs</span>(time.time() - <span class="hljs-built_in">int</span>(ts)) &gt; <span class="hljs-number">300</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">False</span>
+    expected = <span class="hljs-string">&quot;sha256=&quot;</span> + hmac.new(os.environ[<span class="hljs-string">&quot;IMPRI_WEBHOOK_SECRET&quot;</span>].encode(),
+                                    <span class="hljs-string">f&quot;<span class="hljs-subst">{ts}</span>.<span class="hljs-subst">{nonce}</span>.&quot;</span>.encode() + body, hashlib.sha256).hexdigest()
+    <span class="hljs-keyword">return</span> hmac.compare_digest(expected, headers.get(<span class="hljs-string">&quot;x-impri-signature&quot;</span>, <span class="hljs-string">&quot;&quot;</span>))
+
+
+<span class="hljs-meta">@app.post(<span class="hljs-params"><span class="hljs-string">&quot;/impri/webhook&quot;</span></span>)</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">webhook</span>(<span class="hljs-params">request: Request</span>) -&gt; Response:
+    body = <span class="hljs-keyword">await</span> request.body()
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> valid_signature(body, request.headers):
+        <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-number">401</span>)
+    <span class="hljs-comment"># The callback is a doorbell: the card says what was decided, and for which session.</span>
+    card = <span class="hljs-keyword">await</span> impri(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{json.loads(body)[<span class="hljs-string">&#x27;action_id&#x27;</span>]}</span>&quot;</span>)
+    session_id = session_of(card)
+    <span class="hljs-keyword">if</span> session_id <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">or</span> card[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;pending&quot;</span> <span class="hljs-keyword">or</span> store.load(session_id) <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-number">204</span>)
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> store.claim(session_id):
+        <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-number">503</span>)  <span class="hljs-comment"># another callback is resuming it: Impri retries</span>
+    <span class="hljs-keyword">try</span>:
+        <span class="hljs-keyword">await</span> resume(session_id)
+    <span class="hljs-keyword">finally</span>:
+        store.release(session_id)
+    <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-number">204</span>)
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">resume</span>(<span class="hljs-params">session_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    session, pending = store.load(session_id)  <span class="hljs-comment"># read again: the claim is ours now</span>
+    cards = <span class="hljs-keyword">await</span> open_cards(session, pending)
+    <span class="hljs-comment"># Answer every decided request. Agent Framework keeps the answers in the session</span>
+    <span class="hljs-comment"># and runs nothing until each request of that model turn has one.</span>
+    decisions = [r.to_function_approval_response(c[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;executed&quot;</span>))
+                 <span class="hljs-keyword">for</span> r, c <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(pending, cards) <span class="hljs-keyword">if</span> c[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>]
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> decisions:
+        <span class="hljs-keyword">return</span>  <span class="hljs-comment"># already resumed by an earlier callback</span>
+    answer = <span class="hljs-keyword">await</span> run_turn(session, [Message(role=<span class="hljs-string">&quot;user&quot;</span>, contents=decisions)])
+    <span class="hljs-keyword">if</span> answer <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;session <span class="hljs-subst">{session_id}</span>: <span class="hljs-subst">{answer}</span>&quot;</span>, flush=<span class="hljs-literal">True</span>)  <span class="hljs-comment"># reply to the customer here</span></code></pre></div>
+<hr>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>On 2026-12-22 we ran these files with agent-framework-core 1.29.0, agent-framework-openai 1.19.1 and FastAPI 0.168.4 against a local Impri server and a stub payment API. A scripted OpenAI-compatible server stood in for the model through <code>OPENAI_BASE_URL</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approved in Impri</td>
+<td>Impri&#39;s callback resumed the session in the webhook process: one refund of 12,000 cents, card <code>executed</code></td>
+</tr>
+<tr>
+<td>Amount edited to <code>80.00</code></td>
+<td>One refund of 8,000 cents</td>
+</tr>
+<tr>
+<td>Amount edited to <code>500.00</code> or <code>abc</code></td>
+<td>No refund, card <code>execute_failed</code></td>
+</tr>
+<tr>
+<td>Rejected, or expired</td>
+<td>No refund. In both cases the model got &quot;Error: Tool call invocation was rejected by user.&quot;</td>
+</tr>
+<tr>
+<td>Two refunds in one model turn</td>
+<td>Two cards. After the first approval nothing ran; after the second both refunds ran. With one approved and one rejected: one refund</td>
+</tr>
+<tr>
+<td>Approval sent while the card was still pending</td>
+<td>&quot;not paid: card pending&quot;</td>
+</tr>
+<tr>
+<td>Two callbacks at once</td>
+<td>One resumed the session, the other got a 503. One refund</td>
+</tr>
+<tr>
+<td>Worker killed mid-payment</td>
+<td>The stored session was untouched. Impri&#39;s retry two minutes later found the claim lapsed and resumed it; the payment API returned the first refund for the same key: one refund, card <code>executed</code></td>
+</tr>
+<tr>
+<td>Payment API returned 503</td>
+<td>No refund, card <code>execute_failed</code>, and the model was told</td>
+</tr>
+<tr>
+<td>Wrong secret, old timestamp or changed body</td>
+<td>401</td>
+</tr>
+</tbody></table>
+</div>
+<p>We also tried the framework&#39;s approval alone, without Impri or the claim:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Approval response</th>
+<th>What Agent Framework did</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sent on another session, or made up</td>
+<td>Ignored it with a logged warning; the tool didn&#39;t run</td>
+</tr>
+<tr>
+<td>Sent twice on the same session</td>
+<td>Ran the tool once</td>
+</tr>
+<tr>
+<td>Sent to two copies loaded from one stored session</td>
+<td>Ran the tool twice</td>
+</tr>
+<tr>
+<td>Arguments changed inside the response (12000 → 8000)</td>
+<td>Ran the tool with the original 12000</td>
+</tr>
+<tr>
+<td>Tool called directly with <code>issue_refund.invoke(...)</code></td>
+<td>Ran the tool: <code>approval_mode</code> applies only to calls the model makes</td>
+</tr>
+</tbody></table>
+</div>
+<hr>
+<h2 id="what-to-keep-when-you-adapt-it">What to keep when you adapt it</h2>
+<ul>
+<li><strong>Read edits from the card.</strong> The framework runs the arguments it recorded, so a lower amount has to come from Impri&#39;s <code>payload</code>, as the tool does here.</li>
+<li><strong>Claim before you resume.</strong> The framework&#39;s check lives in the session object, so it can&#39;t see another process. Set <code>LEASE</code> longer than your slowest turn; a retry that arrives earlier gets a 503, and Impri&#39;s next one comes about 5 minutes later. If a turn outlives it anyway, the card id as the payment&#39;s idempotency key still keeps it to one refund, provided your payment API honours that key.</li>
+<li><strong>Don&#39;t send a new user message to a waiting session.</strong> <code>ask.py</code> refuses to, because saving that turn would overwrite the stored requests.</li>
+<li><strong>Cover the gap after <code>save()</code>.</strong> If a process dies after storing the session and before opening the cards, nobody gets asked. Running <code>ask.py</code> for that ticket again opens the missing cards; in production, do the same from a scheduled check.</li>
+<li><strong>Tell the customer why, if it matters.</strong> <code>False</code> carries no reason. To tell a rejection from an expiry, read the card&#39;s <code>status</code>.</li>
+</ul>
+<p>Impri never runs the refund. It holds the card, notifies the approver, records the decision and your result, and retries a webhook that fails.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-microsoft-agent-framework" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>actions</code> scope and copy the webhook secret (<code>GET /v1/project</code> with an admin key returns <code>webhook_secret</code>). Run <code>pip install agent-framework-openai fastapi uvicorn httpx</code>, set <code>IMPRI_API_KEY</code>, <code>IMPRI_WEBHOOK_SECRET</code>, <code>PUBLIC_URL</code>, <code>PAYMENTS_URL</code> and <code>OPENAI_API_KEY</code>, and start <code>uvicorn webhook:app --port 8787</code>. Then, in the same directory (both processes use <code>sessions.db</code>), run <code>python ask.py ticket-4411 &quot;Refund order A-1001, 120 dollars, it arrived broken&quot;</code> and approve the card in your inbox. To keep everything on your machine, <a href="self-hosting">self-host Impri</a> and set <code>IMPRI_URL</code>.</p>
+<p>Still on an older Microsoft framework? See <a href="human-in-the-loop-semantic-kernel">Semantic Kernel</a> and <a href="human-approval-autogen-agents">AutoGen</a>. For how other frameworks pause, see <a href="hitl-tools-for-llm-agents-compared">human-in-the-loop tools compared</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -235,10 +544,10 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/hitl-tools-for-llm-agents-compared">Human-in-the-Loop Tools for AI Agents, Compared</a></li>
 <li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
-<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
-<li><a href="../docs/how-to-pause-an-ai-agent-for-human-input">How to Pause an AI Agent for Human Input</a></li>
+<li><a href="../docs/human-approval-for-ai-agent-app-store-submissions">Human Approval for AI Agent App Store and Play Store Submissions</a></li>
+<li><a href="../docs/human-in-the-loop-agentspan-and-durable-agent-runtimes">Human-in-the-Loop for Durable Agent Runtimes: Pause, Approve, Resume</a></li>
+<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
   </ul>
 </nav>
   </main>
@@ -310,11 +619,14 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#what-agent-framework-gives-you-and-what-it-doesn39t">What Agent Framework gives you, and what it doesn't</a></li>
-<li class="ptoc-h2"><a href="#wrapping-a-sensitive-tool-call">Wrapping a sensitive tool call</a></li>
-<li class="ptoc-h2"><a href="#why-this-matters-more-with-planning-agents">Why this matters more with planning agents</a></li>
-<li class="ptoc-h2"><a href="#handling-rejection-and-expiry">Handling rejection and expiry</a></li>
-<li class="ptoc-h2"><a href="#what-impri-isn39t-doing-here">What Impri isn't doing here</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#how-tool-approval-works-in-agent-framework">How tool approval works in Agent Framework</a></li>
+<li class="ptoc-h2"><a href="#open-one-impri-card-per-approval-request">Open one Impri card per approval request</a></li>
+<li class="ptoc-h2"><a href="#store-the-session-not-just-the-question">Store the session, not just the question</a></li>
+<li class="ptoc-h2"><a href="#the-tool-pays-only-for-an-approved-card">The tool pays only for an approved card</a></li>
+<li class="ptoc-h2"><a href="#the-webhook-resumes-the-run">The webhook resumes the run</a></li>
+<li class="ptoc-h2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li>
+<li class="ptoc-h2"><a href="#what-to-keep-when-you-adapt-it">What to keep when you adapt it</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
