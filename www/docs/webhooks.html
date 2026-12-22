@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/webhooks">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Webhooks","description":"When a human approves or rejects an action in the Impri inbox, you can receive the decision in two ways: a webhook pushed to your server, or polling from your…","url":"https://impri.dev/docs/webhooks","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Webhooks"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Webhooks","description":"When a human approves or rejects an action in the Impri inbox, you can receive the decision in two ways: a webhook pushed to your server, or polling from your…","url":"https://impri.dev/docs/webhooks","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Webhooks"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Webhooks</span>
     </nav>
     <h1>Webhooks</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>When a human approves or rejects an action in the Impri inbox, you can receive the decision in two ways: a webhook pushed to your server, or polling from your agent. Both are always available — they are not mutually exclusive.</p>
 <hr>
 <h2 id="overview">Overview</h2>
@@ -176,7 +176,7 @@ pre code.hljs{display:block;overflow-x:auto}
   }&#x27;</span></code></pre></div>
 <p>Impri POSTs to <code>https://your-agent.example.com/impri/webhook</code> once after the action is created and again when a human decides it or it expires. An action that a <a href="rules">rule</a> decides on creation gets only the first delivery, which already carries the verdict.</p>
 <h3 id="restrictions-on-callback-urls">Restrictions on callback URLs</h3>
-<p>For security, <code>callback_url</code> must be an <code>http://</code> or <code>https://</code> URL. <code>javascript:</code> and <code>data:</code> schemes are rejected. By default the SSRF guard also blocks URLs that resolve to private IP ranges (RFC 1918, loopback, link-local) — this protects against an agent being manipulated into sending secrets to an internal service. On an isolated intranet deployment you can opt out by setting <code>IMPRI_ALLOW_PRIVATE_TARGETS=1</code> in the server environment.</p>
+<p>For security, <code>callback_url</code> must be an <code>http://</code> or <code>https://</code> URL. <code>javascript:</code> and <code>data:</code> schemes are rejected. Give the final address: a delivery answered with a redirect is not followed and counts as failed. By default the SSRF guard also blocks URLs that resolve to private IP ranges (RFC 1918, loopback, link-local) — this protects against an agent being manipulated into sending secrets to an internal service. On an isolated intranet deployment you can opt out by setting <code>IMPRI_ALLOW_PRIVATE_TARGETS=1</code> in the server environment.</p>
 <hr>
 <h2 id="webhook-payload">Webhook payload</h2>
 <p>Impri sends a POST with <code>Content-Type: application/json</code>. The body is always a JSON object:</p>

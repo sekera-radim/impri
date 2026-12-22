@@ -72,7 +72,7 @@
   <url><loc>https://impri.dev/docs/how-to-get-human-approval-into-your-coding-agent</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-pause-an-ai-agent-for-human-input</loc><lastmod>2026-11-20</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-review-ai-content-before-it-goes-out</loc><lastmod>2026-08-20</lastmod></url>
-  <url><loc>https://impri.dev/docs/how-to-test-an-ai-agent-approval-flow</loc><lastmod>2026-11-06</lastmod></url>
+  <url><loc>https://impri.dev/docs/how-to-test-an-ai-agent-approval-flow</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-agno-agents</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-amazon-bedrock-agentcore</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-autogen-agents</loc><lastmod>2026-12-10</lastmod></url>
@@ -178,8 +178,8 @@
   <url><loc>https://impri.dev/docs/review-ai-agent-decisions-before-they-happen</loc><lastmod>2026-08-01</lastmod></url>
   <url><loc>https://impri.dev/docs/rules</loc><lastmod>2026-11-14</lastmod></url>
   <url><loc>https://impri.dev/docs/safe-autonomy-for-ai-agents</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://impri.dev/docs/sdk-python</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://impri.dev/docs/sdk-typescript</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://impri.dev/docs/sdk-python</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://impri.dev/docs/sdk-typescript</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://impri.dev/docs/self-hosting</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/slack-approval</loc><lastmod>2026-12-11</lastmod></url>
@@ -192,7 +192,7 @@
   <url><loc>https://impri.dev/docs/watcher-presets</loc><lastmod>2026-07-11</lastmod></url>
   <url><loc>https://impri.dev/docs/web-push-notifications-for-agent-approvals</loc><lastmod>2026-08-16</lastmod></url>
   <url><loc>https://impri.dev/docs/web-push</loc><lastmod>2026-07-11</lastmod></url>
-  <url><loc>https://impri.dev/docs/webhooks</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://impri.dev/docs/webhooks</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-an-approval-inbox</loc><lastmod>2026-09-01</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-an-mcp-approval-server</loc><lastmod>2026-11-19</lastmod></url>
   <url><loc>https://impri.dev/docs/what-is-human-in-the-loop-for-ai-agents</loc><lastmod>2026-12-14</lastmod></url>
