@@ -14,6 +14,7 @@ import {
   ResultBody,
   ListActionsQuery,
   BulkDecisionBody,
+  isSafeFieldPath,
 } from '../schemas.js';
 
 function serializeAction(row: Record<string, unknown>) {
@@ -524,7 +525,8 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
     // Editable whitelist validation — fail-closed: any unknown key is rejected (PLAYBOOK A3)
     const editableList = JSON.parse(action.editable as string) as string[];
     const edited = body.edited ?? {};
-    const invalidKeys = Object.keys(edited).filter(k => !editableList.includes(k));
+    // isSafeFieldPath again: a card stored before creation checked it may list such a path.
+    const invalidKeys = Object.keys(edited).filter(k => !editableList.includes(k) || !isSafeFieldPath(k));
     if (invalidKeys.length > 0) {
       return reply.status(422).send({
         error: 'Unprocessable Entity',
@@ -561,7 +563,8 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
           const parts = field.split('.').slice(1); // strip the leading 'payload' segment
           let node: Record<string, unknown> = payloadClone;
           for (let i = 0; i < parts.length - 1; i++) {
-            if (typeof node[parts[i]] !== 'object' || node[parts[i]] === null) {
+            // Own fields only: an inherited one (constructor, …) is shared by the whole process.
+            if (!Object.hasOwn(node, parts[i]) || typeof node[parts[i]] !== 'object' || node[parts[i]] === null) {
               node[parts[i]] = {};
             }
             node = node[parts[i]] as Record<string, unknown>;

@@ -263,6 +263,10 @@ export async function createApp(db: Db, reporter: ErrorReporter = errorReporter)
     done();
   });
 
+  // A request without a key has no identity of its own accord, not by the absence of a property:
+  // without this, `request.apiKey` would fall through to whatever a prototype holds.
+  app.decorateRequest('apiKey', undefined);
+
   // Auth preHandler: extract and verify Bearer key.
   app.addHook('preHandler', async (request, reply) => {
     // Internal fast lane: the /mcp endpoint re-enters these same routes via
