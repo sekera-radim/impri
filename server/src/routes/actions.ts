@@ -749,8 +749,8 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
     }
 
     db.prepare(
-      "INSERT INTO audit_log (project_id, action_id, event, data, created_at) VALUES (?, ?, ?, ?, ?)",
-    ).run(key.projectId, action.id, `action.${body.status}`, JSON.stringify({ detail: body.detail }), now);
+      "INSERT INTO audit_log (project_id, action_id, event, actor, data, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(key.projectId, action.id, `action.${body.status}`, key.keyId, JSON.stringify({ detail: body.detail }), now);
 
     request.log.info({ event: 'action.result', action_id: action.id, status: body.status });
 

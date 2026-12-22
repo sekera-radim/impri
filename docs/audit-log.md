@@ -62,8 +62,8 @@ The audit trail stays intact; only the PII disappears.
 | `action.approved` | Yes — `actions.ts:580` (single) / `actions.ts:388` (bulk) | set | key ID (API/web) or human name (chat) | — |
 | `action.rejected` | Yes — same locations | set | key ID (API/web) or human name (chat) | — |
 | `action.expired` | Yes — `webhooks.ts:176`, atomically with the status UPDATE | set | NULL (system) | — |
-| `action.executed` | Yes — `actions.ts:650` | set | NULL | `{detail}` |
-| `action.execute_failed` | Yes — `actions.ts:650` | set | NULL | `{detail}` |
+| `action.executed` | Yes — `actions.ts:752` | set | key ID of the key that reported it (NULL before 22 December 2026) | `{detail}` |
+| `action.execute_failed` | Yes — `actions.ts:752` | set | key ID of the key that reported it (NULL before 22 December 2026) | `{detail}` |
 
 The `channel` column on decision events distinguishes `api` (single decision),
 `web` (single decision via inbox), `bulk-api`, `bulk-web`, and the chat channels
