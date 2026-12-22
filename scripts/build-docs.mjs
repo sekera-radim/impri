@@ -589,6 +589,7 @@ ${HLJS_CSS}
 ${DOCS_CSS}
 .nav-links .active-nav{color:var(--text)!important}
 </style>
+<script src="/source.js" defer></script>
 </head>
 <body>
 <div class="bg-aurora"></div>
@@ -668,6 +669,7 @@ ${FAVICON_LINKS}
 ${DOCS_CSS}
 .nav-links .active-nav{color:var(--text)!important}
 </style>
+<script src="/source.js" defer></script>
 </head>
 <body>
 <div class="bg-aurora"></div>
