@@ -120,7 +120,7 @@ const action = await client.createAction({
 // action.id, action.status === 'pending', action.inbox_url, action.expires_at
 ```
 
-Requires `actions` scope. Rate-limited to **60 POST/min per key**.
+Requires `propose` (or `actions`) scope. Rate-limited to **60 POST/min per key**.
 
 Returns `201` on a new action and `200` when an existing one is found via `idempotency_key` or a soft-duplicate (same `kind`, `title`, `preview`, `payload`, `target_url` and `editable`, already pending). Check `action.duplicate_of` to distinguish — if set, it holds the original action's id.
 
@@ -421,7 +421,7 @@ Applies all standard guards: rate limit, tier watcher-count quota, SSRF validati
 // Create a key
 const created = await client.createKey({
   name: 'my-agent',
-  scopes: ['actions'],  // 'actions' | 'watch' | 'admin' (admin implies others)
+  scopes: ['propose'],  // 'propose' | 'actions' | 'watch' | 'admin' (admin implies others)
 })
 console.log(created.key)  // raw im_... value — returned ONCE, store immediately
 

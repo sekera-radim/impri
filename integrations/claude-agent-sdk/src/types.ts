@@ -219,7 +219,7 @@ export interface ListWatchersParams {
 
 // ─── API keys ─────────────────────────────────────────────────────────────────
 
-export type KeyScope = "actions" | "watch" | "admin";
+export type KeyScope = "propose" | "actions" | "watch" | "admin";
 
 export interface ApiKey {
   id: string;

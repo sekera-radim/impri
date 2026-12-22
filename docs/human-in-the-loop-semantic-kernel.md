@@ -192,4 +192,4 @@ Impri stores the card, notifies the reviewer and records who approved or rejecte
 
 ## Next step
 
-[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key with the `actions` scope, set `IMPRI_API_KEY` and ask your agent to email someone: the card appears in your inbox. To keep everything on your machine, follow [Self-hosting](self-hosting.md) and use `http://localhost:8484/` as the base address.
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key with the `propose` scope, set `IMPRI_API_KEY` and ask your agent to email someone: the card appears in your inbox. To keep everything on your machine, follow [Self-hosting](self-hosting.md) and use `http://localhost:8484/` as the base address.

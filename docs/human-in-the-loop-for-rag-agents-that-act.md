@@ -113,4 +113,4 @@ Impri doesn't retrieve, rank or verify anything, and it can't tell whether a sou
 
 ## Next step
 
-[Self-host Impri](quickstart.md) with `docker compose`, or [start free on the cloud](https://app.impri.dev/?signup=1) and [create an `actions`-scoped key](api-keys.md) for the agent. Then set up [notifications](notifications.md) so a waiting reply reaches whoever is on support duty.
+[Self-host Impri](quickstart.md) with `docker compose`, or [start free on the cloud](https://app.impri.dev/?signup=1) and [create a `propose`-scoped key](api-keys.md) for the agent. Then set up [notifications](notifications.md) so a waiting reply reaches whoever is on support duty.

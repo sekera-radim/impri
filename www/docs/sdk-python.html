@@ -183,8 +183,12 @@ client = ImpriClient(
 </tr>
 </thead>
 <tbody><tr>
+<td><code>propose</code></td>
+<td>Create, list, get, report result, await decision. Cannot decide</td>
+</tr>
+<tr>
 <td><code>actions</code></td>
-<td>Create, list, get, decide, report result, await decision</td>
+<td>Everything in <code>propose</code>, plus decide</td>
 </tr>
 <tr>
 <td><code>watch</code></td>
@@ -192,7 +196,7 @@ client = ImpriClient(
 </tr>
 <tr>
 <td><code>admin</code></td>
-<td>Keys CRUD, project read/write, export/erase, rotate secret — implies <code>actions</code> + <code>watch</code></td>
+<td>Keys CRUD, project read/write, export/erase, rotate secret — implies <code>propose</code> + <code>actions</code> + <code>watch</code></td>
 </tr>
 </tbody></table>
 </div>
@@ -212,7 +216,7 @@ client = ImpriClient(
     editable=[<span class="hljs-string">&quot;preview.body&quot;</span>],
 )
 <span class="hljs-comment"># action.id, action.status == &quot;pending&quot;, action.inbox_url, action.expires_at</span></code></pre></div>
-<p>The call requires <code>actions</code> scope and is rate-limited to <strong>60 POST/min per key</strong>.</p>
+<p>The call requires <code>propose</code> (or <code>actions</code>) scope and is rate-limited to <strong>60 POST/min per key</strong>.</p>
 <p><code>create_action</code> returns 201 on a new action and 200 when an existing action is found via <code>idempotency_key</code> match or a soft-duplicate (same <code>kind</code>, <code>title</code>, <code>preview</code>, <code>payload</code>, <code>target_url</code> and <code>editable</code>, already pending). Check <code>action.duplicate_of</code> to tell which case you are in — if set, the action was a duplicate and the field holds the original action&#39;s id.</p>
 <p><code>editable</code> is a list of dot-path field names the reviewer may change before approving (<code>&quot;preview.body&quot;</code> is the common one). An empty list means the reviewer cannot edit — they can only approve or reject as-is.</p>
 <h3 id="getaction"><code>get_action</code></h3>
@@ -417,7 +421,7 @@ watcher = client.create_watcher_from_preset(
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># Create a key</span>
 created = <span class="hljs-keyword">await</span> client.create_key(
     name=<span class="hljs-string">&quot;my-agent&quot;</span>,
-    scopes=[<span class="hljs-string">&quot;actions&quot;</span>],   <span class="hljs-comment"># actions | watch | admin (admin implies the others)</span>
+    scopes=[<span class="hljs-string">&quot;propose&quot;</span>],   <span class="hljs-comment"># propose | actions | watch | admin (admin implies the others)</span>
 )
 <span class="hljs-comment"># created.key is the raw im_... value — returned ONCE, store immediately</span>
 <span class="hljs-built_in">print</span>(created.key)

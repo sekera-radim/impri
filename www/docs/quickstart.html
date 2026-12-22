@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/quickstart">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Quickstart","description":"From zero to your first approved action in under 5 minutes.","url":"https://impri.dev/docs/quickstart","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-16","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Quickstart"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Quickstart","description":"From zero to your first approved action in under 5 minutes.","url":"https://impri.dev/docs/quickstart","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Quickstart"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Quickstart</span>
     </nav>
     <h1>Quickstart</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-16">2026-12-16</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>From zero to your first approved action in under 5 minutes.</p>
 <p>Two ways to run Impri — pick one:</p>
 <ul>
@@ -177,7 +177,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <span class="hljs-punctuation">}</span></code></pre></div>
 <p>Save both — the key is shown once. (Prefer clicking through instead? Go to <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fquickstart" target="_blank" rel="noopener">app.impri.dev</a> and use the <strong>Create an API key</strong> button — same result.)</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-built_in">export</span> AGENT_KEY=<span class="hljs-string">&quot;im_&lt;your-key-from-the-response&gt;&quot;</span></code></pre></div>
-<p>This key has full <code>admin</code> scope, which is fine to start. Once you&#39;re wiring up a real agent, create a narrower <code>actions</code>-scoped key instead — see <a href="api-keys">API keys & scopes</a>.</p>
+<p>This key has full <code>admin</code> scope, which is fine to start. Once you&#39;re wiring up a real agent, create a <code>propose</code>-scoped key instead: it can submit actions and read decisions, but not approve them — see <a href="api-keys">API keys & scopes</a>.</p>
 <h3 id="2-submit-an-action-for-approval">2. Submit an action for approval</h3>
 <p>Your agent pushes an action to the inbox. This is the single call your agent makes before doing anything consequential:</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">ACTION=$(curl -s -X POST https://api.impri.dev/v1/actions \
@@ -308,11 +308,11 @@ docker compose up -d</code></pre></div>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">docker compose logs server | grep <span class="hljs-string">&quot;Admin API Key&quot;</span></code></pre></div>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-built_in">export</span> ADMIN_KEY=<span class="hljs-string">&quot;im_&lt;your-key-from-the-log&gt;&quot;</span></code></pre></div>
 <h3 id="2-create-an-api-key-for-your-agent">2. Create an API key for your agent</h3>
-<p>The bootstrap key has <code>admin</code> scope. Create a dedicated key with <code>actions</code> scope for your agent so you can rotate it independently:</p>
+<p>The bootstrap key has <code>admin</code> scope. Create a dedicated key with <code>propose</code> scope for your agent: it can submit actions and read the decision, but it cannot approve its own request, and you can rotate it independently:</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s -X POST http://localhost:8484/v1/keys \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$ADMIN_KEY</span>&quot;</span> \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;my-agent&quot;, &quot;scopes&quot;: [&quot;actions&quot;]}&#x27;</span> | <span class="hljs-built_in">tee</span> /dev/stderr | jq .key</code></pre></div>
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;my-agent&quot;, &quot;scopes&quot;: [&quot;propose&quot;]}&#x27;</span> | <span class="hljs-built_in">tee</span> /dev/stderr | jq .key</code></pre></div>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-built_in">export</span> AGENT_KEY=<span class="hljs-string">&quot;im_&lt;agent-key&gt;&quot;</span></code></pre></div>
 <h3 id="36-push-approve-poll-execute">3–6. Push, approve, poll, execute</h3>
 <p>Same as the cloud steps above, just swap <code>https://api.impri.dev</code> for <code>http://localhost:8484</code> and <code>https://app.impri.dev</code> for <code>http://localhost:8080</code>:</p>

@@ -160,4 +160,4 @@ Impri stores the request, notifies whoever is on duty, records the decision and 
 
 ## Next step
 
-[Self-host Impri](quickstart.md) with `docker compose`, or [start free on the cloud](https://app.impri.dev/?signup=1) and [create an `actions`-scoped key](api-keys.md). Then read [webhooks](webhooks.md) for the signing secret and retries, and set up [notifications](notifications.md) so the request reaches whoever is on support duty.
+[Self-host Impri](quickstart.md) with `docker compose`, or [start free on the cloud](https://app.impri.dev/?signup=1) and [create a `propose`-scoped key](api-keys.md). Then read [webhooks](webhooks.md) for the signing secret and retries, and set up [notifications](notifications.md) so the request reaches whoever is on support duty.

@@ -41,7 +41,7 @@ NEW items on the next run.
 - Impri API key with **`watch` scope** (admin scope also works)
 - Running Impri instance
 
-To also read inbox actions, the same key needs `actions` scope too, or use
+To also read inbox actions, the same key needs `propose` scope too, or use
 separate keys. Admin scope covers everything.
 
 ## Quick start

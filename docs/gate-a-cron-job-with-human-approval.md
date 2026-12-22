@@ -132,7 +132,7 @@ IMPRI_API_KEY=im_...
 */10 7-18 * * 1  flock -n /tmp/weekly-newsletter.lock /opt/jobs/venv/bin/python /opt/jobs/weekly_newsletter.py
 ```
 
-Every call in the script needs only the `actions` scope, so give the job a key with nothing else. `expires_in` of 10 hours closes a card proposed at 07:00 at 17:00; the runs after that find it `expired` and leave the week alone.
+Every call in the script needs only the `propose` scope, so give the job a key with nothing else. `expires_in` of 10 hours closes a card proposed at 07:00 at 17:00; the runs after that find it `expired` and leave the week alone.
 
 ---
 
@@ -171,4 +171,4 @@ Size the window to how long the side effect is still worth doing. Impri accepts 
 
 ## Next step
 
-Run the script against your own inbox. [Self-host Impri](quickstart.md) with `docker compose` and set `IMPRI_BASE_URL` to your server, or [start free on the cloud](https://app.impri.dev/?signup=1) and [create an `actions`-scoped key](api-keys.md). Then set up [notifications](notifications.md) so the Monday card reaches your phone.
+Run the script against your own inbox. [Self-host Impri](quickstart.md) with `docker compose` and set `IMPRI_BASE_URL` to your server, or [start free on the cloud](https://app.impri.dev/?signup=1) and [create a `propose`-scoped key](api-keys.md). Then set up [notifications](notifications.md) so the Monday card reaches your phone.

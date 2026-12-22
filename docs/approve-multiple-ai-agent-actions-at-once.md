@@ -77,4 +77,4 @@ Bulk-decision does not look at the actions' content and decide for you — it st
 
 ## Next step
 
-Get a key with the `actions` scope from the [quickstart](quickstart.md), then try bulk-decision against a few test actions before pointing a script at a real backlog.
+Create a key with the `actions` scope ([API keys](api-keys.md)); the quickstart's `propose` key gets `403` on bulk-decision. Then try it against a few test actions before pointing a script at a real backlog.

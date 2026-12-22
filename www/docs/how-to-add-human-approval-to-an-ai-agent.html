@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Add Human Approval to an AI Agent","description":"Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.","url":"https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"How to Add Human Approval to an AI Agent"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Add Human Approval to an AI Agent","description":"Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.","url":"https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"How to Add Human Approval to an AI Agent"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>How to Add Human Approval to an AI Agent</span>
     </nav>
     <h1>How to Add Human Approval to an AI Agent</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-14">2026-12-14</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.</p>
 <p>AI agents are great at drafting but bad at knowing when to stop. Code first, the reasoning behind it further down.</p>
 <hr>
@@ -346,8 +346,8 @@ curl -X POST https://api.impri.dev/v1/actions/<span class="hljs-variable">$ACTIO
 <hr>
 <h2 id="security-considerations">Security considerations</h2>
 <p><strong>Rate limit</strong>: <code>POST /v1/actions</code> is rate-limited to 60 requests per minute per API key. An agent caught in a loop will be throttled.</p>
-<p><strong>Prompt injection from external sources</strong>: if your agent reads from RSS, web pages, or social media before constructing the action, those sources may contain adversarial instructions. Impri does not interpret action content — it presents it to you visually as a card. But you should still treat any external text as data, not instructions, in your agent&#39;s system prompt. Put <code>untrusted: true</code> in the payload so the inbox shows that text as plain text, and keep the decision out of the agent&#39;s reach: an <code>actions</code> key can approve cards too. <a href="prevent-prompt-injection-from-executing-actions">Preventing prompt injection from executing actions</a> shows an executor that checks who approved.</p>
-<p><strong>Scopes</strong>: use the minimum scope your key needs. A key used only for actions approval needs <code>actions</code> scope, not <code>admin</code>. Create separate keys for watchers (<code>watch</code> scope) if you use those.</p>
+<p><strong>Prompt injection from external sources</strong>: if your agent reads from RSS, web pages, or social media before constructing the action, those sources may contain adversarial instructions. Impri does not interpret action content — it presents it to you visually as a card. But you should still treat any external text as data, not instructions, in your agent&#39;s system prompt. Put <code>untrusted: true</code> in the payload so the inbox shows that text as plain text, and keep the decision out of the agent&#39;s reach: give it a <code>propose</code> key, because an <code>actions</code> key can approve cards too. <a href="prevent-prompt-injection-from-executing-actions">Preventing prompt injection from executing actions</a> shows an executor that checks who approved.</p>
+<p><strong>Scopes</strong>: use the minimum scope your key needs. An agent that submits actions and waits for the decision needs <code>propose</code> scope, not <code>actions</code> or <code>admin</code>. Create separate keys for watchers (<code>watch</code> scope) if you use those.</p>
 
     
     

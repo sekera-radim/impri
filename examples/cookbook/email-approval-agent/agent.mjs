@@ -9,7 +9,7 @@
 //   IMPRI_API_KEY=im_xxx node agent.mjs
 //   IMPRI_API_KEY=im_xxx IMPRI_BASE_URL=https://api.impri.dev node agent.mjs
 //
-// Required scope: actions
+// Required scope: propose
 
 const API_KEY = process.env.IMPRI_API_KEY;
 const BASE = (process.env.IMPRI_BASE_URL ?? 'http://localhost:8484').replace(/\/+$/, '');

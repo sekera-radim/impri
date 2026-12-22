@@ -38,7 +38,7 @@ Save both — the key is shown once. (Prefer clicking through instead? Go to [ap
 export AGENT_KEY="im_<your-key-from-the-response>"
 ```
 
-This key has full `admin` scope, which is fine to start. Once you're wiring up a real agent, create a narrower `actions`-scoped key instead — see [API keys & scopes](api-keys.md).
+This key has full `admin` scope, which is fine to start. Once you're wiring up a real agent, create a `propose`-scoped key instead: it can submit actions and read decisions, but not approve them — see [API keys & scopes](api-keys.md).
 
 ### 2. Submit an action for approval
 
@@ -211,13 +211,13 @@ export ADMIN_KEY="im_<your-key-from-the-log>"
 
 ### 2. Create an API key for your agent
 
-The bootstrap key has `admin` scope. Create a dedicated key with `actions` scope for your agent so you can rotate it independently:
+The bootstrap key has `admin` scope. Create a dedicated key with `propose` scope for your agent: it can submit actions and read the decision, but it cannot approve its own request, and you can rotate it independently:
 
 ```bash
 curl -s -X POST http://localhost:8484/v1/keys \
   -H "Authorization: Bearer $ADMIN_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"name": "my-agent", "scopes": ["actions"]}' | tee /dev/stderr | jq .key
+  -d '{"name": "my-agent", "scopes": ["propose"]}' | tee /dev/stderr | jq .key
 ```
 
 ```bash

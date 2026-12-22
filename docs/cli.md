@@ -406,17 +406,17 @@ List all API keys: prefix, scopes, `created_at`, `last_used_at`, and revocation 
 ### `impri keys create`
 
 ```
-impri keys create --name <name> --scopes <actions|watch|admin>[,...]
+impri keys create --name <name> --scopes <propose|actions|watch|admin>[,...]
 ```
 
 Create a new API key (`POST /v1/keys`) and print the raw `im_...` value **exactly once**. The CLI displays the key prominently and warns it will not be shown again.
 
 ```bash
-# Per-agent key with minimal scope
-impri keys create --name "deploy-agent" --scopes actions
+# Per-agent key: submits and reads actions, cannot approve them
+impri keys create --name "deploy-agent" --scopes propose
 
 # Ops bot that can also manage watchers
-impri keys create --name "ops-bot" --scopes actions,watch
+impri keys create --name "ops-bot" --scopes propose,watch
 ```
 
 ---

@@ -40,13 +40,13 @@ On first start the server prints a bootstrap admin key to its log, once — only
 docker compose logs server | grep "Admin API Key"
 ```
 
-Don't hand that admin key to an agent. Create a key limited to the `actions` scope for it instead:
+Don't hand that admin key to an agent. Create a key limited to the `propose` scope for it instead:
 
 ```bash
 curl -X POST http://localhost:8484/v1/keys \
   -H "Authorization: Bearer $IMPRI_ADMIN_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"name": "agent", "scopes": ["actions"]}'
+  -d '{"name": "agent", "scopes": ["propose"]}'
 ```
 
 The agent sends that key in the `Authorization: Bearer im_...` header, the same way it would with the cloud. For the full environment variable reference, `BASE_URL` behind a reverse proxy and production hardening, see [self-hosting](self-hosting.md).

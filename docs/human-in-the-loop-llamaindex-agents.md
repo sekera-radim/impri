@@ -180,7 +180,7 @@ The last row is why the agent sets `allow_parallel_tool_calls=False`. When the m
 
 ## What Impri does here
 
-Impri stores the card, notifies your reviewers, keeps their edit and decision, and records the result. It never reads or writes your wiki: `publish_to_wiki` is your code and runs only after the tool has read `approved` from Impri. An agent key needs only the `actions` scope. Replayed POSTs pass the same checks as new cards: they count toward the 60 requests per minute per key, and on Impri Cloud, once a project has used its plan's monthly approvals, they get a 402, which the tool raises as an error instead of publishing.
+Impri stores the card, notifies your reviewers, keeps their edit and decision, and records the result. It never reads or writes your wiki: `publish_to_wiki` is your code and runs only after the tool has read `approved` from Impri. An agent key needs only the `propose` scope. Replayed POSTs pass the same checks as new cards: they count toward the 60 requests per minute per key, and on Impri Cloud, once a project has used its plan's monthly approvals, they get a 402, which the tool raises as an error instead of publishing.
 
 ## Next step
 

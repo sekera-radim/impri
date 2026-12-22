@@ -49,9 +49,9 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 401) {
-          loginError.value = 'Invalid API key — make sure it starts with im_ and has the "actions" scope.'
+          loginError.value = 'Invalid API key — make sure it starts with im_ and was not revoked.'
         } else if (err.status === 403) {
-          loginError.value = 'This API key does not have the "actions" scope required for the inbox.'
+          loginError.value = 'This API key cannot read actions. Sign in with an "actions" or "admin" key to review and decide.'
         } else {
           loginError.value = `Server error (${err.status}): ${err.message}`
         }

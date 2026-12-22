@@ -24,7 +24,7 @@ Five nodes cover the whole loop:
 | HTTP Request | `GET /v1/actions/:id` — checks status |
 | IF | Branches on `status`: loop back to Wait if `pending`, continue if not |
 
-Set `Authorization: Bearer im_<key>` once as an n8n **Header Auth** credential and reuse it on both HTTP Request nodes. A key scoped to `actions` only is enough — this workflow never needs `admin`.
+Set `Authorization: Bearer im_<key>` once as an n8n **Header Auth** credential and reuse it on both HTTP Request nodes. A key scoped to `propose` only is enough — this workflow never needs `admin`.
 
 ## Building the request in a Code node
 

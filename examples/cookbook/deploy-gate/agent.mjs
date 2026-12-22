@@ -12,7 +12,7 @@
 // Optional env (to simulate reading from CI):
 //   GIT_SHA=abc1234  GIT_BRANCH=main  DEPLOY_ENV=production
 //
-// Required scope: actions
+// Required scope: propose
 
 const API_KEY = process.env.IMPRI_API_KEY;
 const BASE = (process.env.IMPRI_BASE_URL ?? 'http://localhost:8484').replace(/\/+$/, '');

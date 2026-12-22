@@ -313,7 +313,7 @@ export class ImpriClient {
    *
    * An idempotency_key is auto-generated from the request when omitted, scoped to the current process and UTC calendar day.
    *
-   * Requires 'actions' scope.
+   * Requires 'propose' or 'actions' scope.
    */
   async createAction(params: CreateActionParams): Promise<ActionCreated> {
     const body = {
@@ -347,7 +347,7 @@ export class ImpriClient {
    * Cursor-paginated list of actions for the project, newest first.
    * Pass `autoPaginate: true` to collect all pages automatically.
    *
-   * Requires 'actions' scope.
+   * Requires 'propose' or 'actions' scope.
    */
   async listActions(params: ListActionsParams = {}): Promise<PagedResult<Action>> {
     const { autoPaginate, ...rest } = params
@@ -451,7 +451,7 @@ export class ImpriClient {
    * state to 'executed' or 'execute_failed'. Always call this — it closes the
    * audit loop in the inbox.
    *
-   * Requires 'actions' scope. Throws ImpriConflict if action is not 'approved'.
+   * Requires 'propose' or 'actions' scope. Throws ImpriConflict if action is not 'approved'.
    */
   async reportResult(
     actionId: string,

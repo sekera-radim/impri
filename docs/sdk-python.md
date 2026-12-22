@@ -35,9 +35,10 @@ Every request carries `Authorization: Bearer im_<key>`. Key scopes are enforced 
 
 | Scope | What it covers |
 |-------|----------------|
-| `actions` | Create, list, get, decide, report result, await decision |
+| `propose` | Create, list, get, report result, await decision. Cannot decide |
+| `actions` | Everything in `propose`, plus decide |
 | `watch` | Create, list, get, update, delete watchers |
-| `admin` | Keys CRUD, project read/write, export/erase, rotate secret — implies `actions` + `watch` |
+| `admin` | Keys CRUD, project read/write, export/erase, rotate secret — implies `propose` + `actions` + `watch` |
 
 A 403 response means the key exists but lacks the required scope. A 401 means the key is wrong or revoked. Both raise `ImpriUnauthorized`.
 
@@ -62,7 +63,7 @@ action = await client.create_action(
 # action.id, action.status == "pending", action.inbox_url, action.expires_at
 ```
 
-The call requires `actions` scope and is rate-limited to **60 POST/min per key**.
+The call requires `propose` (or `actions`) scope and is rate-limited to **60 POST/min per key**.
 
 `create_action` returns 201 on a new action and 200 when an existing action is found via `idempotency_key` match or a soft-duplicate (same `kind`, `title`, `preview`, `payload`, `target_url` and `editable`, already pending). Check `action.duplicate_of` to tell which case you are in — if set, the action was a duplicate and the field holds the original action's id.
 
@@ -374,7 +375,7 @@ Applies all standard guards: rate limit, tier watcher-count quota, SSRF validati
 # Create a key
 created = await client.create_key(
     name="my-agent",
-    scopes=["actions"],   # actions | watch | admin (admin implies the others)
+    scopes=["propose"],   # propose | actions | watch | admin (admin implies the others)
 )
 # created.key is the raw im_... value — returned ONCE, store immediately
 print(created.key)

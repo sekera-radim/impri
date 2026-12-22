@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/cli">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Impri CLI","description":"The impri CLI runs the Impri approval inbox from a terminal: push actions, watch for new ones, approve or reject them, and manage watchers and API keys.","url":"https://impri.dev/docs/cli","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Impri CLI"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Impri CLI","description":"The impri CLI runs the Impri approval inbox from a terminal: push actions, watch for new ones, approve or reject them, and manage watchers and API keys.","url":"https://impri.dev/docs/cli","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Impri CLI"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Impri CLI</span>
     </nav>
     <h1>Impri CLI</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>The <code>impri</code> CLI runs the Impri approval inbox from a terminal: push actions, watch for new ones, approve or reject them, and manage watchers and API keys.</p>
 <blockquote>
 <p><strong>Status — v0.1, pre-release.</strong> <code>@impri/cli</code> is not on npm yet: build it from a clone of the repository with the steps below (Node 18+). It works against the hosted cloud (<code>api.impri.dev</code>) or a self-hosted instance; <code>impri init --cloud --signup</code> creates a free cloud project and key in one step.</p>
@@ -510,13 +510,13 @@ impri watch add hn-front-page</code></pre></div>
 <p>List all API keys: prefix, scopes, <code>created_at</code>, <code>last_used_at</code>, and revocation status. Raw key values are never returned by the server after creation.</p>
 <hr>
 <h3 id="impri-keys-create"><code>impri keys create</code></h3>
-<div class="code-block"><pre><code class="hljs">impri keys create --name &lt;name&gt; --scopes &lt;actions|watch|admin&gt;[,...]</code></pre></div>
+<div class="code-block"><pre><code class="hljs">impri keys create --name &lt;name&gt; --scopes &lt;propose|actions|watch|admin&gt;[,...]</code></pre></div>
 <p>Create a new API key (<code>POST /v1/keys</code>) and print the raw <code>im_...</code> value <strong>exactly once</strong>. The CLI displays the key prominently and warns it will not be shown again.</p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Per-agent key with minimal scope</span>
-impri keys create --name <span class="hljs-string">&quot;deploy-agent&quot;</span> --scopes actions
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Per-agent key: submits and reads actions, cannot approve them</span>
+impri keys create --name <span class="hljs-string">&quot;deploy-agent&quot;</span> --scopes propose
 
 <span class="hljs-comment"># Ops bot that can also manage watchers</span>
-impri keys create --name <span class="hljs-string">&quot;ops-bot&quot;</span> --scopes actions,watch</code></pre></div>
+impri keys create --name <span class="hljs-string">&quot;ops-bot&quot;</span> --scopes propose,watch</code></pre></div>
 <hr>
 <h3 id="impri-keys-revoke-ltkey-idgt"><code>impri keys revoke &lt;key-id&gt;</code></h3>
 <div class="code-block"><pre><code class="hljs">impri keys revoke &lt;key-id&gt; [--yes]</code></pre></div>

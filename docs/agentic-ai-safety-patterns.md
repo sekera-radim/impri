@@ -23,7 +23,7 @@ This doesn't replace approval — it bounds the damage a misconfigured or compro
 
 ## Pattern 2 — Least-privilege credentials, not one shared key
 
-An agent that reads Terraform plans doesn't need a key that can also apply them. An agent that drafts an action doesn't need the scope that executes it. Split credentials by what the agent actually does, and prefer short-lived, narrowly scoped tokens over one admin key reused everywhere. If you're using Impri for the approval step itself, give the agent an `actions` scope key, not `admin`: a compromised agent process shouldn't be able to mint API keys or rewrite the rules that auto-approve actions.
+An agent that reads Terraform plans doesn't need a key that can also apply them. An agent that drafts an action doesn't need the scope that executes it. Split credentials by what the agent actually does, and prefer short-lived, narrowly scoped tokens over one admin key reused everywhere. If you're using Impri for the approval step itself, give the agent a `propose` scope key, not `actions` or `admin`: a compromised agent process shouldn't be able to approve its own request, mint API keys or rewrite the rules that auto-approve actions.
 
 ## Pattern 3 — Rate limit the loop, not just the endpoint
 

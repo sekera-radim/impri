@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/api-keys">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"API Keys","description":"Every request to the Impri API is authenticated with a Bearer token that looks like im_<base64url>. Keys are project-scoped, have one or more scopes, and are…","url":"https://impri.dev/docs/api-keys","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-07-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"API Keys"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"API Keys","description":"Every request to the Impri API is authenticated with a Bearer token that looks like im_<base64url>. Keys are project-scoped, have one or more scopes, and are…","url":"https://impri.dev/docs/api-keys","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"API Keys"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>API Keys</span>
     </nav>
     <h1>API Keys</h1>
-<p class="doc-updated">Updated <time datetime="2026-07-11">2026-07-11</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Every request to the Impri API is authenticated with a Bearer token that looks like <code>im_&lt;base64url&gt;</code>. Keys are project-scoped, have one or more scopes, and are stored as argon2 hashes — the raw value is shown <strong>exactly once</strong> at creation and never stored in plain text.</p>
 <hr>
 <h2 id="scopes">Scopes</h2>
@@ -166,8 +166,12 @@ pre code.hljs{display:block;overflow-x:auto}
 </tr>
 </thead>
 <tbody><tr>
+<td><code>propose</code></td>
+<td>Submit actions, read them and report the result (<code>POST /v1/actions</code>, <code>GET /v1/actions</code>, <code>GET /v1/actions/:id</code>, <code>POST /v1/actions/:id/result</code>). <strong>Cannot approve or reject</strong>: the decision endpoints answer <code>403</code>. It sees every action in the project and can report a result on any approved one, not only its own, and an admin&#39;s <a href="rules">`auto_approve` rule</a> applies to its actions as to any other.</td>
+</tr>
+<tr>
 <td><code>actions</code></td>
-<td>Create and poll actions (<code>POST /v1/actions</code>, <code>GET /v1/actions</code>, <code>GET /v1/actions/:id</code>, <code>POST /v1/actions/:id/decision</code>, <code>POST /v1/actions/bulk-decision</code>, <code>POST /v1/actions/:id/result</code>). Also required for web push subscribe/unsubscribe.</td>
+<td>Everything in <code>propose</code>, plus deciding (<code>POST /v1/actions/:id/decision</code>, <code>POST /v1/actions/bulk-decision</code>) and web push subscribe/unsubscribe.</td>
 </tr>
 <tr>
 <td><code>watch</code></td>
@@ -175,16 +179,18 @@ pre code.hljs{display:block;overflow-x:auto}
 </tr>
 <tr>
 <td><code>admin</code></td>
-<td>Key management, project settings, rules, notification channels, audit log, billing, GDPR export/erase. <strong>Implies <code>actions</code> and <code>watch</code>.</strong></td>
+<td>Key management, project settings, rules, notification channels, audit log, billing, GDPR export/erase. <strong>Implies <code>propose</code>, <code>actions</code> and <code>watch</code>.</strong></td>
 </tr>
 </tbody></table>
 </div>
 <p>Use the narrowest scope for each purpose:</p>
 <ul>
-<li>Agent loops that only submit and poll actions → <code>actions</code></li>
+<li>Agents that submit actions and wait for the decision → <code>propose</code></li>
+<li>A client that decides on a person&#39;s behalf, or a test harness that plays the reviewer → <code>actions</code></li>
 <li>Watcher management scripts → <code>watch</code></li>
 <li>Admin tooling, dashboards, or CLI sessions → <code>admin</code></li>
 </ul>
+<p>Give an agent a <code>propose</code> key. A key with <code>actions</code> can approve the cards it created, so an agent that can read its own key (a shell, a generic HTTP tool) could approve its own request. Keys created before <code>propose</code> existed keep working unchanged; to tighten one, create a <code>propose</code> key, switch the agent to it and revoke the old key.</p>
 <hr>
 <h2 id="bootstrap-key">Bootstrap key</h2>
 <p>On the very first server start, Impri prints a bootstrap admin key and project ID to stdout:</p>
@@ -202,16 +208,16 @@ pre code.hljs{display:block;overflow-x:auto}
 
 <span class="language-prolog">{
   <span class="hljs-string">&quot;name&quot;</span>: <span class="hljs-string">&quot;CI deploy key&quot;</span>,
-  <span class="hljs-string">&quot;scopes&quot;</span>: [<span class="hljs-string">&quot;actions&quot;</span>]
+  <span class="hljs-string">&quot;scopes&quot;</span>: [<span class="hljs-string">&quot;propose&quot;</span>]
 }</span></code></pre></div>
-<p><code>name</code>: human-readable label (required). <code>scopes</code>: one or more of <code>&quot;actions&quot;</code>, <code>&quot;watch&quot;</code>, <code>&quot;admin&quot;</code> (required).</p>
+<p><code>name</code>: human-readable label (required). <code>scopes</code>: one or more of <code>&quot;propose&quot;</code>, <code>&quot;actions&quot;</code>, <code>&quot;watch&quot;</code>, <code>&quot;admin&quot;</code> (required).</p>
 <p>Response <code>201</code>:</p>
 <div class="code-block"><span class="code-lang">json</span><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span>         <span class="hljs-string">&quot;key_abc123&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span>       <span class="hljs-string">&quot;CI deploy key&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span>        <span class="hljs-string">&quot;im_...&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;prefix&quot;</span><span class="hljs-punctuation">:</span>     <span class="hljs-string">&quot;im_A1B2C3D4&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;scopes&quot;</span><span class="hljs-punctuation">:</span>     <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;actions&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;scopes&quot;</span><span class="hljs-punctuation">:</span>     <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;propose&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;project_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;prj_...&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;created_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1720000000</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;note&quot;</span><span class="hljs-punctuation">:</span>       <span class="hljs-string">&quot;Store this key securely — it will not be shown again.&quot;</span>
@@ -262,7 +268,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <hr>
 <h2 id="cli">CLI</h2>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">impri keys list                            <span class="hljs-comment"># list all keys</span>
-impri keys create --name <span class="hljs-string">&quot;bot&quot;</span> --scopes actions
+impri keys create --name <span class="hljs-string">&quot;bot&quot;</span> --scopes propose
 impri keys revoke key_abc123 [--<span class="hljs-built_in">yes</span>]      <span class="hljs-comment"># skip confirmation prompt with --yes</span></code></pre></div>
 <p>See <a href="cli">CLI reference</a> for full options.</p>
 

@@ -47,10 +47,10 @@ export function registerKeys(program: Command): void {
     .command('create')
     .description('Create a new API key (shown exactly once)')
     .requiredOption('--name <name>', 'Human-readable key name')
-    .requiredOption('--scopes <scopes>', 'Comma-separated scopes: actions,watch,admin')
+    .requiredOption('--scopes <scopes>', 'Comma-separated scopes: propose,actions,watch,admin')
     .action(async (opts: { name: string; scopes: string }) => {
       const scopes = opts.scopes.split(',').map(s => s.trim()) as KeyScope[]
-      const validScopes: KeyScope[] = ['actions', 'watch', 'admin']
+      const validScopes: KeyScope[] = ['propose', 'actions', 'watch', 'admin']
       for (const s of scopes) {
         if (!validScopes.includes(s)) {
           printError(`Unknown scope '${s}'. Valid scopes: ${validScopes.join(', ')}`)

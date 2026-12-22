@@ -192,8 +192,12 @@ export async function verifyApiKey(db: Db, rawKey: string): Promise<ApiKeyRecord
   return pending;
 }
 
+/**
+ * `actions` implies `propose`: propose, read and report, but never decide. A key an agent holds
+ * must not be able to approve the agent's own request.
+ */
 export function hasScope(scopes: string[], scope: string): boolean {
-  return scopes.includes(scope) || scopes.includes('admin');
+  return scopes.includes(scope) || scopes.includes('admin') || (scope === 'propose' && scopes.includes('actions'));
 }
 
 // ---------------------------------------------------------------------------

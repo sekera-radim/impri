@@ -16,7 +16,7 @@ What Impri provides is exactly that data dependency: you push a proposed action,
 
 ## What you need
 
-- An [Impri API key](api-keys.md) with `actions` scope
+- An [Impri API key](api-keys.md) with `propose` scope
 - An agent that performs some external action (post, send, publish, modify)
 - A way to receive notifications — email is on by default; see [notifications](notifications.md) to add Slack, Telegram, or mobile push
 

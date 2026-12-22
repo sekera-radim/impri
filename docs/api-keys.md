@@ -8,15 +8,19 @@ Every request to the Impri API is authenticated with a Bearer token that looks l
 
 | Scope | What it unlocks |
 |-------|----------------|
-| `actions` | Create and poll actions (`POST /v1/actions`, `GET /v1/actions`, `GET /v1/actions/:id`, `POST /v1/actions/:id/decision`, `POST /v1/actions/bulk-decision`, `POST /v1/actions/:id/result`). Also required for web push subscribe/unsubscribe. |
+| `propose` | Submit actions, read them and report the result (`POST /v1/actions`, `GET /v1/actions`, `GET /v1/actions/:id`, `POST /v1/actions/:id/result`). **Cannot approve or reject**: the decision endpoints answer `403`. It sees every action in the project and can report a result on any approved one, not only its own, and an admin's [`auto_approve` rule](rules.md) applies to its actions as to any other. |
+| `actions` | Everything in `propose`, plus deciding (`POST /v1/actions/:id/decision`, `POST /v1/actions/bulk-decision`) and web push subscribe/unsubscribe. |
 | `watch` | Manage watchers and presets (`POST/GET/PATCH/DELETE /v1/watchers`, `GET /v1/watcher-presets`, `POST /v1/watchers/from-preset`). |
-| `admin` | Key management, project settings, rules, notification channels, audit log, billing, GDPR export/erase. **Implies `actions` and `watch`.** |
+| `admin` | Key management, project settings, rules, notification channels, audit log, billing, GDPR export/erase. **Implies `propose`, `actions` and `watch`.** |
 
 Use the narrowest scope for each purpose:
 
-- Agent loops that only submit and poll actions → `actions`
+- Agents that submit actions and wait for the decision → `propose`
+- A client that decides on a person's behalf, or a test harness that plays the reviewer → `actions`
 - Watcher management scripts → `watch`
 - Admin tooling, dashboards, or CLI sessions → `admin`
+
+Give an agent a `propose` key. A key with `actions` can approve the cards it created, so an agent that can read its own key (a shell, a generic HTTP tool) could approve its own request. Keys created before `propose` existed keep working unchanged; to tighten one, create a `propose` key, switch the agent to it and revoke the old key.
 
 ---
 
@@ -47,11 +51,11 @@ Content-Type: application/json
 
 {
   "name": "CI deploy key",
-  "scopes": ["actions"]
+  "scopes": ["propose"]
 }
 ```
 
-`name`: human-readable label (required). `scopes`: one or more of `"actions"`, `"watch"`, `"admin"` (required).
+`name`: human-readable label (required). `scopes`: one or more of `"propose"`, `"actions"`, `"watch"`, `"admin"` (required).
 
 Response `201`:
 
@@ -61,7 +65,7 @@ Response `201`:
   "name":       "CI deploy key",
   "key":        "im_...",
   "prefix":     "im_A1B2C3D4",
-  "scopes":     ["actions"],
+  "scopes":     ["propose"],
   "project_id": "prj_...",
   "created_at": 1720000000,
   "note":       "Store this key securely — it will not be shown again."
@@ -143,7 +147,7 @@ There is no "suspend" state — keys are either active or permanently revoked. T
 
 ```bash
 impri keys list                            # list all keys
-impri keys create --name "bot" --scopes actions
+impri keys create --name "bot" --scopes propose
 impri keys revoke key_abc123 [--yes]      # skip confirmation prompt with --yes
 ```
 

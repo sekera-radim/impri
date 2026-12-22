@@ -29,9 +29,10 @@ All API endpoints require the header below, except: health and spec (/healthz, /
 
 ### Key scopes
 
-- `actions` — create/poll/decide actions; web push subscribe
+- `propose` — create/poll actions, report results; cannot approve or reject (use this for agents)
+- `actions` — everything in propose, plus decide actions; web push subscribe
 - `watch`   — manage watchers and presets
-- `admin`   — keys, project, rules, channels, audit, billing, GDPR; implies actions + watch
+- `admin`   — keys, project, rules, channels, audit, billing, GDPR; implies propose + actions + watch
 
 On first server start, a bootstrap admin key and project are printed to stdout.
 Cloud: create a project + admin key via `POST /v1/signup` (no auth; gated on ALLOW_SIGNUP) or the web UI.
@@ -88,8 +89,8 @@ GET    /v1/keys        List keys with prefix, name, scopes, last_used_at, revoke
 DELETE /v1/keys/:id    Revoke key immediately (audit: key.revoked)
 ```
 
-Key creation body: `{"name": "my-key", "scopes": ["actions"]}`
-Scopes: `"actions"`, `"watch"`, `"admin"`. Admin implies all.
+Key creation body: `{"name": "my-key", "scopes": ["propose"]}`
+Scopes: `"propose"`, `"actions"`, `"watch"`, `"admin"`. Admin implies all.
 
 ### Watchers
 

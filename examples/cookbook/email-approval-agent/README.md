@@ -27,7 +27,7 @@ corrected version and `decision.diff` is set.
 ## Requirements
 
 - Node 18+ (no npm install — uses global `fetch`)
-- An Impri API key with `actions` scope
+- An Impri API key with `propose` scope
 - A running Impri (self-hosted or cloud)
 
 ## Quick start

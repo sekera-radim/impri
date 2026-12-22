@@ -107,7 +107,7 @@ What each part is for:
 - **The merge names the commit.** GitHub's [merge endpoint](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request) takes `sha`, "SHA that pull request head must match to allow merge", and answers 409 when it doesn't. An approval can't merge code pushed after it.
 - **A failed merge is read back, not guessed.** Merged at the approved head means another run won: report `executed`. Head moved or PR closed: `execute_failed`. A 405 means GitHub's own rules aren't met yet (checks running, review missing): the card stays approved and the next run tries again. Any other status is a token or request problem, so the script fails loudly and the card waits for the fix.
 - **Run `execute` on a schedule** every few minutes, or add a `callback_url` to the card and run it from your [webhook](webhooks.md) receiver.
-- **Only the gate holds the Impri key**, because an `actions` key can decide cards as well as open them.
+- **Only the gate holds the Impri key.** Give it the `propose` scope: it opens and reads cards and reports results but cannot decide them, which an `actions` key can.
 
 Tokens: give main a rule that requires a pull request, with the agent off any bypass list. If the gate merges as a GitHub App that is also bound by the rule, a merge needs both GitHub's review and the card. Putting only the gate's App on the bypass list makes the card the approval for those PRs: a choice to make on purpose.
 
@@ -132,4 +132,4 @@ Impri doesn't read the diff, run your checks or merge anything itself. It holds 
 
 ## Next step
 
-[Start free on Impri Cloud](https://app.impri.dev/?signup=1) or [self-host it](self-hosting.md), create an `actions` key for the gate, not the agent, and run `request` on one open PR: the card shows the head commit and links to the diff. For agents that should ask before acting, not only before merging, see [human approval in your coding agent](how-to-get-human-approval-into-your-coding-agent.md) and [CI/CD agents](human-in-the-loop-ci-cd-ai-agents.md).
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1) or [self-host it](self-hosting.md), create a `propose` key for the gate, not the agent, and run `request` on one open PR: the card shows the head commit and links to the diff. For agents that should ask before acting, not only before merging, see [human approval in your coding agent](how-to-get-human-approval-into-your-coding-agent.md) and [CI/CD agents](human-in-the-loop-ci-cd-ai-agents.md).

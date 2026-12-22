@@ -60,7 +60,7 @@ def describe(p: dict) -> tuple[str, str]:
     return title, body
 
 
-# Agent side: the agent_ro login and an Impri key with the `actions` scope.
+# Agent side: the agent_ro login and an Impri key with the `propose` scope.
 def propose_cancel(order_id: int, reason: str) -> str:
     with psycopg.connect(os.environ["AGENT_RO_DSN"]) as db:
         row = db.execute("SELECT status, total_cents FROM orders WHERE id = %s",
@@ -125,7 +125,7 @@ def execute_approved(agent_key_id: str) -> None:
 
 ## What each check stopped in our run
 
-- **Its own approval.** An `actions` key can decide cards too: the agent's key approved its own card (200). The executor read the [audit log](audit-log.md), saw the agent's key as the approver and reported `execute_failed`; the order stayed paid. Stricter still: accept only your reviewers' key ids. More on this in [stopping prompt injection from executing actions](prevent-prompt-injection-from-executing-actions.md).
+- **Its own approval.** In our run the agent's key had the `actions` scope, which can decide cards too: it approved its own card (200). The executor read the [audit log](audit-log.md), saw the agent's key as the approver and reported `execute_failed`; the order stayed paid. A `propose` key closes this: the API refuses its decisions with `403`. Stricter still: accept only your reviewers' key ids. More on this in [stopping prompt injection from executing actions](prevent-prompt-injection-from-executing-actions.md).
 - **A preview that lies.** Anything holding the agent's key can open a card whose preview says order #3 while its payload says #4. A reviewer approved one; the executor rebuilt the preview from the payload, found a mismatch and changed nothing.
 - **A stale approval.** The order shipped between proposal and approval: `rowcount` was 0, the transaction rolled back, and the card became `execute_failed`.
 - **Writing twice.** We cut the connection after the commit, before the report: the card stayed `approved`, the next pass hit the `applied_actions` key and reported `executed`. Two executors started on the same card at the same moment: one cancelled the order, the other hit the key and got 409 on its report. One write each time.
@@ -155,4 +155,4 @@ On 2026-12-06: PostgreSQL 18.6 in Docker, Python 3.12 with psycopg 3.3.9 and htt
 
 ## Next step
 
-[Self-host Impri](self-hosting.md) next to your database (`docker compose up`; the first admin key is in the server log) or [start free on Impri Cloud](https://app.impri.dev/?signup=1). Create an `actions` key for the agent and an admin key for the executor, call `propose_cancel` once, and the card appears in your inbox. The pattern behind it: [propose, approve, execute](the-propose-approve-execute-pattern.md); when the agent writes SQL itself, see [gating database writes from an AI agent](approve-database-writes-from-an-ai-agent.md).
+[Self-host Impri](self-hosting.md) next to your database (`docker compose up`; the first admin key is in the server log) or [start free on Impri Cloud](https://app.impri.dev/?signup=1). Create a `propose` key for the agent and an admin key for the executor, call `propose_cancel` once, and the card appears in your inbox. The pattern behind it: [propose, approve, execute](the-propose-approve-execute-pattern.md); when the agent writes SQL itself, see [gating database writes from an AI agent](approve-database-writes-from-an-ai-agent.md).

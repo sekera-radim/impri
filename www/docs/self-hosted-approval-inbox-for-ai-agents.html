@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"A Self-Hosted Approval Inbox for AI Agents","description":"Run your own approval inbox for AI agents — Impri's MIT core is self-hostable in minutes, with the same REST API and MCP server as the cloud.","url":"https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"A Self-Hosted Approval Inbox for AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"A Self-Hosted Approval Inbox for AI Agents","description":"Run your own approval inbox for AI agents — Impri's MIT core is self-hostable in minutes, with the same REST API and MCP server as the cloud.","url":"https://impri.dev/docs/self-hosted-approval-inbox-for-ai-agents","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"A Self-Hosted Approval Inbox for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>A Self-Hosted Approval Inbox for AI Agents</span>
     </nav>
     <h1>A Self-Hosted Approval Inbox for AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-15">2026-12-15</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Run your own approval inbox for AI agents — Impri&#39;s MIT core is self-hostable in minutes, with the same REST API and MCP server as the cloud.</p>
 <hr>
 <h2 id="why-run-it-yourself">Why run it yourself</h2>
@@ -176,11 +176,11 @@ docker compose up -d</code></pre></div>
 <p>The API answers on <code>http://localhost:8484/v1</code> (health check at <code>/healthz</code>) and the inbox opens at <code>http://localhost:8080</code>. The <code>impri-data</code> volume keeps actions, decisions and audit records across restarts.</p>
 <p>On first start the server prints a bootstrap admin key to its log, once — only its hash is stored:</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">docker compose logs server | grep <span class="hljs-string">&quot;Admin API Key&quot;</span></code></pre></div>
-<p>Don&#39;t hand that admin key to an agent. Create a key limited to the <code>actions</code> scope for it instead:</p>
+<p>Don&#39;t hand that admin key to an agent. Create a key limited to the <code>propose</code> scope for it instead:</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -X POST http://localhost:8484/v1/keys \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_ADMIN_KEY</span>&quot;</span> \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;agent&quot;, &quot;scopes&quot;: [&quot;actions&quot;]}&#x27;</span></code></pre></div>
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;agent&quot;, &quot;scopes&quot;: [&quot;propose&quot;]}&#x27;</span></code></pre></div>
 <p>The agent sends that key in the <code>Authorization: Bearer im_...</code> header, the same way it would with the cloud. For the full environment variable reference, <code>BASE_URL</code> behind a reverse proxy and production hardening, see <a href="self-hosting">self-hosting</a>.</p>
 <hr>
 <h2 id="pointing-your-agents-at-the-local-instance">Pointing your agents at the local instance</h2>

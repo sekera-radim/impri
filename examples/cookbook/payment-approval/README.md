@@ -27,7 +27,7 @@ agent receives a payment request (invoice, expense, refund)
 ## Requirements
 
 - Python 3.8+ (stdlib only — no pip install)
-- Impri API key with `actions` scope
+- Impri API key with `propose` scope
 - Running Impri instance
 
 ## Quick start

@@ -96,12 +96,14 @@ function setPayloadField(payload: unknown, path: string[], value: unknown): bool
   return false;
 }
 
+const DECIDE_SCOPE_MESSAGE = 'Scope "actions" required: a "propose" key cannot decide actions';
+
 export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   // POST /v1/actions
   app.post('/v1/actions', async (request, reply) => {
     const key = request.apiKey;
-    if (!key || !hasScope(key.scopes, 'actions')) {
-      return reply.status(403).send({ error: 'Forbidden', message: 'Scope "actions" required' });
+    if (!key || !hasScope(key.scopes, 'propose')) {
+      return reply.status(403).send({ error: 'Forbidden', message: 'Scope "propose" or "actions" required' });
     }
 
     // Rate limit: 60/min per key
@@ -320,7 +322,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   // GET /v1/actions
   app.get('/v1/actions', async (request, reply) => {
     const key = request.apiKey;
-    if (!key || !hasScope(key.scopes, 'actions')) {
+    if (!key || !hasScope(key.scopes, 'propose')) {
       return reply.status(403).send({ error: 'Forbidden' });
     }
 
@@ -377,7 +379,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   app.post('/v1/actions/bulk-decision', async (request, reply) => {
     const key = request.apiKey;
     if (!key || !hasScope(key.scopes, 'actions')) {
-      return reply.status(403).send({ error: 'Forbidden', message: 'Scope "actions" required' });
+      return reply.status(403).send({ error: 'Forbidden', message: DECIDE_SCOPE_MESSAGE });
     }
 
     // Lower request ceiling than single-decision (10 vs 60) because each
@@ -498,7 +500,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   // GET /v1/actions/:id
   app.get<{ Params: { id: string } }>('/v1/actions/:id', async (request, reply) => {
     const key = request.apiKey;
-    if (!key || !hasScope(key.scopes, 'actions')) {
+    if (!key || !hasScope(key.scopes, 'propose')) {
       return reply.status(403).send({ error: 'Forbidden' });
     }
 
@@ -530,7 +532,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   app.post<{ Params: { id: string } }>('/v1/actions/:id/decision', async (request, reply) => {
     const key = request.apiKey;
     if (!key || !hasScope(key.scopes, 'actions')) {
-      return reply.status(403).send({ error: 'Forbidden' });
+      return reply.status(403).send({ error: 'Forbidden', message: DECIDE_SCOPE_MESSAGE });
     }
 
     if (!(await checkRateLimit(db, key.keyId, 'actions:decide', 60))) {
@@ -700,7 +702,7 @@ export function registerActionRoutes(app: FastifyInstance, db: Db): void {
   // POST /v1/actions/:id/result
   app.post<{ Params: { id: string } }>('/v1/actions/:id/result', async (request, reply) => {
     const key = request.apiKey;
-    if (!key || !hasScope(key.scopes, 'actions')) {
+    if (!key || !hasScope(key.scopes, 'propose')) {
       return reply.status(403).send({ error: 'Forbidden' });
     }
 

@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/prevent-prompt-injection-from-executing-actions">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Prevent Prompt Injection From Executing Real Actions","description":"No filter catches every injection. Make injected text powerless: bind risky arguments in code, show it as plain text, and let only a person approve the call.","url":"https://impri.dev/docs/prevent-prompt-injection-from-executing-actions","inLanguage":"en","datePublished":"2026-07-27","dateModified":"2026-11-27","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Prevent Prompt Injection From Executing Real Actions"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Prevent Prompt Injection From Executing Real Actions","description":"No filter catches every injection. Make injected text powerless: bind risky arguments in code, show it as plain text, and let only a person approve the call.","url":"https://impri.dev/docs/prevent-prompt-injection-from-executing-actions","inLanguage":"en","datePublished":"2026-07-27","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Prevent Prompt Injection From Executing Real Actions"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Prevent Prompt Injection From Executing Real Actions</span>
     </nav>
     <h1>Prevent Prompt Injection From Executing Real Actions</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-27">2026-11-27</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>No filter catches every injection. Make injected text powerless: bind risky arguments in code, show it as plain text, and let only a person approve the call.</p>
 <hr>
 <h2 id="what-an-injected-agent-can-still-do">What an injected agent can still do</h2>
@@ -162,7 +162,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <ol>
 <li><strong>Tool arguments.</strong> If the refund tool takes <code>account_id</code> from the model, the attacker picks the account. Bind it from your own record.</li>
 <li><strong>The reviewer&#39;s screen.</strong> Injected text on an approval card can pose as a system note or carry a &quot;click to confirm&quot; link. Show it as plain text.</li>
-<li><strong>Anything its credentials reach, including the approval.</strong> In Impri, a key with the <code>actions</code> scope can create cards and also decide them: in our run, the agent&#39;s key approved its own card (200). Keep the decision out of the model&#39;s reach, and make the executing code check who approved.</li>
+<li><strong>Anything its credentials reach, including the approval.</strong> In Impri, a key with the <code>actions</code> scope can create cards and also decide them: in our run, the agent&#39;s key approved its own card (200). Give the agent a <code>propose</code> key, which cannot decide, keep the decision out of the model&#39;s reach, and make the executing code check who approved.</li>
 </ol>
 <h2 id="the-agent-proposes-a-separate-executor-acts">The agent proposes, a separate executor acts</h2>
 <div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-comment">// refund-gate.ts: the agent proposes a refund, a separate executor runs it.</span>
@@ -183,7 +183,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <span class="hljs-comment">// Agent side. The model picks only the amount and the reason. The ticket and</span>
 <span class="hljs-comment">// the account come from your helpdesk record, bound here, never from the model.</span>
 <span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">refundToolFor</span>(<span class="hljs-params"><span class="hljs-attr">ticket</span>: <span class="hljs-title class_">Ticket</span></span>) {
-  <span class="hljs-keyword">const</span> key = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_AGENT_KEY</span>!; <span class="hljs-comment">// scope &quot;actions&quot;; never in the prompt</span>
+  <span class="hljs-keyword">const</span> key = process.<span class="hljs-property">env</span>.<span class="hljs-property">IMPRI_AGENT_KEY</span>!; <span class="hljs-comment">// scope &quot;propose&quot;; never in the prompt</span>
   <span class="hljs-keyword">return</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">proposeRefund</span>(<span class="hljs-params"><span class="hljs-attr">args</span>: { amount_cents: <span class="hljs-built_in">number</span>; reason: <span class="hljs-built_in">string</span> }</span>) {
     <span class="hljs-keyword">const</span> cents = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(args.<span class="hljs-property">amount_cents</span>);
     <span class="hljs-keyword">if</span> (!(cents &gt; <span class="hljs-number">0</span> &amp;&amp; cents &lt;= ticket.<span class="hljs-property">order_total_cents</span>)) {
@@ -260,14 +260,14 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>We ran the module against a local Impri server built from the repository on 2026-11-27, with scripted tool calls and a stub payment:</p>
 <ul>
 <li>$490.00 on a $49.00 order: refused, no card. $49.00: a pending card with a plain preview and <code>untrusted: true</code>; a second call asking for $20.00 returned the same card.</li>
-<li>The agent&#39;s key approving its own card with <code>&quot;channel&quot;: &quot;web&quot;</code>: 200, <code>approved</code>. The audit entry said channel <code>web</code> (the caller picks it) and named the agent&#39;s key as actor; the executor reported <code>execute_failed</code>, nothing refunded.</li>
+<li>The agent&#39;s key, then with the <code>actions</code> scope, approving its own card with <code>&quot;channel&quot;: &quot;web&quot;</code>: 200, <code>approved</code>. The audit entry said channel <code>web</code> (the caller picks it) and named the agent&#39;s key as actor; the executor reported <code>execute_failed</code>, nothing refunded.</li>
 <li>A reviewer edit of <code>preview.body</code>: 422 &quot;Field(s) not in editable whitelist&quot;.</li>
 <li>A reviewer&#39;s approval: one refund to the ticket&#39;s account with the action id as idempotency key, then <code>executed</code>; a second executor pass did nothing, and the tool answered &quot;already executed&quot;. A rejected card: no refund, and &quot;already rejected&quot; on the next call. A payment call that failed once: the card stayed <code>approved</code>, the next pass paid once and reported <code>executed</code>. A <code>PermanentError</code>: <code>execute_failed</code>, nothing paid.</li>
 <li>The agent&#39;s key got 403 on <code>/v1/audit</code>, <code>/v1/keys</code> and <code>/v1/project</code>.</li>
 </ul>
 <h2 id="keep-the-decision-out-of-the-model39s-reach">Keep the decision out of the model&#39;s reach</h2>
 <ul>
-<li>Give the agent its own key: <code>impri keys create --name support-agent --scopes actions</code> (<a href="api-keys">API keys</a>). Don&#39;t share the admin key you sign in to the inbox with, or the executor can&#39;t tell the agent&#39;s approval from yours.</li>
+<li>Give the agent its own key: <code>impri keys create --name support-agent --scopes propose</code> (<a href="api-keys">API keys</a>). A <code>propose</code> key gets <code>403</code> on the decision endpoints, so the agent can&#39;t approve its own card. Don&#39;t share the admin key you sign in to the inbox with, or the executor can&#39;t tell the agent&#39;s approval from yours.</li>
 <li>Keep the key in the tool&#39;s environment, never in the prompt or a tool result. The <a href="mcp">Impri MCP server</a> has no decision tool, but an agent with a shell or a generic HTTP tool can read its environment and call the API, so run the executor where the agent can&#39;t reach.</li>
 <li>Watchers (RSS, Reddit search, page diff) already mark their cards <code>untrusted</code>, and <code>impri_inbox_status</code> wraps those titles in markers before the model reads them. An agent acting on watcher hits still reads attacker-written text.</li>
 </ul>
@@ -275,7 +275,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri doesn&#39;t scan cards for injection and doesn&#39;t run the refund: it stores the card, holds the decision and records who made it. A convincing story can still win a tired reviewer, so the card puts your records above the customer&#39;s words. For the boundary between input and action, see <a href="trust-boundaries-for-ai-agents">trust boundaries for AI agents</a>; for agents that act on retrieved documents, the <a href="human-in-the-loop-for-rag-agents-that-act">RAG guide</a>.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="quickstart">Self-host Impri</a> with <code>docker compose</code>, or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fprevent-prompt-injection-from-executing-actions" target="_blank" rel="noopener">start free on the cloud</a>. Create an <code>actions</code>-scoped key for the agent, keep the admin key for the executor, and set up <a href="notifications">notifications</a> so a refund card reaches whoever is on support duty.</p>
+<p><a href="quickstart">Self-host Impri</a> with <code>docker compose</code>, or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fprevent-prompt-injection-from-executing-actions" target="_blank" rel="noopener">start free on the cloud</a>. Create a <code>propose</code>-scoped key for the agent, keep the admin key for the executor, and set up <a href="notifications">notifications</a> so a refund card reaches whoever is on support duty.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

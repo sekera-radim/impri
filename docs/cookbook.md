@@ -304,7 +304,7 @@ async def reject_stale_actions(max_age_seconds: int = 86400) -> int:
     return rejected
 ```
 
-Use `decide()` with `verdict="reject"` — do not call the server's `expires_at` mechanism for this; `decide` gives you a recorded rejection with a channel label for audit purposes.
+Use `decide()` with `verdict="reject"` — do not call the server's `expires_at` mechanism for this; `decide` gives you a recorded rejection with a channel label for audit purposes. This script needs a key with the `actions` scope; an agent's `propose` key gets `403`.
 
 ---
 
@@ -316,7 +316,7 @@ Create the new key, update your agent's environment, then revoke the old one:
 admin = ImpriClient(api_key=old_admin_key)
 
 # 1. Create the replacement
-new = await admin.create_key(name="agent-v2", scopes=["actions"])
+new = await admin.create_key(name="agent-v2", scopes=["propose"])
 print(new.key)  # store this immediately — returned once
 
 # 2. Rotate in your deployment (set IMPRI_API_KEY=new.key), then revoke old

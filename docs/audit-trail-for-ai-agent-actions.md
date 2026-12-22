@@ -56,7 +56,7 @@ A typical result for one agent-initiated email:
 2026-07-29T09:15:02Z  action.executed      actor=-
 ```
 
-That's a complete, ordered story of one agent action — proposed by which key, matched against which rule (that row appears only when a rule matched), approved by which named human, and confirmed executed — without any custom logging code in the agent itself. `GET /v1/audit` requires `admin` scope and is always scoped to the authenticated key's project, so one project's history can't leak into another's query results. The agent's own `actions`-scoped key gets a 403 from it: the agent can write to the trail only by acting, never read or reshape it.
+That's a complete, ordered story of one agent action — proposed by which key, matched against which rule (that row appears only when a rule matched), approved by which named human, and confirmed executed — without any custom logging code in the agent itself. `GET /v1/audit` requires `admin` scope and is always scoped to the authenticated key's project, so one project's history can't leak into another's query results. The agent's own `propose`-scoped key gets a 403 from it: the agent can write to the trail only by acting, never read or reshape it.
 
 ## Three fields that make a row answer the next question
 

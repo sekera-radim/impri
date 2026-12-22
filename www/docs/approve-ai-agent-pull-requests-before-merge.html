@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Review for AI Agent Pull Requests","description":"Which tools put a human between an AI agent's pull request and main: GitHub rules, Copilot's limits, GitLab approvals, and a merge gate tied to one commit.","url":"https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge","inLanguage":"en","datePublished":"2026-09-06","dateModified":"2026-12-08","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Review for AI Agent Pull Requests"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Review for AI Agent Pull Requests","description":"Which tools put a human between an AI agent's pull request and main: GitHub rules, Copilot's limits, GitLab approvals, and a merge gate tied to one commit.","url":"https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge","inLanguage":"en","datePublished":"2026-09-06","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Review for AI Agent Pull Requests"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop Review for AI Agent Pull Requests</span>
     </nav>
     <h1>Human-in-the-Loop Review for AI Agent Pull Requests</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-08">2026-12-08</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Which tools put a human between an AI agent&#39;s pull request and main: GitHub rules, Copilot&#39;s limits, GitLab approvals, and a merge gate tied to one commit.</p>
 <p>The review step for pull requests an agent opens is already in your Git host. GitHub branch protection and rulesets, and GitLab approval rules on Premium and Ultimate, block the merge until people with write access approve; Copilot&#39;s cloud agent cannot approve or merge its own work. What they leave open: a token that can push can also merge, and nobody decides when an agent&#39;s PR ships.</p>
 <hr>
@@ -277,7 +277,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <li><strong>The merge names the commit.</strong> GitHub&#39;s <a href="https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request" target="_blank" rel="noopener">merge endpoint</a> takes <code>sha</code>, &quot;SHA that pull request head must match to allow merge&quot;, and answers 409 when it doesn&#39;t. An approval can&#39;t merge code pushed after it.</li>
 <li><strong>A failed merge is read back, not guessed.</strong> Merged at the approved head means another run won: report <code>executed</code>. Head moved or PR closed: <code>execute_failed</code>. A 405 means GitHub&#39;s own rules aren&#39;t met yet (checks running, review missing): the card stays approved and the next run tries again. Any other status is a token or request problem, so the script fails loudly and the card waits for the fix.</li>
 <li><strong>Run <code>execute</code> on a schedule</strong> every few minutes, or add a <code>callback_url</code> to the card and run it from your <a href="webhooks">webhook</a> receiver.</li>
-<li><strong>Only the gate holds the Impri key</strong>, because an <code>actions</code> key can decide cards as well as open them.</li>
+<li><strong>Only the gate holds the Impri key.</strong> Give it the <code>propose</code> scope: it opens and reads cards and reports results but cannot decide them, which an <code>actions</code> key can.</li>
 </ul>
 <p>Tokens: give main a rule that requires a pull request, with the agent off any bypass list. If the gate merges as a GitHub App that is also bound by the rule, a merge needs both GitHub&#39;s review and the card. Putting only the gate&#39;s App on the bypass list makes the card the approval for those PRs: a choice to make on purpose.</p>
 <hr>
@@ -296,7 +296,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Impri doesn&#39;t read the diff, run your checks or merge anything itself. It holds the decision; the gate is only real while the gate&#39;s token is the one way to merge.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fapprove-ai-agent-pull-requests-before-merge" target="_blank" rel="noopener">Start free on Impri Cloud</a> or <a href="self-hosting">self-host it</a>, create an <code>actions</code> key for the gate, not the agent, and run <code>request</code> on one open PR: the card shows the head commit and links to the diff. For agents that should ask before acting, not only before merging, see <a href="how-to-get-human-approval-into-your-coding-agent">human approval in your coding agent</a> and <a href="human-in-the-loop-ci-cd-ai-agents">CI/CD agents</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fapprove-ai-agent-pull-requests-before-merge" target="_blank" rel="noopener">Start free on Impri Cloud</a> or <a href="self-hosting">self-host it</a>, create a <code>propose</code> key for the gate, not the agent, and run <code>request</code> on one open PR: the card shows the head commit and links to the diff. For agents that should ask before acting, not only before merging, see <a href="how-to-get-human-approval-into-your-coding-agent">human approval in your coding agent</a> and <a href="human-in-the-loop-ci-cd-ai-agents">CI/CD agents</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>

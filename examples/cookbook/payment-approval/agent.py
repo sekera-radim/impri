@@ -12,7 +12,7 @@ Run:
     IMPRI_API_KEY=im_xxx IMPRI_BASE_URL=https://api.impri.dev python3 agent.py
     IMPRI_API_KEY=im_xxx APPROVAL_THRESHOLD=50 python3 agent.py
 
-Required scope: actions
+Required scope: propose
 """
 
 import json

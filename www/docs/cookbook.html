@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/cookbook">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Cookbook","description":"Concrete patterns for common approval scenarios. Each recipe shows the full loop: create → await → execute → report. The Python examples use asyncio; drop the…","url":"https://impri.dev/docs/cookbook","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-07-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Cookbook"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Cookbook","description":"Concrete patterns for common approval scenarios. Each recipe shows the full loop: create → await → execute → report. The Python examples use asyncio; drop the…","url":"https://impri.dev/docs/cookbook","inLanguage":"en","datePublished":"2026-07-11","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Cookbook"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -154,7 +154,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Cookbook</span>
     </nav>
     <h1>Cookbook</h1>
-<p class="doc-updated">Updated <time datetime="2026-07-11">2026-07-11</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
 <p>Concrete patterns for common approval scenarios. Each recipe shows the full loop: create → await → execute → report. The Python examples use <code>asyncio</code>; drop the <code>await</code> and use the sync variants when the SDK ships a synchronous client.</p>
 <blockquote>
 <p>Examples assume the SDK is installed from <code>sdk/python/</code> or <code>sdk/typescript/</code>. Set <code>IMPRI_API_KEY</code> and optionally <code>IMPRI_BASE_URL</code> in the environment before running.</p>
@@ -399,14 +399,14 @@ app.<span class="hljs-title function_">post</span>(
             <span class="hljs-keyword">await</span> client.decide(action.<span class="hljs-built_in">id</span>, <span class="hljs-string">&quot;reject&quot;</span>, channel=<span class="hljs-string">&quot;auto-expire-script&quot;</span>)
             rejected += <span class="hljs-number">1</span>
     <span class="hljs-keyword">return</span> rejected</code></pre></div>
-<p>Use <code>decide()</code> with <code>verdict=&quot;reject&quot;</code> — do not call the server&#39;s <code>expires_at</code> mechanism for this; <code>decide</code> gives you a recorded rejection with a channel label for audit purposes.</p>
+<p>Use <code>decide()</code> with <code>verdict=&quot;reject&quot;</code> — do not call the server&#39;s <code>expires_at</code> mechanism for this; <code>decide</code> gives you a recorded rejection with a channel label for audit purposes. This script needs a key with the <code>actions</code> scope; an agent&#39;s <code>propose</code> key gets <code>403</code>.</p>
 <hr>
 <h2 id="10-key-rotation-without-downtime">10. Key rotation without downtime</h2>
 <p>Create the new key, update your agent&#39;s environment, then revoke the old one:</p>
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs">admin = ImpriClient(api_key=old_admin_key)
 
 <span class="hljs-comment"># 1. Create the replacement</span>
-new = <span class="hljs-keyword">await</span> admin.create_key(name=<span class="hljs-string">&quot;agent-v2&quot;</span>, scopes=[<span class="hljs-string">&quot;actions&quot;</span>])
+new = <span class="hljs-keyword">await</span> admin.create_key(name=<span class="hljs-string">&quot;agent-v2&quot;</span>, scopes=[<span class="hljs-string">&quot;propose&quot;</span>])
 <span class="hljs-built_in">print</span>(new.key)  <span class="hljs-comment"># store this immediately — returned once</span>
 
 <span class="hljs-comment"># 2. Rotate in your deployment (set IMPRI_API_KEY=new.key), then revoke old</span>
