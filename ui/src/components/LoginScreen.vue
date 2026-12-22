@@ -15,7 +15,7 @@
               The free plan has 3 watchers and 100 approvals a month — no card, no email.
             </p>
             <p class="text-body-2 text-medium-emphasis mb-6">
-              You'll get an API key that you and your agents use to reach the inbox.
+              You'll get an API key to sign in with. Your agents get their own keys later.
               It's shown once, so have a password manager ready.
             </p>
 
@@ -207,7 +207,7 @@
           </v-alert>
 
           <p class="text-body-2 text-medium-emphasis mb-2">
-            API key — how you and your agents access Impri:
+            Your admin key, for signing in. Don't give it to an agent; create a separate key for each one:
           </p>
           <div class="d-flex align-center gap-2 mb-4">
             <code class="key-box">{{ newKey }}</code>

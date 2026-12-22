@@ -27,7 +27,7 @@
               </v-alert>
 
               <p class="text-body-2 text-medium-emphasis mb-2">
-                API key — how you and your agents access Impri:
+                Your admin key, for signing in. Don't give it to an agent; create a separate key for each one:
               </p>
               <div class="d-flex align-center gap-2 mb-4">
                 <code class="key-box">{{ revealKey.key }}</code>

@@ -161,6 +161,11 @@ export class ApiClient {
     return this.request<{ items: ApiKey[] }>('GET', '/keys')
   }
 
+  /** The answer is the only time the server shows `key`. */
+  async createKey(name: string, scopes: string[]): Promise<{ id: string; key: string }> {
+    return this.request<{ id: string; key: string }>('POST', '/keys', { name, scopes })
+  }
+
   async revokeKey(keyId: string): Promise<void> {
     return this.request<void>('DELETE', `/keys/${keyId}`)
   }

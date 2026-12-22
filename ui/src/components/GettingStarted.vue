@@ -5,7 +5,7 @@
         <v-icon color="primary">mdi-rocket-launch-outline</v-icon>
         <span class="text-subtitle-1 font-weight-bold">Welcome to Impri</span>
         <v-spacer />
-        <v-btn icon="mdi-close" size="x-small" variant="text" title="Dismiss" aria-label="Dismiss" @click="dismiss" />
+        <v-btn icon="mdi-close" size="x-small" variant="text" title="Dismiss" aria-label="Dismiss" :disabled="creatingKey" @click="dismiss" />
       </div>
 
       <p class="text-body-2 text-medium-emphasis mb-4">
@@ -75,6 +75,23 @@
           <p class="text-body-2 font-weight-medium mb-1 mt-4">
             Or let an AI agent ask for approval — connect an MCP client:
           </p>
+
+          <div class="mb-2">
+            <p v-if="agentKey" class="text-caption text-medium-emphasis">
+              Your agent's key is in the snippets below. It can ask for approval but never approve.
+              Copy it now: it is not shown again. Watcher tools need a key that also has the
+              <code>watch</code> scope.
+            </p>
+            <template v-else>
+              <v-btn size="small" variant="tonal" color="primary" :loading="creatingKey" @click="createAgentKey">
+                Create a key for your agent
+              </v-btn>
+              <p class="text-caption text-medium-emphasis mt-1">
+                Don't give an agent the key you signed in with: it could approve its own requests.
+              </p>
+            </template>
+            <p v-if="keyError" class="text-caption text-error" role="alert">{{ keyError }}</p>
+          </div>
 
           <v-tabs v-model="agentTab" density="compact" color="primary" show-arrows class="mb-2">
             <v-tab value="claude">Claude Code</v-tab>
@@ -175,12 +192,11 @@
           </v-window>
 
           <p class="text-caption text-medium-emphasis mt-2">
-            <template v-if="auth.apiKey">
-              These snippets already include your current API key — handle copied text like
-              the key itself.
+            <template v-if="agentKey">
+              These snippets include your agent's key — handle copied text like the key itself.
             </template>
             <template v-else>
-              Replace <code>im_YOUR_KEY</code> with a key that starts with <code>im_</code>.
+              Replace <code>im_YOUR_KEY</code> with your agent's own key.
             </template>
           </p>
         </div>
@@ -192,6 +208,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useAuthStore } from '../stores/auth'
+import { ApiClientError } from '../api/client'
 
 const emit = defineEmits<{
   (e: 'go-watchers'): void
@@ -225,9 +242,33 @@ const curlSnippet = computed(
 
 const agentTab = ref<'claude' | 'codex' | 'cursor' | 'windsurf' | 'json'>('claude')
 
-// Use the real key when we have one (the user is signed in to see this panel
-// at all) so the snippet is ready to paste, not a template to hand-edit.
-const apiKeyValue = computed(() => auth.apiKey ?? 'im_YOUR_KEY')
+// Never the signed-in key: it can decide, so an agent holding it could approve its own requests.
+const agentKey = ref<string | null>(null)
+const creatingKey = ref(false)
+let agentKeyCopied = false
+let dismissWarned = false
+const keyError = ref<string | null>(null)
+const apiKeyValue = computed(() => agentKey.value ?? 'im_YOUR_KEY')
+
+async function createAgentKey(): Promise<void> {
+  // `loading` stops the pointer only: a repeated Enter would make more keys.
+  if (creatingKey.value || agentKey.value) return
+  if (!auth.client) {
+    keyError.value = 'Not signed in.'
+    return
+  }
+  creatingKey.value = true
+  keyError.value = null
+  try {
+    agentKey.value = (await auth.client.createKey('agent', ['propose'])).key
+  } catch (e) {
+    keyError.value = e instanceof ApiClientError && e.status === 403
+      ? 'Only an "admin" key can create keys. Ask whoever runs this project for a "propose" key.'
+      : e instanceof Error ? e.message : 'Could not create the key'
+  } finally {
+    creatingKey.value = false
+  }
+}
 
 // The MCP server's own default is localhost:8484 (see mcp/src/index.ts), so
 // only spell out IMPRI_BASE_URL when pointing anywhere else (e.g. the cloud).
@@ -292,11 +333,19 @@ async function sendTest(): Promise<void> {
 
 function copy(text: string, key: string): void {
   void navigator.clipboard?.writeText(text)
+  if (agentKey.value && text.includes(agentKey.value)) agentKeyCopied = true
   copyFeedback.value = key
   setTimeout(() => { copyFeedback.value = null }, 1_500)
 }
 
 function dismiss(): void {
+  // Closing the panel loses a key nobody has copied; a second click closes it anyway.
+  if (agentKey.value && !agentKeyCopied && !dismissWarned) {
+    dismissWarned = true
+    showQuickstart.value = true
+    keyError.value = "You haven't copied your agent's key yet. Close again to leave without it."
+    return
+  }
   localStorage.setItem('impri-onboarding-dismissed', '1')
   emit('dismiss')
 }

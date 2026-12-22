@@ -204,6 +204,11 @@ describe('Scope enforcement — limited-scope keys', () => {
     await app.inject({ method: 'POST', url: `/v1/actions/${id}/decision`, headers: auth(adminKey), payload: { decision: 'approve' } });
     const result = await app.inject({ method: 'POST', url: `/v1/actions/${id}/result`, headers: auth(key), payload: { status: 'executed' } });
     expect(result.statusCode).toBe(200);
+    // Any key of the project may report a result, so the log says which one did.
+    const log = (await app.inject({ method: 'GET', url: '/v1/audit', headers: auth(adminKey) })).json().items as Array<{ event: string; actor: string | null }>;
+    const actorOf = (event: string) => log.find(row => row.event === event)?.actor;
+    expect(actorOf('action.executed')).toBeTruthy();
+    expect(actorOf('action.executed')).toBe(actorOf('action.created'));
   });
 
   it('an actions key keeps everything it had, deciding included', async () => {
