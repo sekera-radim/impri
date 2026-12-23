@@ -1,78 +1,102 @@
 # How to Add Human Approval to an AI Agent
 
-Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.
+To add human approval to an AI agent, have it propose each risky action to an inbox, wait for a person's decision, and run the tool only if it was approved.
 
-AI agents are great at drafting but bad at knowing when to stop. Code first, the reasoning behind it further down.
+The agent never holds the power to say yes. It gets a key that can propose and read the decision but not make it, and the code that sends the email, moves the money or merges the branch sits behind one `if approved`. Below: the whole flow in four shell blocks, the same flow over MCP, and what each safeguard did when we broke it on purpose.
 
 ---
 
-## Minimal integration — REST
+## The four steps over REST
 
-Any HTTP client works. The agent needs three calls.
-
-**1. Push the action:**
+Any language and any machine the agent runs on works: a server, a CI job, a laptop, an AI PC. The agent only needs HTTP access to the inbox.
 
 ```bash
-ACTION=$(curl -s -X POST https://api.impri.dev/v1/actions \
-  -H "Authorization: Bearer $IMPRI_API_KEY" \
+IMPRI_URL=https://api.impri.dev   # self-hosted: http://localhost:8484
+```
+
+**1. Give the agent a key that cannot decide.** Once, with your admin key:
+
+```bash
+curl -s -X POST "$IMPRI_URL/v1/keys" \
+  -H "Authorization: Bearer $IMPRI_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "outreach-agent", "scopes": ["propose"]}' | jq -r .key
+```
+
+A `propose` key can create actions, read them and report results. The decision endpoints answer it with `403` and `Scope "actions" required: a "propose" key cannot decide actions`, so an agent that reads its own environment still can't approve its own request. An `actions` key can approve cards ([API keys](api-keys.md)): keep those for people and tools that decide.
+
+**2. Propose the action.** Put the printed key in the agent's environment as `IMPRI_AGENT_KEY`; the agent then runs:
+
+```bash
+ACTION_ID=$(curl -s -X POST "$IMPRI_URL/v1/actions" \
+  -H "Authorization: Bearer $IMPRI_AGENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "kind": "email.send",
     "title": "Outreach: Acme Corp partnership proposal",
-    "preview": {
-      "format": "markdown",
-      "body": "Hi Sarah,\n\nI came across your work on distributed systems and think there could be a strong fit with what we are building at..."
-    },
-    "target_url": "https://mail.google.com/mail/u/0/#drafts/abc123",
+    "preview": {"format": "markdown", "body": "Hi Sarah,\n\nYour talk on distributed tracing..."},
+    "payload": {"to": "sarah@acme.example"},
+    "editable": ["preview.body"],
     "expires_in": 86400,
-    "editable": ["preview.body"]
-  }')
-
-ACTION_ID=$(echo $ACTION | jq -r .id)
+    "idempotency_key": "outreach/acme/2026-12-23"
+  }' | jq -r .id)
 ```
 
-**2. Poll until decided:**
+`preview` is what the reviewer reads, `payload` is what your executor uses, and `editable` lets the reviewer rewrite the body before approving. The `idempotency_key` makes a retry safe: the same key returns the same card instead of opening a second one.
+
+**3. Wait for the decision.**
 
 ```bash
-while true; do
-  RESULT=$(curl -s https://api.impri.dev/v1/actions/$ACTION_ID \
-    -H "Authorization: Bearer $IMPRI_API_KEY")
-  STATUS=$(echo $RESULT | jq -r .status)
-
-  if [ "$STATUS" != "pending" ]; then
-    echo "Decision: $STATUS"
-    break
-  fi
+while :; do
+  ACTION=$(curl -s "$IMPRI_URL/v1/actions/$ACTION_ID" -H "Authorization: Bearer $IMPRI_AGENT_KEY")
+  STATUS=$(echo "$ACTION" | jq -r .status)
+  [ "$STATUS" != "pending" ] && break
   sleep 10
 done
 ```
 
-**3. Execute only on approval, then report:**
+Polling suits a script. A long-running service can send `callback_url` with the action and get a signed [webhook](webhooks.md) instead.
+
+**4. Act only on approval, then report.**
 
 ```bash
 if [ "$STATUS" = "approved" ]; then
-  # Use final_preview — it carries the human-edited version when editable fields were changed
-  BODY=$(echo $RESULT | jq -r '.decision.final_preview.body')
-  send_email "$BODY"  # your sending function
-
-  curl -s -X POST https://api.impri.dev/v1/actions/$ACTION_ID/result \
-    -H "Authorization: Bearer $IMPRI_API_KEY" \
+  BODY=$(echo "$ACTION" | jq -r .decision.final_preview.body)
+  if send_email "$BODY"; then RESULT=executed; else RESULT=execute_failed; fi
+  curl -s -X POST "$IMPRI_URL/v1/actions/$ACTION_ID/result" \
+    -H "Authorization: Bearer $IMPRI_AGENT_KEY" \
     -H "Content-Type: application/json" \
-    -d '{"status": "executed"}'
+    -d "{\"status\": \"$RESULT\"}" > /dev/null
 fi
 ```
 
-A rejected or expired action is never executed — the polling loop exits and the execution block is never reached.
-
-New to Impri? [Quickstart](quickstart.md) walks through getting a key first (cloud or self-host). For the bigger picture — decision points, timeouts, escalation, and links by use case — see [AI agent approval workflow](ai-agent-approval-workflow.md).
+`decision.final_preview` holds the text as the reviewer approved it, edits included, so send that and not your original draft. A rejected or expired action never reaches `send_email`. The report closes the card as `executed` or `execute_failed` and adds the outcome to the [audit log](audit-log.md).
 
 ---
 
-## Minimal integration — MCP
+## What each safeguard did when we broke it
 
-For agents running inside Claude Code, Claude Desktop, or any MCP client, the [Impri MCP approval server](mcp-approval-server-for-ai-agents.md) wraps the REST calls into tool calls. The agent handles the flow without writing any HTTP code.
+We ran the four blocks above against a local Impri server built from the repository on 2026-12-23, then did the wrong thing on purpose:
 
-**Configure the MCP server** (add to your client's MCP config):
+| What went wrong | What happened |
+|---|---|
+| The agent called the decision endpoint with its `propose` key | `403`, the card stayed pending |
+| The agent crashed and sent the same request again | `200` with the same card id, no second card |
+| The retry carried a changed body under the old key | `200`, the same card, plus `"request_changed": true`: a changed action needs a new key |
+| The agent reported a result before anyone decided | `409`, `expected "approved"` |
+| Someone decided a card that was already approved | `409`, `Action is already in state "approved"` |
+| The agent reported the result twice | `409` the second time |
+| Nobody answered in time | the card turned `expired` at the next once-a-minute sweep; approving it then gave `409` |
+| The reviewer edited the body | the agent sent the edited text, and `decision.diff` showed the change |
+| The send failed | the agent reported `execute_failed`, and the card says so |
+
+Two of those are on you: give every retry the same `idempotency_key`, and let only `approved` reach the side effect.
+
+---
+
+## The same flow over MCP
+
+For agents in Claude Code, Claude Desktop or another MCP client, the [Impri MCP approval server](mcp-approval-server-for-ai-agents.md) turns the calls into tools. Give it the `propose` key:
 
 ```json
 {
@@ -81,158 +105,64 @@ For agents running inside Claude Code, Claude Desktop, or any MCP client, the [I
       "command": "npx",
       "args": ["@impri/mcp"],
       "env": {
-        "IMPRI_API_KEY": "im_your_key_here"
+        "IMPRI_API_KEY": "im_your_propose_key",
+        "IMPRI_BASE_URL": "https://api.impri.dev"
       }
     }
   }
 }
 ```
 
-The `IMPRI_BASE_URL` defaults to `http://localhost:8484`. For the cloud API set it to `https://api.impri.dev`.
-
-**The agent flow in natural language (as seen by the agent):**
+Without `IMPRI_BASE_URL` the server talks to `http://localhost:8484`. The agent's side of the flow:
 
 ```
-1. impri_push_action(
-     kind="blog.publish",
-     title="Draft: 10 things I wish I knew about distributed tracing",
-     preview={ format="markdown", body="..." },
-     expires_in=7200,
-     editable=["preview.body"]
-   )
+1. impri_push_action(kind="blog.publish", title="Draft: distributed tracing",
+                     preview={format="markdown", body="..."},
+                     expires_in=7200, editable=["preview.body"])
+   → { action_id: "act_...", status: "pending", inbox_url: "..." }
 
-   → { action_id: "act_xyz", status: "pending", inbox_url: "..." }
+2. impri_await_decision(action_id="act_...", timeout_s=3600)
+   → { status: "approved", preview: { body: "..." }, edited_by_human: true, diff: "..." }
 
-2. impri_await_decision(action_id="act_xyz", timeout_s=3600)
-   # Blocks for up to 1 hour. The tool polls every 5 seconds internally.
+3. publish_post(preview.body)        # your own tool
 
-   → { status: "approved", preview: { body: "..." }, edited_by_human: true }
-
-3. publish_post(content=decision.preview.body)  # your actual action
-
-4. impri_report_result(action_id="act_xyz", status="executed")
+4. impri_report_result(action_id="act_...", status="executed")
 ```
 
-If the decision is `rejected` or `expired`, `impri_await_decision` returns that status and the agent stops without publishing.
+`impri_await_decision` checks every 5 seconds and waits 300 seconds unless you pass `timeout_s`. A rejection comes back as `status: "rejected"`; a timeout or an expired card comes back as an error.
 
 ---
 
-## How this actually gates execution
+## Why a prompt instruction is not a gate
 
-An agent that can send emails, post comments, publish content, or make API calls needs a gate. Without one, a prompt injection, a misread context, or simply a bad draft goes out immediately.
+"Ask the user before sending" in a system prompt relies on the model choosing to stop, and leaves no record. The flow above makes execution depend on data: the API has to return `approved` before the send line runs. That is the [propose → approve → execute pattern](the-propose-approve-execute-pattern.md).
 
-The naive solution — "just add a confirmation step in the prompt" — doesn't work reliably. The agent still has to be trusted to actually pause, and there is no audit record. What the three calls above give you instead is the [propose → approve → execute pattern](the-propose-approve-execute-pattern.md): the agent can only *propose* an action and must poll for an external decision before proceeding. The execution code is never reached without that decision:
-
-```
-Agent                         Impri                          Human
-  │                             │                              │
-  ├── POST /v1/actions ─────────▶ stores action, notifies ────▶ inbox card
-  │   (kind, title, preview,    │                              │
-  │    payload, editable)       │                              ├── approves / rejects
-  │                             │◀─────────────────────────────┘
-  ├── GET /v1/actions/:id ──────▶ returns status + decision
-  │   (polling until decided)   │
-  │                             │
-  ├── [if approved] execute     │
-  │   with final_preview        │
-  │                             │
-  └── POST /v1/actions/:id/result (executed | execute_failed)
-```
-
-The key property: what gates execution is a data dependency — the API returning `status: "approved"` — not a "please confirm" line in a prompt that a model can talk itself past. Be precise about what that does and does not guarantee, though. It is a real gate only as long as the approved path is the agent's **only** path to the side effect. Wrap the target tool so its executor cannot run without the approved decision (see [the SDK integrations](integrations.md)) — that wrapper is the genuine chokepoint. Leave the agent holding the raw credential to call the service directly and it can route around Impri. Impri is a chokepoint you confine the agent to, not a network-level interceptor of every egress.
+That holds only while the approved path is the agent's **only** path to the side effect. Over MCP the model can still call `publish_post` directly unless that tool refuses to run without an approved action. Wrap the tool so its executor needs the decision ([SDK integrations](integrations.md)); that wrapper is the real chokepoint. An agent holding the raw SMTP password or API token can go around Impri, which is a gate you confine the agent to, not a network filter.
 
 ---
 
-## What Impri provides, what it doesn't
+## What Impri is, and what it isn't
 
-Impri is focused on one thing: the approval gate. It stores the proposed action, notifies the human, and holds the decision. It does not generate content, does not interpret what the action does, and never executes anything itself.
+Impri stores the proposed action, notifies a person (inbox, email, ntfy, web push, Slack, Discord, Telegram, a webhook) and holds the decision. It does not write the content, interpret the action or execute anything. Low-risk kinds can be approved automatically by the [rules engine](rules.md). Decision points, timeouts and escalation by use case are in [AI agent approval workflow](ai-agent-approval-workflow.md).
 
-That's the whole approval process for an AI tool call: propose, hold, decide, execute. There's no separate "controls" layer to configure beyond the key scopes below and the [rules engine](rules.md) for auto-approving low-risk kinds — the process itself is the three calls above, not a dashboard of settings to tune first.
-
-This keeps the integration surface small and the responsibilities clear: your agent owns the logic of what to do; Impri owns the question of whether a human said yes.
-
-**What Impri is not:**
-
-- A workflow engine with branching, scheduling, or multi-step orchestration. If you need those, look at n8n, Temporal, or Inngest. You can use Impri as one step inside an n8n workflow.
-- A content moderation service. It does not review the content itself — it surfaces it to a specific human who you trust to make that call.
-- A multi-agent coordination layer. It is a human-in-the-loop gate, not an agent-to-agent handoff mechanism.
-
-**When Impri is the right tool:**
-
-| Situation | Use Impri |
-|-----------|-----------|
-| Agent proposes external action (send, post, publish, modify) | Yes |
-| You want a one-tap approve/reject from your phone | Yes |
-| You need an audit log of what was approved, when, by whom | Yes |
-| You want the human to be able to edit the draft before approving | Yes |
-| You need to branch on many conditions before deciding | Consider n8n HITL node instead |
-| You need to coordinate multiple agents with dependencies | Use a workflow engine; Impri can be one node |
-
-If your agent already runs on a framework with its own pause, [human-in-the-loop tools for AI agents, compared](hitl-tools-for-llm-agents-compared.md) shows how the OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n and Temporal handle the approval step, and what each leaves to you.
+It is not a workflow engine (use n8n, Temporal or Inngest for branching and scheduling, with Impri as one step), not content moderation, and not agent-to-agent coordination. If your framework already pauses for approval, [human-in-the-loop tools for AI agents, compared](hitl-tools-for-llm-agents-compared.md) shows what LangGraph, the OpenAI Agents SDK, Microsoft Agent Framework, n8n and Temporal do and what they leave to you.
 
 ---
 
-## Handling edits made by the human reviewer
+## Context the reviewer will want
 
-When you set `editable: ["preview.body"]`, the human reviewer can modify the draft text before approving. The decision callback and the polling response both carry:
+| Field | What it does |
+|---|---|
+| `expires_in` | seconds the card stays open: 300 to 30 days, default 72 hours. Treat `expired` like `rejected` |
+| `idempotent` | `false` shows "Not idempotent — retrying may duplicate this action" on the card |
+| `undo` | up to 2,000 characters on how to roll the action back, shown before approval |
+| `payload.untrusted` | `true` renders text from web pages, email or feeds as plain text ([prompt injection](prevent-prompt-injection-from-executing-actions.md)) |
+| result `payload` | a receipt up to ~16 KB with the result report, returned as `result_payload` |
 
-- `decision.final_preview` — the content as the human left it (use this to execute)
-- `decision.diff` — a unified diff showing what changed (present only when something was actually modified)
-
-Always send `final_preview.body` rather than the original `preview.body`. The API never includes the original in `final_preview` — the field always holds the version the human approved.
-
----
-
-## Expiry and what to do about it
-
-Every action has an expiry (`expires_in` in seconds, minimum 300, maximum 30 days, default 72 hours). After expiry the status becomes `expired` and the action cannot be approved.
-
-This is intentional. A draft reply to a Reddit thread that is two days old is not worth sending. Expiry is a correctness feature, not just a cleanup mechanism.
-
-In your agent, treat `expired` the same as `rejected` — do not execute and optionally create a new action if the task is still relevant.
+`POST /v1/actions` is limited to 60 requests a minute per key, so an agent stuck in a loop gets throttled instead of filling the inbox.
 
 ---
 
-## Optional fields for richer context
+## Next step
 
-`POST /v1/actions` accepts three optional fields that add context without changing the core approval flow. Omitting them is fine — existing behaviour is byte-for-byte unchanged.
-
-**`idempotent`** (`boolean | absent`): signals whether re-executing the action is safe.
-
-- `true` — safe to retry (e.g. a read-only lookup, a PUT that is naturally idempotent).
-- `false` — **not** idempotent (e.g. sending an email, charging a card). The approval inbox shows a warning badge: "Not idempotent — retrying may duplicate this action".
-- absent (default) — unknown; no badge shown.
-
-**`undo`** (`string`, max 2000 chars): plain-English description of how to undo the action if the agent later needs to roll it back. Displayed on the approval card so the reviewer knows the escape hatch before approving. Example: `"Delete the created record via DELETE /api/posts/123"`.
-
-**`result.payload`** (`object`, max ~16 KB): free-form execution receipt sent with `POST /v1/actions/:id/result`. Use it to return structured data that the issuer or dashboard may need (e.g. `{"ids": [42, 43], "url": "https://..."}"`). The receipt is shown on the card after execution and returned from `GET /v1/actions/:id` as `result_payload`.
-
-```bash
-# Create with context hints
-curl -X POST https://api.impri.dev/v1/actions \
-  -H "Authorization: Bearer $IMPRI_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "kind": "record.create",
-    "title": "Create customer record: Acme Corp",
-    "preview": { "format": "plain", "body": "Name: Acme Corp, plan: indie" },
-    "idempotent": false,
-    "undo": "DELETE /api/customers/acme-corp"
-  }'
-
-# Report result with receipt
-curl -X POST https://api.impri.dev/v1/actions/$ACTION_ID/result \
-  -H "Authorization: Bearer $IMPRI_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"status": "executed", "payload": {"customer_id": 99, "url": "https://app.example.com/customers/99"}}'
-```
-
----
-
-## Security considerations
-
-**Rate limit**: `POST /v1/actions` is rate-limited to 60 requests per minute per API key. An agent caught in a loop will be throttled.
-
-**Prompt injection from external sources**: if your agent reads from RSS, web pages, or social media before constructing the action, those sources may contain adversarial instructions. Impri does not interpret action content — it presents it to you visually as a card. But you should still treat any external text as data, not instructions, in your agent's system prompt. Put `untrusted: true` in the payload so the inbox shows that text as plain text, and keep the decision out of the agent's reach: give it a `propose` key, because an `actions` key can approve cards too. [Preventing prompt injection from executing actions](prevent-prompt-injection-from-executing-actions.md) shows an executor that checks who approved.
-
-**Scopes**: use the minimum scope your key needs. An agent that submits actions and waits for the decision needs `propose` scope, not `actions` or `admin`. Create separate keys for watchers (`watch` scope) if you use those.
+Self-host: `docker compose up` in the [Impri repository](self-hosting.md), copy the admin key from the server log, set `IMPRI_URL=http://localhost:8484` and run the four blocks. Or [start free on Impri Cloud](https://app.impri.dev/?signup=1), create the `propose` key in step 1 and approve your first card from the inbox. The [quickstart](quickstart.md) covers both.
