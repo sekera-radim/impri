@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Add Human Approval to an AI Agent — Impri Docs</title>
-<meta name="description" content="Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.">
+<meta name="description" content="To add human approval to an AI agent, have it propose each risky action to an inbox, wait for a person's decision, and run the tool only if it was approved.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="How to Add Human Approval to an AI Agent — Impri Docs">
-<meta property="og:description" content="Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.">
+<meta property="og:description" content="To add human approval to an AI agent, have it propose each risky action to an inbox, wait for a person's decision, and run the tool only if it was approved.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Add Human Approval to an AI Agent","description":"Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.","url":"https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"How to Add Human Approval to an AI Agent"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Add Human Approval to an AI Agent","description":"To add human approval to an AI agent, have it propose each risky action to an inbox, wait for a person's decision, and run the tool only if it was approved.","url":"https://impri.dev/docs/how-to-add-human-approval-to-an-ai-agent","inLanguage":"en","datePublished":"2026-07-10","dateModified":"2026-12-23","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"How to Add Human Approval to an AI Agent"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,200 +155,171 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>How to Add Human Approval to an AI Agent</span>
     </nav>
     <h1>How to Add Human Approval to an AI Agent</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
-<p>Add human approval to an AI agent: the agent proposes an action, a person approves or rejects it, and only then does it execute. Three API calls, REST or MCP.</p>
-<p>AI agents are great at drafting but bad at knowing when to stop. Code first, the reasoning behind it further down.</p>
+<p class="doc-updated">Updated <time datetime="2026-12-23">2026-12-23</time></p>
+<p>To add human approval to an AI agent, have it propose each risky action to an inbox, wait for a person&#39;s decision, and run the tool only if it was approved.</p>
+<p>The agent never holds the power to say yes. It gets a key that can propose and read the decision but not make it, and the code that sends the email, moves the money or merges the branch sits behind one <code>if approved</code>. Below: the whole flow in four shell blocks, the same flow over MCP, and what each safeguard did when we broke it on purpose.</p>
 <hr>
-<h2 id="minimal-integration-rest">Minimal integration — REST</h2>
-<p>Any HTTP client works. The agent needs three calls.</p>
-<p><strong>1. Push the action:</strong></p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">ACTION=$(curl -s -X POST https://api.impri.dev/v1/actions \
-  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
+<h2 id="the-four-steps-over-rest">The four steps over REST</h2>
+<p>Any language and any machine the agent runs on works: a server, a CI job, a laptop, an AI PC. The agent only needs HTTP access to the inbox.</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">IMPRI_URL=https://api.impri.dev   <span class="hljs-comment"># self-hosted: http://localhost:8484</span></code></pre></div>
+<p><strong>1. Give the agent a key that cannot decide.</strong> Once, with your admin key:</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/keys&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_ADMIN_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;outreach-agent&quot;, &quot;scopes&quot;: [&quot;propose&quot;]}&#x27;</span> | jq -r .key</code></pre></div>
+<p>A <code>propose</code> key can create actions, read them and report results. The decision endpoints answer it with <code>403</code> and <code>Scope &quot;actions&quot; required: a &quot;propose&quot; key cannot decide actions</code>, so an agent that reads its own environment still can&#39;t approve its own request. An <code>actions</code> key can approve cards (<a href="api-keys">API keys</a>): keep those for people and tools that decide.</p>
+<p><strong>2. Propose the action.</strong> Put the printed key in the agent&#39;s environment as <code>IMPRI_AGENT_KEY</code>; the agent then runs:</p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">ACTION_ID=$(curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/actions&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_AGENT_KEY</span>&quot;</span> \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="hljs-string">&#x27;{
     &quot;kind&quot;: &quot;email.send&quot;,
     &quot;title&quot;: &quot;Outreach: Acme Corp partnership proposal&quot;,
-    &quot;preview&quot;: {
-      &quot;format&quot;: &quot;markdown&quot;,
-      &quot;body&quot;: &quot;Hi Sarah,\n\nI came across your work on distributed systems and think there could be a strong fit with what we are building at...&quot;
-    },
-    &quot;target_url&quot;: &quot;https://mail.google.com/mail/u/0/#drafts/abc123&quot;,
+    &quot;preview&quot;: {&quot;format&quot;: &quot;markdown&quot;, &quot;body&quot;: &quot;Hi Sarah,\n\nYour talk on distributed tracing...&quot;},
+    &quot;payload&quot;: {&quot;to&quot;: &quot;sarah@acme.example&quot;},
+    &quot;editable&quot;: [&quot;preview.body&quot;],
     &quot;expires_in&quot;: 86400,
-    &quot;editable&quot;: [&quot;preview.body&quot;]
-  }&#x27;</span>)
-
-ACTION_ID=$(<span class="hljs-built_in">echo</span> <span class="hljs-variable">$ACTION</span> | jq -r .<span class="hljs-built_in">id</span>)</code></pre></div>
-<p><strong>2. Poll until decided:</strong></p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-keyword">while</span> <span class="hljs-literal">true</span>; <span class="hljs-keyword">do</span>
-  RESULT=$(curl -s https://api.impri.dev/v1/actions/<span class="hljs-variable">$ACTION_ID</span> \
-    -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span>)
-  STATUS=$(<span class="hljs-built_in">echo</span> <span class="hljs-variable">$RESULT</span> | jq -r .status)
-
-  <span class="hljs-keyword">if</span> [ <span class="hljs-string">&quot;<span class="hljs-variable">$STATUS</span>&quot;</span> != <span class="hljs-string">&quot;pending&quot;</span> ]; <span class="hljs-keyword">then</span>
-    <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;Decision: <span class="hljs-variable">$STATUS</span>&quot;</span>
-    <span class="hljs-built_in">break</span>
-  <span class="hljs-keyword">fi</span>
+    &quot;idempotency_key&quot;: &quot;outreach/acme/2026-12-23&quot;
+  }&#x27;</span> | jq -r .<span class="hljs-built_in">id</span>)</code></pre></div>
+<p><code>preview</code> is what the reviewer reads, <code>payload</code> is what your executor uses, and <code>editable</code> lets the reviewer rewrite the body before approving. The <code>idempotency_key</code> makes a retry safe: the same key returns the same card instead of opening a second one.</p>
+<p><strong>3. Wait for the decision.</strong></p>
+<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-keyword">while</span> :; <span class="hljs-keyword">do</span>
+  ACTION=$(curl -s <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/actions/<span class="hljs-variable">$ACTION_ID</span>&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_AGENT_KEY</span>&quot;</span>)
+  STATUS=$(<span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-variable">$ACTION</span>&quot;</span> | jq -r .status)
+  [ <span class="hljs-string">&quot;<span class="hljs-variable">$STATUS</span>&quot;</span> != <span class="hljs-string">&quot;pending&quot;</span> ] &amp;&amp; <span class="hljs-built_in">break</span>
   <span class="hljs-built_in">sleep</span> 10
 <span class="hljs-keyword">done</span></code></pre></div>
-<p><strong>3. Execute only on approval, then report:</strong></p>
+<p>Polling suits a script. A long-running service can send <code>callback_url</code> with the action and get a signed <a href="webhooks">webhook</a> instead.</p>
+<p><strong>4. Act only on approval, then report.</strong></p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-keyword">if</span> [ <span class="hljs-string">&quot;<span class="hljs-variable">$STATUS</span>&quot;</span> = <span class="hljs-string">&quot;approved&quot;</span> ]; <span class="hljs-keyword">then</span>
-  <span class="hljs-comment"># Use final_preview — it carries the human-edited version when editable fields were changed</span>
-  BODY=$(<span class="hljs-built_in">echo</span> <span class="hljs-variable">$RESULT</span> | jq -r <span class="hljs-string">&#x27;.decision.final_preview.body&#x27;</span>)
-  send_email <span class="hljs-string">&quot;<span class="hljs-variable">$BODY</span>&quot;</span>  <span class="hljs-comment"># your sending function</span>
-
-  curl -s -X POST https://api.impri.dev/v1/actions/<span class="hljs-variable">$ACTION_ID</span>/result \
-    -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
+  BODY=$(<span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-variable">$ACTION</span>&quot;</span> | jq -r .decision.final_preview.body)
+  <span class="hljs-keyword">if</span> send_email <span class="hljs-string">&quot;<span class="hljs-variable">$BODY</span>&quot;</span>; <span class="hljs-keyword">then</span> RESULT=executed; <span class="hljs-keyword">else</span> RESULT=execute_failed; <span class="hljs-keyword">fi</span>
+  curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/actions/<span class="hljs-variable">$ACTION_ID</span>/result&quot;</span> \
+    -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_AGENT_KEY</span>&quot;</span> \
     -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
-    -d <span class="hljs-string">&#x27;{&quot;status&quot;: &quot;executed&quot;}&#x27;</span>
+    -d <span class="hljs-string">&quot;{\&quot;status\&quot;: \&quot;<span class="hljs-variable">$RESULT</span>\&quot;}&quot;</span> &gt; /dev/null
 <span class="hljs-keyword">fi</span></code></pre></div>
-<p>A rejected or expired action is never executed — the polling loop exits and the execution block is never reached.</p>
-<p>New to Impri? <a href="quickstart">Quickstart</a> walks through getting a key first (cloud or self-host). For the bigger picture — decision points, timeouts, escalation, and links by use case — see <a href="ai-agent-approval-workflow">AI agent approval workflow</a>.</p>
+<p><code>decision.final_preview</code> holds the text as the reviewer approved it, edits included, so send that and not your original draft. A rejected or expired action never reaches <code>send_email</code>. The report closes the card as <code>executed</code> or <code>execute_failed</code> and adds the outcome to the <a href="audit-log">audit log</a>.</p>
 <hr>
-<h2 id="minimal-integration-mcp">Minimal integration — MCP</h2>
-<p>For agents running inside Claude Code, Claude Desktop, or any MCP client, the <a href="mcp-approval-server-for-ai-agents">Impri MCP approval server</a> wraps the REST calls into tool calls. The agent handles the flow without writing any HTTP code.</p>
-<p><strong>Configure the MCP server</strong> (add to your client&#39;s MCP config):</p>
+<h2 id="what-each-safeguard-did-when-we-broke-it">What each safeguard did when we broke it</h2>
+<p>We ran the four blocks above against a local Impri server built from the repository on 2026-12-23, then did the wrong thing on purpose:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The agent called the decision endpoint with its <code>propose</code> key</td>
+<td><code>403</code>, the card stayed pending</td>
+</tr>
+<tr>
+<td>The agent crashed and sent the same request again</td>
+<td><code>200</code> with the same card id, no second card</td>
+</tr>
+<tr>
+<td>The retry carried a changed body under the old key</td>
+<td><code>200</code>, the same card, plus <code>&quot;request_changed&quot;: true</code>: a changed action needs a new key</td>
+</tr>
+<tr>
+<td>The agent reported a result before anyone decided</td>
+<td><code>409</code>, <code>expected &quot;approved&quot;</code></td>
+</tr>
+<tr>
+<td>Someone decided a card that was already approved</td>
+<td><code>409</code>, <code>Action is already in state &quot;approved&quot;</code></td>
+</tr>
+<tr>
+<td>The agent reported the result twice</td>
+<td><code>409</code> the second time</td>
+</tr>
+<tr>
+<td>Nobody answered in time</td>
+<td>the card turned <code>expired</code> at the next once-a-minute sweep; approving it then gave <code>409</code></td>
+</tr>
+<tr>
+<td>The reviewer edited the body</td>
+<td>the agent sent the edited text, and <code>decision.diff</code> showed the change</td>
+</tr>
+<tr>
+<td>The send failed</td>
+<td>the agent reported <code>execute_failed</code>, and the card says so</td>
+</tr>
+</tbody></table>
+</div>
+<p>Two of those are on you: give every retry the same <code>idempotency_key</code>, and let only <code>approved</code> reach the side effect.</p>
+<hr>
+<h2 id="the-same-flow-over-mcp">The same flow over MCP</h2>
+<p>For agents in Claude Code, Claude Desktop or another MCP client, the <a href="mcp-approval-server-for-ai-agents">Impri MCP approval server</a> turns the calls into tools. Give it the <code>propose</code> key:</p>
 <div class="code-block"><span class="code-lang">json</span><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;mcpServers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;impri&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
       <span class="hljs-attr">&quot;command&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;npx&quot;</span><span class="hljs-punctuation">,</span>
       <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;@impri/mcp&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
       <span class="hljs-attr">&quot;env&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;IMPRI_API_KEY&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;im_your_key_here&quot;</span>
+        <span class="hljs-attr">&quot;IMPRI_API_KEY&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;im_your_propose_key&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;IMPRI_BASE_URL&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>
       <span class="hljs-punctuation">}</span>
     <span class="hljs-punctuation">}</span>
   <span class="hljs-punctuation">}</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
-<p>The <code>IMPRI_BASE_URL</code> defaults to <code>http://localhost:8484</code>. For the cloud API set it to <code>https://api.impri.dev</code>.</p>
-<p><strong>The agent flow in natural language (as seen by the agent):</strong></p>
-<div class="code-block"><pre><code class="hljs">1. impri_push_action(
-     kind=&quot;blog.publish&quot;,
-     title=&quot;Draft: 10 things I wish I knew about distributed tracing&quot;,
-     preview={ format=&quot;markdown&quot;, body=&quot;...&quot; },
-     expires_in=7200,
-     editable=[&quot;preview.body&quot;]
-   )
+<p>Without <code>IMPRI_BASE_URL</code> the server talks to <code>http://localhost:8484</code>. The agent&#39;s side of the flow:</p>
+<div class="code-block"><pre><code class="hljs">1. impri_push_action(kind=&quot;blog.publish&quot;, title=&quot;Draft: distributed tracing&quot;,
+                     preview={format=&quot;markdown&quot;, body=&quot;...&quot;},
+                     expires_in=7200, editable=[&quot;preview.body&quot;])
+   → { action_id: &quot;act_...&quot;, status: &quot;pending&quot;, inbox_url: &quot;...&quot; }
 
-   → { action_id: &quot;act_xyz&quot;, status: &quot;pending&quot;, inbox_url: &quot;...&quot; }
+2. impri_await_decision(action_id=&quot;act_...&quot;, timeout_s=3600)
+   → { status: &quot;approved&quot;, preview: { body: &quot;...&quot; }, edited_by_human: true, diff: &quot;...&quot; }
 
-2. impri_await_decision(action_id=&quot;act_xyz&quot;, timeout_s=3600)
-   # Blocks for up to 1 hour. The tool polls every 5 seconds internally.
+3. publish_post(preview.body)        # your own tool
 
-   → { status: &quot;approved&quot;, preview: { body: &quot;...&quot; }, edited_by_human: true }
-
-3. publish_post(content=decision.preview.body)  # your actual action
-
-4. impri_report_result(action_id=&quot;act_xyz&quot;, status=&quot;executed&quot;)</code></pre></div>
-<p>If the decision is <code>rejected</code> or <code>expired</code>, <code>impri_await_decision</code> returns that status and the agent stops without publishing.</p>
+4. impri_report_result(action_id=&quot;act_...&quot;, status=&quot;executed&quot;)</code></pre></div>
+<p><code>impri_await_decision</code> checks every 5 seconds and waits 300 seconds unless you pass <code>timeout_s</code>. A rejection comes back as <code>status: &quot;rejected&quot;</code>; a timeout or an expired card comes back as an error.</p>
 <hr>
-<h2 id="how-this-actually-gates-execution">How this actually gates execution</h2>
-<p>An agent that can send emails, post comments, publish content, or make API calls needs a gate. Without one, a prompt injection, a misread context, or simply a bad draft goes out immediately.</p>
-<p>The naive solution — &quot;just add a confirmation step in the prompt&quot; — doesn&#39;t work reliably. The agent still has to be trusted to actually pause, and there is no audit record. What the three calls above give you instead is the <a href="the-propose-approve-execute-pattern">propose → approve → execute pattern</a>: the agent can only <em>propose</em> an action and must poll for an external decision before proceeding. The execution code is never reached without that decision:</p>
-<div class="code-block"><pre><code class="hljs">Agent                         Impri                          Human
-  │                             │                              │
-  ├── POST /v1/actions ─────────▶ stores action, notifies ────▶ inbox card
-  │   (kind, title, preview,    │                              │
-  │    payload, editable)       │                              ├── approves / rejects
-  │                             │◀─────────────────────────────┘
-  ├── GET /v1/actions/:id ──────▶ returns status + decision
-  │   (polling until decided)   │
-  │                             │
-  ├── [if approved] execute     │
-  │   with final_preview        │
-  │                             │
-  └── POST /v1/actions/:id/result (executed | execute_failed)</code></pre></div>
-<p>The key property: what gates execution is a data dependency — the API returning <code>status: &quot;approved&quot;</code> — not a &quot;please confirm&quot; line in a prompt that a model can talk itself past. Be precise about what that does and does not guarantee, though. It is a real gate only as long as the approved path is the agent&#39;s <strong>only</strong> path to the side effect. Wrap the target tool so its executor cannot run without the approved decision (see <a href="integrations">the SDK integrations</a>) — that wrapper is the genuine chokepoint. Leave the agent holding the raw credential to call the service directly and it can route around Impri. Impri is a chokepoint you confine the agent to, not a network-level interceptor of every egress.</p>
+<h2 id="why-a-prompt-instruction-is-not-a-gate">Why a prompt instruction is not a gate</h2>
+<p>&quot;Ask the user before sending&quot; in a system prompt relies on the model choosing to stop, and leaves no record. The flow above makes execution depend on data: the API has to return <code>approved</code> before the send line runs. That is the <a href="the-propose-approve-execute-pattern">propose → approve → execute pattern</a>.</p>
+<p>That holds only while the approved path is the agent&#39;s <strong>only</strong> path to the side effect. Over MCP the model can still call <code>publish_post</code> directly unless that tool refuses to run without an approved action. Wrap the tool so its executor needs the decision (<a href="integrations">SDK integrations</a>); that wrapper is the real chokepoint. An agent holding the raw SMTP password or API token can go around Impri, which is a gate you confine the agent to, not a network filter.</p>
 <hr>
-<h2 id="what-impri-provides-what-it-doesn39t">What Impri provides, what it doesn&#39;t</h2>
-<p>Impri is focused on one thing: the approval gate. It stores the proposed action, notifies the human, and holds the decision. It does not generate content, does not interpret what the action does, and never executes anything itself.</p>
-<p>That&#39;s the whole approval process for an AI tool call: propose, hold, decide, execute. There&#39;s no separate &quot;controls&quot; layer to configure beyond the key scopes below and the <a href="rules">rules engine</a> for auto-approving low-risk kinds — the process itself is the three calls above, not a dashboard of settings to tune first.</p>
-<p>This keeps the integration surface small and the responsibilities clear: your agent owns the logic of what to do; Impri owns the question of whether a human said yes.</p>
-<p><strong>What Impri is not:</strong></p>
-<ul>
-<li>A workflow engine with branching, scheduling, or multi-step orchestration. If you need those, look at n8n, Temporal, or Inngest. You can use Impri as one step inside an n8n workflow.</li>
-<li>A content moderation service. It does not review the content itself — it surfaces it to a specific human who you trust to make that call.</li>
-<li>A multi-agent coordination layer. It is a human-in-the-loop gate, not an agent-to-agent handoff mechanism.</li>
-</ul>
-<p><strong>When Impri is the right tool:</strong></p>
+<h2 id="what-impri-is-and-what-it-isn39t">What Impri is, and what it isn&#39;t</h2>
+<p>Impri stores the proposed action, notifies a person (inbox, email, ntfy, web push, Slack, Discord, Telegram, a webhook) and holds the decision. It does not write the content, interpret the action or execute anything. Low-risk kinds can be approved automatically by the <a href="rules">rules engine</a>. Decision points, timeouts and escalation by use case are in <a href="ai-agent-approval-workflow">AI agent approval workflow</a>.</p>
+<p>It is not a workflow engine (use n8n, Temporal or Inngest for branching and scheduling, with Impri as one step), not content moderation, and not agent-to-agent coordination. If your framework already pauses for approval, <a href="hitl-tools-for-llm-agents-compared">human-in-the-loop tools for AI agents, compared</a> shows what LangGraph, the OpenAI Agents SDK, Microsoft Agent Framework, n8n and Temporal do and what they leave to you.</p>
+<hr>
+<h2 id="context-the-reviewer-will-want">Context the reviewer will want</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Situation</th>
-<th>Use Impri</th>
+<th>Field</th>
+<th>What it does</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Agent proposes external action (send, post, publish, modify)</td>
-<td>Yes</td>
+<td><code>expires_in</code></td>
+<td>seconds the card stays open: 300 to 30 days, default 72 hours. Treat <code>expired</code> like <code>rejected</code></td>
 </tr>
 <tr>
-<td>You want a one-tap approve/reject from your phone</td>
-<td>Yes</td>
+<td><code>idempotent</code></td>
+<td><code>false</code> shows &quot;Not idempotent — retrying may duplicate this action&quot; on the card</td>
 </tr>
 <tr>
-<td>You need an audit log of what was approved, when, by whom</td>
-<td>Yes</td>
+<td><code>undo</code></td>
+<td>up to 2,000 characters on how to roll the action back, shown before approval</td>
 </tr>
 <tr>
-<td>You want the human to be able to edit the draft before approving</td>
-<td>Yes</td>
+<td><code>payload.untrusted</code></td>
+<td><code>true</code> renders text from web pages, email or feeds as plain text (<a href="prevent-prompt-injection-from-executing-actions">prompt injection</a>)</td>
 </tr>
 <tr>
-<td>You need to branch on many conditions before deciding</td>
-<td>Consider n8n HITL node instead</td>
-</tr>
-<tr>
-<td>You need to coordinate multiple agents with dependencies</td>
-<td>Use a workflow engine; Impri can be one node</td>
+<td>result <code>payload</code></td>
+<td>a receipt up to ~16 KB with the result report, returned as <code>result_payload</code></td>
 </tr>
 </tbody></table>
 </div>
-<p>If your agent already runs on a framework with its own pause, <a href="hitl-tools-for-llm-agents-compared">human-in-the-loop tools for AI agents, compared</a> shows how the OpenAI Agents SDK, LangGraph, Microsoft Agent Framework, n8n and Temporal handle the approval step, and what each leaves to you.</p>
+<p><code>POST /v1/actions</code> is limited to 60 requests a minute per key, so an agent stuck in a loop gets throttled instead of filling the inbox.</p>
 <hr>
-<h2 id="handling-edits-made-by-the-human-reviewer">Handling edits made by the human reviewer</h2>
-<p>When you set <code>editable: [&quot;preview.body&quot;]</code>, the human reviewer can modify the draft text before approving. The decision callback and the polling response both carry:</p>
-<ul>
-<li><code>decision.final_preview</code> — the content as the human left it (use this to execute)</li>
-<li><code>decision.diff</code> — a unified diff showing what changed (present only when something was actually modified)</li>
-</ul>
-<p>Always send <code>final_preview.body</code> rather than the original <code>preview.body</code>. The API never includes the original in <code>final_preview</code> — the field always holds the version the human approved.</p>
-<hr>
-<h2 id="expiry-and-what-to-do-about-it">Expiry and what to do about it</h2>
-<p>Every action has an expiry (<code>expires_in</code> in seconds, minimum 300, maximum 30 days, default 72 hours). After expiry the status becomes <code>expired</code> and the action cannot be approved.</p>
-<p>This is intentional. A draft reply to a Reddit thread that is two days old is not worth sending. Expiry is a correctness feature, not just a cleanup mechanism.</p>
-<p>In your agent, treat <code>expired</code> the same as <code>rejected</code> — do not execute and optionally create a new action if the task is still relevant.</p>
-<hr>
-<h2 id="optional-fields-for-richer-context">Optional fields for richer context</h2>
-<p><code>POST /v1/actions</code> accepts three optional fields that add context without changing the core approval flow. Omitting them is fine — existing behaviour is byte-for-byte unchanged.</p>
-<p><strong><code>idempotent</code></strong> (<code>boolean | absent</code>): signals whether re-executing the action is safe.</p>
-<ul>
-<li><code>true</code> — safe to retry (e.g. a read-only lookup, a PUT that is naturally idempotent).</li>
-<li><code>false</code> — <strong>not</strong> idempotent (e.g. sending an email, charging a card). The approval inbox shows a warning badge: &quot;Not idempotent — retrying may duplicate this action&quot;.</li>
-<li>absent (default) — unknown; no badge shown.</li>
-</ul>
-<p><strong><code>undo</code></strong> (<code>string</code>, max 2000 chars): plain-English description of how to undo the action if the agent later needs to roll it back. Displayed on the approval card so the reviewer knows the escape hatch before approving. Example: <code>&quot;Delete the created record via DELETE /api/posts/123&quot;</code>.</p>
-<p><strong><code>result.payload</code></strong> (<code>object</code>, max ~16 KB): free-form execution receipt sent with <code>POST /v1/actions/:id/result</code>. Use it to return structured data that the issuer or dashboard may need (e.g. <code>{&quot;ids&quot;: [42, 43], &quot;url&quot;: &quot;https://...&quot;}&quot;</code>). The receipt is shown on the card after execution and returned from <code>GET /v1/actions/:id</code> as <code>result_payload</code>.</p>
-<div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs"><span class="hljs-comment"># Create with context hints</span>
-curl -X POST https://api.impri.dev/v1/actions \
-  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
-  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
-  -d <span class="hljs-string">&#x27;{
-    &quot;kind&quot;: &quot;record.create&quot;,
-    &quot;title&quot;: &quot;Create customer record: Acme Corp&quot;,
-    &quot;preview&quot;: { &quot;format&quot;: &quot;plain&quot;, &quot;body&quot;: &quot;Name: Acme Corp, plan: indie&quot; },
-    &quot;idempotent&quot;: false,
-    &quot;undo&quot;: &quot;DELETE /api/customers/acme-corp&quot;
-  }&#x27;</span>
-
-<span class="hljs-comment"># Report result with receipt</span>
-curl -X POST https://api.impri.dev/v1/actions/<span class="hljs-variable">$ACTION_ID</span>/result \
-  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_API_KEY</span>&quot;</span> \
-  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;status&quot;: &quot;executed&quot;, &quot;payload&quot;: {&quot;customer_id&quot;: 99, &quot;url&quot;: &quot;https://app.example.com/customers/99&quot;}}&#x27;</span></code></pre></div>
-<hr>
-<h2 id="security-considerations">Security considerations</h2>
-<p><strong>Rate limit</strong>: <code>POST /v1/actions</code> is rate-limited to 60 requests per minute per API key. An agent caught in a loop will be throttled.</p>
-<p><strong>Prompt injection from external sources</strong>: if your agent reads from RSS, web pages, or social media before constructing the action, those sources may contain adversarial instructions. Impri does not interpret action content — it presents it to you visually as a card. But you should still treat any external text as data, not instructions, in your agent&#39;s system prompt. Put <code>untrusted: true</code> in the payload so the inbox shows that text as plain text, and keep the decision out of the agent&#39;s reach: give it a <code>propose</code> key, because an <code>actions</code> key can approve cards too. <a href="prevent-prompt-injection-from-executing-actions">Preventing prompt injection from executing actions</a> shows an executor that checks who approved.</p>
-<p><strong>Scopes</strong>: use the minimum scope your key needs. An agent that submits actions and waits for the decision needs <code>propose</code> scope, not <code>actions</code> or <code>admin</code>. Create separate keys for watchers (<code>watch</code> scope) if you use those.</p>
+<h2 id="next-step">Next step</h2>
+<p>Self-host: <code>docker compose up</code> in the <a href="self-hosting">Impri repository</a>, copy the admin key from the server log, set <code>IMPRI_URL=http://localhost:8484</code> and run the four blocks. Or <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhow-to-add-human-approval-to-an-ai-agent" target="_blank" rel="noopener">start free on Impri Cloud</a>, create the <code>propose</code> key in step 1 and approve your first card from the inbox. The <a href="quickstart">quickstart</a> covers both.</p>
 
     
     
@@ -421,14 +392,13 @@ curl -X POST https://api.impri.dev/v1/actions/<span class="hljs-variable">$ACTIO
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#minimal-integration-rest">Minimal integration — REST</a></li>
-<li class="ptoc-h2"><a href="#minimal-integration-mcp">Minimal integration — MCP</a></li>
-<li class="ptoc-h2"><a href="#how-this-actually-gates-execution">How this actually gates execution</a></li>
-<li class="ptoc-h2"><a href="#what-impri-provides-what-it-doesn39t">What Impri provides, what it doesn't</a></li>
-<li class="ptoc-h2"><a href="#handling-edits-made-by-the-human-reviewer">Handling edits made by the human reviewer</a></li>
-<li class="ptoc-h2"><a href="#expiry-and-what-to-do-about-it">Expiry and what to do about it</a></li>
-<li class="ptoc-h2"><a href="#optional-fields-for-richer-context">Optional fields for richer context</a></li>
-<li class="ptoc-h2"><a href="#security-considerations">Security considerations</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#the-four-steps-over-rest">The four steps over REST</a></li>
+<li class="ptoc-h2"><a href="#what-each-safeguard-did-when-we-broke-it">What each safeguard did when we broke it</a></li>
+<li class="ptoc-h2"><a href="#the-same-flow-over-mcp">The same flow over MCP</a></li>
+<li class="ptoc-h2"><a href="#why-a-prompt-instruction-is-not-a-gate">Why a prompt instruction is not a gate</a></li>
+<li class="ptoc-h2"><a href="#what-impri-is-and-what-it-isn39t">What Impri is, and what it isn't</a></li>
+<li class="ptoc-h2"><a href="#context-the-reviewer-will-want">Context the reviewer will want</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
