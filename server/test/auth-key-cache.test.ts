@@ -145,6 +145,32 @@ describe('verifyApiKey — guessing at a known prefix', () => {
     await app.close();
   });
 
+  it('gives a replaced key no way past the limit', async () => {
+    const { db, key } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const network = '203.0.113.78';
+    const record = await verifyApiKey(db, key, network);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    db.prepare('UPDATE api_keys SET key_hash = ? WHERE id = ?').run(await argon2.hash('im_something-else'), record!.id);
+    for (let i = 0; i < 10; i++) await verifyApiKey(db, guess(key, i), network);
+    await expect(verifyApiKey(db, key, network)).rejects.toBeInstanceOf(TooManyWrongKeysError);
+  });
+
+  it('limits new keys per project, whichever admin key asks', async () => {
+    const { db, key } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const app = await createApp(db);
+    await app.ready();
+    const create = (raw: string) => app.inject({
+      method: 'POST', url: '/v1/keys', headers: { authorization: `Bearer ${raw}` }, payload: { name: 'k', scopes: ['admin'] },
+    });
+    const second = (await create(key)).json().key as string;
+    for (let i = 0; i < 9; i++) expect((await create(i % 2 ? key : second)).statusCode).toBe(201);
+    const limited = await create(second);
+    expect([limited.statusCode, limited.headers['retry-after']]).toEqual([429, '60']);
+    await app.close();
+  });
+
   it('does not count right keys', async () => {
     const { db, key } = await setup();
     vi.useFakeTimers({ toFake: ['Date'] });

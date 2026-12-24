@@ -3,7 +3,7 @@ import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import type { Db } from '../db.js';
 import { genId, nowSec } from '../db.js';
-import { hasScope } from '../auth.js';
+import { checkRateLimit, hasScope } from '../auth.js';
 import { CreateKeyBody } from '../schemas.js';
 
 // Write an audit row — always returns synchronously (SQLite INSERT is sync).
@@ -19,6 +19,11 @@ export function registerKeyRoutes(app: FastifyInstance, db: Db): void {
     const key = request.apiKey;
     if (!key || !hasScope(key.scopes, 'admin')) {
       return reply.status(403).send({ error: 'Forbidden', message: 'Scope "admin" required' });
+    }
+
+    // Per project, not per key: a new admin key would bring a new allowance.
+    if (!(await checkRateLimit(db, `proj:${key.projectId}`, 'keys:create', 10))) {
+      return reply.status(429).header('Retry-After', '60').send({ error: 'Too Many Requests', message: 'At most 10 new keys a minute per project.' });
     }
 
     const parsed = CreateKeyBody.safeParse(request.body);
