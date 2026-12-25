@@ -184,4 +184,4 @@ Impri stores the card, notifies your reviewers, keeps their edit and decision, a
 
 ## Next step
 
-[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key, put a harmless `publish_to_wiki` in place and run `start`: the card appears in your inbox. To keep everything on your machine, follow [Self-hosting](self-hosting.md) and set `IMPRI_BASE_URL=http://localhost:8484`. On LangGraph instead? The same pattern with `interrupt()` is in [Human-in-the-loop for LangGraph](human-in-the-loop-langgraph.md).
+[Start free on Impri Cloud](https://app.impri.dev/?signup=1), create an API key, put a harmless `publish_to_wiki` in place and run `start`: the card appears in your inbox. To keep everything on your machine, follow [Self-hosting](self-hosting.md) and set `IMPRI_BASE_URL=http://localhost:8484`. On LangGraph instead? The same pattern with `interrupt()` is in [Human-in-the-loop for LangGraph](human-in-the-loop-langgraph.md). On Google ADK, see [approving tool calls with `request_confirmation()`](human-approval-google-agent-development-kit.md), which resumes each call in a turn on its own.

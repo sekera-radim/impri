@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Approval for Google Agent Development Kit (ADK) Agents — Impri</title>
-<meta name="description" content="Add a human approval step to a Google ADK agent before it deletes cloud resources, using ADK's native MCP support and Impri's approval tools.">
+<title>Google ADK Human-in-the-Loop: Approve Tool Calls — Impri Docs</title>
+<meta name="description" content="Pause a Google ADK tool with request_confirmation(), let someone outside the chat approve it in an inbox, and resume the session from a signed webhook.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human Approval for Google Agent Development Kit (ADK) Agents — Impri">
-<meta property="og:description" content="Add a human approval step to a Google ADK agent before it deletes cloud resources, using ADK's native MCP support and Impri's approval tools.">
+<meta property="og:title" content="Google ADK Human-in-the-Loop: Approve Tool Calls — Impri Docs">
+<meta property="og:description" content="Pause a Google ADK tool with request_confirmation(), let someone outside the chat approve it in an inbox, and resume the session from a signed webhook.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-approval-google-agent-development-kit">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-google-agent-development-kit">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Google Agent Development Kit (ADK) Agents","description":"Add a human approval step to a Google ADK agent before it deletes cloud resources, using ADK's native MCP support and Impri's approval tools.","url":"https://impri.dev/docs/human-approval-google-agent-development-kit","inLanguage":"en","datePublished":"2026-09-03","dateModified":"2026-11-13","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Google Agent Development Kit (ADK) Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Google ADK Human-in-the-Loop: Approve Tool Calls","description":"Pause a Google ADK tool with request_confirmation(), let someone outside the chat approve it in an inbox, and resume the session from a signed webhook.","url":"https://impri.dev/docs/human-approval-google-agent-development-kit","inLanguage":"en","datePublished":"2026-09-03","dateModified":"2026-12-24","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Google ADK Human-in-the-Loop: Approve Tool Calls"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -152,90 +152,314 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human Approval for Google Agent Development Kit (ADK) Agents</span>
+      <span>Google ADK Human-in-the-Loop: Approve Tool Calls</span>
     </nav>
-    <h1>Human Approval for Google Agent Development Kit (ADK) Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-13">2026-11-13</time></p>
-<p>Add a human approval step to a Google ADK agent before it deletes cloud resources, using ADK&#39;s native MCP support and Impri&#39;s approval tools.</p>
+    <h1>Google ADK Human-in-the-Loop: Approve Tool Calls</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-24">2026-12-24</time></p>
+<p>Pause a Google ADK tool with request_confirmation(), let someone outside the chat approve it in an inbox, and resume the session from a signed webhook.</p>
 <hr>
-<h2 id="the-scenario">The scenario</h2>
-<p>A cost-control agent built with Google ADK scans a GCP project, finds BigQuery datasets and Cloud Storage buckets with no read activity in 90 days, and proposes deleting them. Finding stale resources is exactly the kind of thing an agent is good at. Deleting them without a second opinion is exactly the kind of thing that turns into an incident report — a dataset that looks unused because the pipeline reading it runs quarterly, not daily.</p>
-<p>ADK agents call tools through the standard <code>google.adk.tools</code> interface, and since ADK speaks MCP natively, the cleanest way to add a gate is to give the agent an MCP-based approval tool rather than hand-rolling REST calls inside a custom function tool.</p>
-<h2 id="setup-adding-impri-as-an-mcp-toolset">Setup: adding Impri as an MCP toolset</h2>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">from</span> google.adk.agents <span class="hljs-keyword">import</span> Agent
-<span class="hljs-keyword">from</span> google.adk.tools.mcp_tool <span class="hljs-keyword">import</span> MCPToolset, StdioServerParameters
-
-impri_toolset = MCPToolset(
-    connection_params=StdioServerParameters(
-        command=<span class="hljs-string">&quot;npx&quot;</span>,
-        args=[<span class="hljs-string">&quot;@impri/mcp&quot;</span>],
-        env={
-            <span class="hljs-string">&quot;IMPRI_API_KEY&quot;</span>: <span class="hljs-string">&quot;im_your_key_here&quot;</span>,
-            <span class="hljs-string">&quot;IMPRI_BASE_URL&quot;</span>: <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>,
-        },
-    )
-)
-
-cleanup_agent = Agent(
-    name=<span class="hljs-string">&quot;gcp_cost_cleanup&quot;</span>,
-    model=<span class="hljs-string">&quot;gemini-2.5-pro&quot;</span>,
-    instruction=(
-        <span class="hljs-string">&quot;Find unused BigQuery datasets and GCS buckets. Before deleting anything, &quot;</span>
-        <span class="hljs-string">&quot;push an impri_push_action with kind=&#x27;gcp.resource.delete&#x27; describing what &quot;</span>
-        <span class="hljs-string">&quot;you found and why, then wait on impri_await_decision. Only call the delete &quot;</span>
-        <span class="hljs-string">&quot;tool if the decision status is &#x27;approved&#x27;.&quot;</span>
-    ),
-    tools=[find_unused_resources, delete_gcp_resource, *impri_toolset.get_tools()],
-)</code></pre></div>
-<p>The agent now has three tool families: one to find candidates, one to actually delete, and Impri&#39;s <code>impri_push_action</code> / <code>impri_await_decision</code> / <code>impri_report_result</code> to gate the path between them.</p>
-<h2 id="why-the-instruction-alone-isn39t-the-gate">Why the instruction alone isn&#39;t the gate</h2>
-<p>Notice the instruction <em>tells</em> the model to check for approval before deleting — and models mostly follow instructions like that. &quot;Mostly&quot; is the problem. The actual gate isn&#39;t the sentence in the prompt; it&#39;s whether <code>delete_gcp_resource</code> can be reached without an approved decision. If your <code>delete_gcp_resource</code> function checks nothing and just calls the GCP API, a model that skips the approval step (bad context, a confusing tool result, an unusual phrasing in the found-resources list) still deletes the bucket. Wrap the delete function itself:</p>
-<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">def</span> <span class="hljs-title function_">delete_gcp_resource</span>(<span class="hljs-params">resource_id: <span class="hljs-built_in">str</span>, approved_action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Deletes a GCP resource. Requires an Impri action_id with status &#x27;approved&#x27;.&quot;&quot;&quot;</span>
-    status = check_impri_action_status(approved_action_id)  <span class="hljs-comment"># calls GET /v1/actions/:id</span>
-    <span class="hljs-keyword">if</span> status[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
-        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;error&quot;</span>: <span class="hljs-string">f&quot;action <span class="hljs-subst">{approved_action_id}</span> is <span class="hljs-subst">{status[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>, not approved&quot;</span>}
-
-    resource_type, name = resource_id.split(<span class="hljs-string">&quot;:&quot;</span>, <span class="hljs-number">1</span>)
-    _do_delete(resource_type, name)  <span class="hljs-comment"># actual GCP client call</span>
-    report_impri_result(approved_action_id, <span class="hljs-string">&quot;executed&quot;</span>)
-    <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;deleted&quot;</span>: resource_id}</code></pre></div>
-<p>Now the model <em>can</em> call <code>delete_gcp_resource</code> directly, but the function refuses to do anything without a matching approved action ID — the chokepoint lives in code, not in the system prompt.</p>
-<h2 id="what-the-reviewer-sees">What the reviewer sees</h2>
+<h2 id="how-adk-pauses-a-tool-and-who-answers">How ADK pauses a tool, and who answers</h2>
+<p>ADK pauses a tool call when the tool calls <code>tool_context.request_confirmation()</code>, or when you wrap it as <code>FunctionTool(fn, require_confirmation=True)</code>. The runner emits an <code>adk_request_confirmation</code> call and the turn ends. The tool runs again once a message with that call&#39;s id answers <code>{&quot;confirmed&quot;: true}</code> or <code>false</code>. To let someone else decide, later and elsewhere, the tool opens an Impri card and Impri&#39;s webhook sends the answer.</p>
+<p>What ADK gives you, from its <a href="https://adk.dev/tools-custom/confirmation/" target="_blank" rel="noopener">tool confirmation page</a> (read 2026-12-24):</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Field</th>
-<th>Value in this example</th>
+<th>You need</th>
+<th>ADK has</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>kind</code></td>
-<td><code>gcp.resource.delete</code></td>
+<td>Yes or no before a tool runs</td>
+<td><code>FunctionTool(fn, require_confirmation=True)</code>, or a function that decides from the arguments</td>
 </tr>
 <tr>
-<td><code>title</code></td>
-<td>&quot;Delete unused dataset: analytics.raw_events_2024&quot;</td>
+<td>A message and structured data from the approver</td>
+<td><code>tool_context.request_confirmation(hint=..., payload=...)</code></td>
 </tr>
 <tr>
-<td><code>preview.body</code></td>
-<td>Last-access timestamp, size, estimated monthly cost saved</td>
+<td>A place to click</td>
+<td>A dialog in the ADK web interface</td>
 </tr>
 <tr>
-<td><code>expires_in</code></td>
-<td><code>259200</code> (default 72h — plenty of time to double-check with the data team)</td>
-</tr>
-<tr>
-<td><code>undo</code></td>
-<td>&quot;Dataset was exported to gs://backups/pre-delete/ before removal; restore with <code>bq load</code>&quot;</td>
+<td>An answer from somewhere else</td>
+<td>A <code>FunctionResponse</code> named <code>adk_request_confirmation</code>, sent to the runner or the API server&#39;s <code>/run_sse</code></td>
 </tr>
 </tbody></table>
 </div>
-<p>Setting <code>undo</code> matters here specifically because dataset deletion is not reversible through the API itself — Impri just displays the plain-English escape hatch on the card so the reviewer knows one exists before approving.</p>
+<p>That last row is where an approval inbox plugs in. ADK doesn&#39;t notify anybody, and it doesn&#39;t check who sent the answer: whatever can post to the session can confirm the call. So in the code below the confirmation only wakes the tool up. What it may pay is read from the card.</p>
 <hr>
-<h2 id="what-this-doesn39t-cover">What this doesn&#39;t cover</h2>
-<p>Impri doesn&#39;t inspect the GCP resource, doesn&#39;t know if the dataset is actually safe to delete, and doesn&#39;t talk to the GCP API at all — that&#39;s entirely <code>delete_gcp_resource</code>&#39;s job. It also isn&#39;t IAM: it doesn&#39;t restrict <em>who</em> can technically call the delete function, only whether a human signed off before that specific call ran with that specific resource ID. Keep IAM scoped tightly regardless of whether Impri is in the loop.</p>
-<p>For the underlying MCP tool contract, see <a href="mcp">mcp</a>. For the same wrapper pattern applied to other SDKs, see <a href="integrations">integrations</a>, and for getting an API key first, the <a href="quickstart">quickstart</a>.</p>
+<h2 id="the-tool-asks-first-and-pays-only-for-an-approved-card">The tool asks first and pays only for an approved card</h2>
+<p>The card&#39;s <code>idempotency_key</code> names the user, the session and the tool call. ADK keeps the same <code>function_call_id</code> when it runs the call again, so opening the card a second time returns the first card, now with its decision.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># impri.py</span>
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">from</span> urllib.parse <span class="hljs-keyword">import</span> quote
+
+<span class="hljs-keyword">import</span> httpx
+
+IMPRI_URL = os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">impri</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">dict</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;GET when there is no body, POST otherwise. Raises on any non-2xx.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">with</span> httpx.AsyncClient(base_url=IMPRI_URL, headers=HEADERS, timeout=<span class="hljs-number">15</span>) <span class="hljs-keyword">as</span> client:
+        res = <span class="hljs-keyword">await</span> (client.get(path) <span class="hljs-keyword">if</span> body <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> client.post(path, json=body))
+    res.raise_for_status()
+    <span class="hljs-keyword">return</span> res.json()
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">open_card</span>(<span class="hljs-params">user_id: <span class="hljs-built_in">str</span>, session_id: <span class="hljs-built_in">str</span>, call_id: <span class="hljs-built_in">str</span>, args: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;One card per tool call. Opening it again returns the same card.&quot;&quot;&quot;</span>
+    dollars = <span class="hljs-string">f&quot;<span class="hljs-subst">{args[<span class="hljs-string">&#x27;amount_cents&#x27;</span>] / <span class="hljs-number">100</span>:<span class="hljs-number">.2</span>f}</span>&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> impri(<span class="hljs-string">&quot;/v1/actions&quot;</span>, {
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;refund.issue&quot;</span>,
+        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Refund $<span class="hljs-subst">{dollars}</span> on order <span class="hljs-subst">{args[<span class="hljs-string">&#x27;order_id&#x27;</span>]}</span>&quot;</span>,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: args[<span class="hljs-string">&quot;reason&quot;</span>]},
+        <span class="hljs-string">&quot;payload&quot;</span>: {<span class="hljs-string">&quot;order_id&quot;</span>: args[<span class="hljs-string">&quot;order_id&quot;</span>], <span class="hljs-string">&quot;amount&quot;</span>: dollars},
+        <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;payload.amount&quot;</span>],
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
+        <span class="hljs-comment"># The webhook reads the session and the call back from this key.</span>
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">&quot;/&quot;</span>.join([<span class="hljs-string">&quot;adk&quot;</span>, *(quote(p, safe=<span class="hljs-string">&quot;&quot;</span>) <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> (user_id, session_id, call_id))]),
+        <span class="hljs-string">&quot;callback_url&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;PUBLIC_URL&#x27;</span>]}</span>/impri/webhook&quot;</span>,
+    })
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">report_result</span>(<span class="hljs-params">card_id: <span class="hljs-built_in">str</span>, status: <span class="hljs-built_in">str</span>, detail: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;A 409 means a result is already recorded: an earlier try got there first.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">try</span>:
+        <span class="hljs-keyword">await</span> impri(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{card_id}</span>/result&quot;</span>, {<span class="hljs-string">&quot;status&quot;</span>: status, <span class="hljs-string">&quot;detail&quot;</span>: detail})
+    <span class="hljs-keyword">except</span> httpx.HTTPStatusError <span class="hljs-keyword">as</span> err:
+        <span class="hljs-keyword">if</span> err.response.status_code != <span class="hljs-number">409</span>:
+            <span class="hljs-keyword">raise</span></code></pre></div>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># agent.py</span>
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> re
+<span class="hljs-keyword">from</span> decimal <span class="hljs-keyword">import</span> Decimal
+
+<span class="hljs-keyword">import</span> httpx
+<span class="hljs-keyword">from</span> google.adk.agents <span class="hljs-keyword">import</span> Agent
+<span class="hljs-keyword">from</span> google.adk.runners <span class="hljs-keyword">import</span> Runner
+<span class="hljs-keyword">from</span> google.adk.sessions <span class="hljs-keyword">import</span> DatabaseSessionService
+<span class="hljs-keyword">from</span> google.adk.tools <span class="hljs-keyword">import</span> ToolContext
+
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> open_card, report_result
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">issue_refund</span>(<span class="hljs-params">order_id: <span class="hljs-built_in">str</span>, amount_cents: <span class="hljs-built_in">int</span>, reason: <span class="hljs-built_in">str</span>, tool_context: ToolContext</span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Refund all or part of an order. A person approves every refund first.
+
+    Args:
+        order_id: The order to refund.
+        amount_cents: The amount to refund, in cents.
+        reason: The customer&#x27;s reason, shown to the approver.
+    &quot;&quot;&quot;</span>
+    card = <span class="hljs-keyword">await</span> open_card(tool_context.user_id, tool_context.session.<span class="hljs-built_in">id</span>, tool_context.function_call_id,
+                           {<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: amount_cents, <span class="hljs-string">&quot;reason&quot;</span>: reason})
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> tool_context.tool_confirmation:
+        tool_context.request_confirmation(hint=<span class="hljs-string">f&quot;Waiting for Impri card <span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>&quot;</span>)
+        tool_context.actions.skip_summarization = <span class="hljs-literal">True</span>  <span class="hljs-comment"># end the turn here</span>
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;waiting for approval&quot;</span>}
+
+    <span class="hljs-comment"># Impri is the record: whoever confirmed the call, only an approved card pays.</span>
+    <span class="hljs-comment"># &quot;executed&quot;: an earlier resume paid and this one repeats the call.</span>
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;executed&quot;</span>):
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">f&quot;not paid: card <span class="hljs-subst">{card[<span class="hljs-string">&#x27;status&#x27;</span>]}</span>&quot;</span>}
+
+    <span class="hljs-comment"># The reviewer may have edited the amount as text: parse it, allow only lower.</span>
+    amount = <span class="hljs-built_in">str</span>(card[<span class="hljs-string">&quot;payload&quot;</span>].get(<span class="hljs-string">&quot;amount&quot;</span>, <span class="hljs-string">&quot;&quot;</span>))
+    cents = <span class="hljs-built_in">int</span>(Decimal(amount) * <span class="hljs-number">100</span>) <span class="hljs-keyword">if</span> re.fullmatch(<span class="hljs-string">r&quot;\d{1,7}(\.\d{1,2})?&quot;</span>, amount) <span class="hljs-keyword">else</span> <span class="hljs-number">0</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-number">0</span> &lt; cents &lt;= amount_cents:
+        <span class="hljs-keyword">await</span> report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;edited amount out of range&quot;</span>)
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;not paid: edited amount out of range&quot;</span>}
+
+    <span class="hljs-comment"># The card id is the payment API&#x27;s idempotency key: a repeat returns the first refund.</span>
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">with</span> httpx.AsyncClient(timeout=<span class="hljs-number">30</span>) <span class="hljs-keyword">as</span> client:
+        res = <span class="hljs-keyword">await</span> client.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;PAYMENTS_URL&#x27;</span>]}</span>/refunds&quot;</span>,
+                                headers={<span class="hljs-string">&quot;Idempotency-Key&quot;</span>: card[<span class="hljs-string">&quot;id&quot;</span>]},
+                                json={<span class="hljs-string">&quot;order_id&quot;</span>: order_id, <span class="hljs-string">&quot;amount_cents&quot;</span>: cents})
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> res.is_success:
+        <span class="hljs-keyword">await</span> report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">f&quot;refund API: HTTP <span class="hljs-subst">{res.status_code}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">f&quot;not paid: refund API HTTP <span class="hljs-subst">{res.status_code}</span>&quot;</span>}
+    refund_id = res.json()[<span class="hljs-string">&quot;id&quot;</span>]
+    <span class="hljs-keyword">await</span> report_result(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">f&quot;refund <span class="hljs-subst">{refund_id}</span>&quot;</span>)
+    <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;refunded&quot;</span>, <span class="hljs-string">&quot;amount_cents&quot;</span>: cents, <span class="hljs-string">&quot;refund_id&quot;</span>: refund_id}
+
+
+refund_agent = Agent(
+    name=<span class="hljs-string">&quot;refund_agent&quot;</span>,
+    model=<span class="hljs-string">&quot;gemini-flash-latest&quot;</span>,
+    instruction=<span class="hljs-string">&quot;You handle refund requests. Call issue_refund with the order id, &quot;</span>
+                <span class="hljs-string">&quot;the amount in cents and the customer&#x27;s reason.&quot;</span>,
+    tools=[issue_refund],
+)
+
+APP = <span class="hljs-string">&quot;refunds&quot;</span>
+<span class="hljs-comment"># The paused call is stored here, so another process can resume it.</span>
+sessions = DatabaseSessionService(<span class="hljs-string">&quot;sqlite+aiosqlite:///adk.db&quot;</span>)
+runner = Runner(app_name=APP, agent=refund_agent, session_service=sessions)</code></pre></div>
+<hr>
+<h2 id="first-process-run-to-the-pause-then-exit">First process: run to the pause, then exit</h2>
+<p>The tool opens the card itself, so this script only prints which card the run is waiting for.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># ask.py</span>
+<span class="hljs-keyword">import</span> asyncio
+<span class="hljs-keyword">import</span> sys
+
+<span class="hljs-keyword">from</span> google.genai <span class="hljs-keyword">import</span> types
+
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> APP, runner, sessions
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">main</span>(<span class="hljs-params">user_id: <span class="hljs-built_in">str</span>, session_id: <span class="hljs-built_in">str</span>, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-keyword">await</span> sessions.get_session(app_name=APP, user_id=user_id, session_id=session_id):
+        <span class="hljs-keyword">await</span> sessions.create_session(app_name=APP, user_id=user_id, session_id=session_id)
+    message = types.Content(role=<span class="hljs-string">&quot;user&quot;</span>, parts=[types.Part(text=text)])
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">for</span> event <span class="hljs-keyword">in</span> runner.run_async(user_id=user_id, session_id=session_id, new_message=message):
+        <span class="hljs-keyword">for</span> call <span class="hljs-keyword">in</span> event.get_function_calls():
+            <span class="hljs-keyword">if</span> call.name == <span class="hljs-string">&quot;adk_request_confirmation&quot;</span>:
+                <span class="hljs-built_in">print</span>(call.args[<span class="hljs-string">&quot;toolConfirmation&quot;</span>][<span class="hljs-string">&quot;hint&quot;</span>])
+        <span class="hljs-keyword">if</span> event.is_final_response() <span class="hljs-keyword">and</span> event.content <span class="hljs-keyword">and</span> event.content.parts <span class="hljs-keyword">and</span> event.content.parts[<span class="hljs-number">0</span>].text:
+            <span class="hljs-built_in">print</span>(event.content.parts[<span class="hljs-number">0</span>].text)
+
+
+<span class="hljs-comment"># e.g. python ask.py customer-7 ticket-4411 &quot;Refund order A-1001, it arrived broken&quot;</span>
+asyncio.run(main(*sys.argv[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>]))</code></pre></div>
+<hr>
+<h2 id="second-process-the-webhook-resumes-the-session">Second process: the webhook resumes the session</h2>
+<p>Impri signs every callback with the project&#39;s webhook secret (see <a href="webhooks">webhooks</a>). The handler checks the signature, reads the card, finds the confirmation request that belongs to the tool call, and answers it.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># webhook.py</span>
+<span class="hljs-keyword">import</span> asyncio
+<span class="hljs-keyword">import</span> hashlib
+<span class="hljs-keyword">import</span> hmac
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> time
+<span class="hljs-keyword">from</span> urllib.parse <span class="hljs-keyword">import</span> unquote
+
+<span class="hljs-keyword">from</span> fastapi <span class="hljs-keyword">import</span> FastAPI, Request, Response
+<span class="hljs-keyword">from</span> google.genai <span class="hljs-keyword">import</span> types
+
+<span class="hljs-keyword">from</span> agent <span class="hljs-keyword">import</span> APP, runner, sessions
+<span class="hljs-keyword">from</span> impri <span class="hljs-keyword">import</span> impri
+
+app = FastAPI()
+<span class="hljs-comment"># One resume at a time per session, in this worker process.</span>
+LOCKS = [asyncio.Lock() <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">64</span>)]
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">valid_signature</span>(<span class="hljs-params">body: <span class="hljs-built_in">bytes</span>, headers</span>) -&gt; <span class="hljs-built_in">bool</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Impri signs `timestamp.nonce.body` with the project&#x27;s webhook secret.&quot;&quot;&quot;</span>
+    ts = headers.get(<span class="hljs-string">&quot;x-impri-timestamp&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    nonce = headers.get(<span class="hljs-string">&quot;x-impri-nonce&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ts.isdigit() <span class="hljs-keyword">or</span> <span class="hljs-built_in">abs</span>(time.time() - <span class="hljs-built_in">int</span>(ts)) &gt; <span class="hljs-number">300</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">False</span>
+    expected = <span class="hljs-string">&quot;sha256=&quot;</span> + hmac.new(os.environ[<span class="hljs-string">&quot;IMPRI_WEBHOOK_SECRET&quot;</span>].encode(),
+                                    <span class="hljs-string">f&quot;<span class="hljs-subst">{ts}</span>.<span class="hljs-subst">{nonce}</span>.&quot;</span>.encode() + body, hashlib.sha256).hexdigest()
+    <span class="hljs-keyword">return</span> hmac.compare_digest(expected, headers.get(<span class="hljs-string">&quot;x-impri-signature&quot;</span>, <span class="hljs-string">&quot;&quot;</span>))
+
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">resume</span>(<span class="hljs-params">action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-comment"># The webhook is a doorbell: the card says what was decided, and for which call.</span>
+    card = <span class="hljs-keyword">await</span> impri(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>)
+    parts = [unquote(p) <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> <span class="hljs-built_in">str</span>(card.get(<span class="hljs-string">&quot;idempotency_key&quot;</span>) <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;&quot;</span>).split(<span class="hljs-string">&quot;/&quot;</span>)]
+    <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(parts) != <span class="hljs-number">4</span> <span class="hljs-keyword">or</span> parts[<span class="hljs-number">0</span>] != <span class="hljs-string">&quot;adk&quot;</span> <span class="hljs-keyword">or</span> card[<span class="hljs-string">&quot;status&quot;</span>] <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;rejected&quot;</span>, <span class="hljs-string">&quot;expired&quot;</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-number">204</span>  <span class="hljs-comment"># just created, already executed, or not ours</span>
+    _, user_id, session_id, call_id = parts
+
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">with</span> LOCKS[<span class="hljs-built_in">hash</span>(session_id) % <span class="hljs-built_in">len</span>(LOCKS)]:
+        session = <span class="hljs-keyword">await</span> sessions.get_session(app_name=APP, user_id=user_id, session_id=session_id)
+        calls = [c <span class="hljs-keyword">for</span> e <span class="hljs-keyword">in</span> session.events <span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> e.get_function_calls()] <span class="hljs-keyword">if</span> session <span class="hljs-keyword">else</span> []
+        request = <span class="hljs-built_in">next</span>((c <span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> calls <span class="hljs-keyword">if</span> c.name == <span class="hljs-string">&quot;adk_request_confirmation&quot;</span>
+                        <span class="hljs-keyword">and</span> c.args[<span class="hljs-string">&quot;originalFunctionCall&quot;</span>][<span class="hljs-string">&quot;id&quot;</span>] == call_id), <span class="hljs-literal">None</span>)
+        <span class="hljs-keyword">if</span> request <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-number">503</span>  <span class="hljs-comment"># the pause isn&#x27;t stored yet: Impri tries again</span>
+        answer = types.Part(function_response=types.FunctionResponse(
+            <span class="hljs-built_in">id</span>=request.<span class="hljs-built_in">id</span>, name=request.name, response={<span class="hljs-string">&quot;confirmed&quot;</span>: card[<span class="hljs-string">&quot;status&quot;</span>] == <span class="hljs-string">&quot;approved&quot;</span>}))
+        <span class="hljs-keyword">async</span> <span class="hljs-keyword">for</span> event <span class="hljs-keyword">in</span> runner.run_async(user_id=user_id, session_id=session_id,
+                                            new_message=types.Content(role=<span class="hljs-string">&quot;user&quot;</span>, parts=[answer])):
+            <span class="hljs-keyword">if</span> event.is_final_response() <span class="hljs-keyword">and</span> event.content <span class="hljs-keyword">and</span> event.content.parts <span class="hljs-keyword">and</span> event.content.parts[<span class="hljs-number">0</span>].text:
+                <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{session_id}</span>: <span class="hljs-subst">{event.content.parts[<span class="hljs-number">0</span>].text}</span>&quot;</span>, flush=<span class="hljs-literal">True</span>)  <span class="hljs-comment"># reply to the customer here</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-number">204</span>
+
+
+<span class="hljs-meta">@app.post(<span class="hljs-params"><span class="hljs-string">&quot;/impri/webhook&quot;</span></span>)</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">webhook</span>(<span class="hljs-params">request: Request</span>) -&gt; Response:
+    body = <span class="hljs-keyword">await</span> request.body()
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> valid_signature(body, request.headers):
+        <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-number">401</span>)
+    <span class="hljs-comment"># A 5xx (an exception here) makes Impri retry after 1 min, 5 min, 25 min, 2 h and 12 h.</span>
+    <span class="hljs-keyword">return</span> Response(status_code=<span class="hljs-keyword">await</span> resume(json.loads(body)[<span class="hljs-string">&quot;action_id&quot;</span>]))</code></pre></div>
+<hr>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>On 2026-12-24 we ran these four files with google-adk 2.17.1, SQLAlchemy 2.1.10, FastAPI 0.168.4 and Python 3.12 against a local Impri server and a stub payment API. A scripted server stood in for Gemini through <code>GOOGLE_GEMINI_BASE_URL</code>, so the files ran unchanged.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approved in Impri</td>
+<td>Impri&#39;s callback resumed the session in the webhook process: one refund of 12,000 cents, card <code>executed</code></td>
+</tr>
+<tr>
+<td>Amount edited to <code>80.00</code></td>
+<td>One refund of 8,000 cents</td>
+</tr>
+<tr>
+<td>Amount edited to <code>500.00</code> or <code>abc</code></td>
+<td>No refund, card <code>execute_failed</code></td>
+</tr>
+<tr>
+<td>Rejected, or card expired</td>
+<td>No refund; the model got &quot;not paid: card rejected&quot; or &quot;not paid: card expired&quot;</td>
+</tr>
+<tr>
+<td>Two refunds in one model turn</td>
+<td>Two cards. ADK doesn&#39;t wait for both: the first approval paid the first refund, and the model answered while the second still said &quot;waiting for approval&quot;</td>
+</tr>
+<tr>
+<td>The customer wrote again while the card was open</td>
+<td>The model answered; the later approval still paid the refund</td>
+</tr>
+<tr>
+<td><code>{&quot;confirmed&quot;: true}</code> sent to the session while the card was pending</td>
+<td>&quot;not paid: card pending&quot;. ADK treats the request as answered, so approving the card afterwards paid nothing and the card stayed <code>approved</code></td>
+</tr>
+<tr>
+<td>Same callback twice at once, one worker</td>
+<td>One payment call</td>
+</tr>
+<tr>
+<td>Same callback twice at once, two workers</td>
+<td>The tool ran in both. The payment API returned the first refund for the repeated key, and one worker failed with ADK&#39;s <code>StaleSessionError</code> (a 500, so Impri would retry)</td>
+</tr>
+<tr>
+<td>Worker killed during the payment, callback sent again after a restart</td>
+<td>The tool ran again with the same key: one refund, card <code>executed</code></td>
+</tr>
+<tr>
+<td>Payment API returned 503</td>
+<td>Card <code>execute_failed</code>, and the model was told</td>
+</tr>
+<tr>
+<td>Wrong secret, 10-minute-old timestamp, changed body</td>
+<td>401</td>
+</tr>
+</tbody></table>
+</div>
+<hr>
+<h2 id="before-you-rely-on-it">Before you rely on it</h2>
+<ul>
+<li><strong>The session has to outlive the process.</strong> <code>InMemorySessionService</code> loses the paused call on a restart. ADK&#39;s page lists <code>DatabaseSessionService</code> and <code>VertexAiSessionService</code> as unsupported with tool confirmation. With 2.17.1 and SQLite, <code>DatabaseSessionService</code> handled every case above. We didn&#39;t test other databases or Vertex AI, so run your own approve, reject and restart before you ship.</li>
+<li><strong>Give the payment API the card id as its idempotency key.</strong> The lock covers one worker process. Across workers, that key is what keeps a repeated call to one refund.</li>
+<li><strong>Word the reply for a half-finished turn.</strong> With two cards in one turn the model answers after each decision, so tell it in the instruction to say what is still waiting.</li>
+<li><strong>With ADK&#39;s Resume feature on</strong>, the answer also needs the <code>invocation_id</code> of the paused run, <a href="https://adk.dev/tools-custom/confirmation/" target="_blank" rel="noopener">according to the same page</a>. The code above doesn&#39;t use Resume.</li>
+</ul>
+<p>Impri never runs the refund. It holds the card, notifies the approver (email, web push, ntfy, Slack, Discord, Telegram or your own webhook), and records the decision and the result your tool reports.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-google-agent-development-kit" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>propose</code> scope, and copy the project&#39;s webhook secret (<code>GET /v1/project</code> with an admin key returns <code>webhook_secret</code>). Run <code>pip install &quot;google-adk[db]&quot; fastapi uvicorn httpx</code>; without the <code>db</code> extra the <code>DatabaseSessionService</code> import fails. Set <code>IMPRI_API_KEY</code>, <code>IMPRI_WEBHOOK_SECRET</code>, <code>PUBLIC_URL</code>, <code>PAYMENTS_URL</code> and <code>GOOGLE_API_KEY</code>, start <code>uvicorn webhook:app --port 8787</code>, run <code>python ask.py customer-7 ticket-4411 &quot;Refund order A-1001, it arrived broken&quot;</code>, and approve the card in your inbox. To keep everything on your machine, run Impri from <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code> to it. The same pause elsewhere: <a href="human-approval-agno-agents">Agno</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, or <a href="how-to-add-human-approval-to-an-ai-agent">any agent over REST or MCP</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -250,9 +474,9 @@ cleanup_agent = Agent(
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/approve-ai-agent-google-sheets-and-spreadsheet-changes">Approve AI Agent Google Sheets and Spreadsheet Changes</a></li>
-<li><a href="../docs/human-approval-before-an-agent-deletes-data">Require Human Approval Before an Agent Deletes Data</a></li>
-<li><a href="../docs/mcp-approval-server-for-ai-agents">An MCP Approval Server for AI Agents</a></li>
-<li><a href="../docs/how-to-add-a-review-step-to-an-mcp-tool">Add a Human Approval Step to Any MCP Tool</a></li>
+<li><a href="../docs/human-approval-amazon-bedrock-agentcore">Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls</a></li>
+<li><a href="../docs/human-approval-mastra-agents">Mastra Human-in-the-Loop: Tool Approval in an Inbox</a></li>
+<li><a href="../docs/wrapping-a-tool-with-a-human-approval-step">Wrapping an Agent Tool With a Human Approval Step</a></li>
   </ul>
 </nav>
   </main>
@@ -324,11 +548,13 @@ cleanup_agent = Agent(
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#the-scenario">The scenario</a></li>
-<li class="ptoc-h2"><a href="#setup-adding-impri-as-an-mcp-toolset">Setup: adding Impri as an MCP toolset</a></li>
-<li class="ptoc-h2"><a href="#why-the-instruction-alone-isn39t-the-gate">Why the instruction alone isn't the gate</a></li>
-<li class="ptoc-h2"><a href="#what-the-reviewer-sees">What the reviewer sees</a></li>
-<li class="ptoc-h2"><a href="#what-this-doesn39t-cover">What this doesn't cover</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#how-adk-pauses-a-tool-and-who-answers">How ADK pauses a tool, and who answers</a></li>
+<li class="ptoc-h2"><a href="#the-tool-asks-first-and-pays-only-for-an-approved-card">The tool asks first and pays only for an approved card</a></li>
+<li class="ptoc-h2"><a href="#first-process-run-to-the-pause-then-exit">First process: run to the pause, then exit</a></li>
+<li class="ptoc-h2"><a href="#second-process-the-webhook-resumes-the-session">Second process: the webhook resumes the session</a></li>
+<li class="ptoc-h2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li>
+<li class="ptoc-h2"><a href="#before-you-rely-on-it">Before you rely on it</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>

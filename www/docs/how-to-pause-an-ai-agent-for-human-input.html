@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/how-to-pause-an-ai-agent-for-human-input">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Pause an AI Agent for Human Input","description":"Pause an AI agent for human input with one step that sends the proposed action to an approval inbox and blocks until a person approves, edits or rejects it.","url":"https://impri.dev/docs/how-to-pause-an-ai-agent-for-human-input","inLanguage":"en","datePublished":"2026-08-21","dateModified":"2026-11-20","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"How to Pause an AI Agent for Human Input"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Pause an AI Agent for Human Input","description":"Pause an AI agent for human input with one step that sends the proposed action to an approval inbox and blocks until a person approves, edits or rejects it.","url":"https://impri.dev/docs/how-to-pause-an-ai-agent-for-human-input","inLanguage":"en","datePublished":"2026-08-21","dateModified":"2026-12-24","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"How to Pause an AI Agent for Human Input"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>How to Pause an AI Agent for Human Input</span>
     </nav>
     <h1>How to Pause an AI Agent for Human Input</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-20">2026-11-20</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-24">2026-12-24</time></p>
 <p>Pause an AI agent for human input with one step that sends the proposed action to an approval inbox and blocks until a person approves, edits or rejects it.</p>
 <hr>
 <h2 id="the-problem-agents-don39t-stop-on-their-own">The problem: agents don&#39;t stop on their own</h2>
@@ -248,7 +248,7 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
 <p>The agent then checks <code>GET /v1/intakes/:id/status</code> (or the <code>get_intake_status</code> MCP tool) and reads the values with <code>GET /v1/intakes/:id/results</code> when they arrive. Plenty of agents need both: collect the inputs with BriefGate, then send the finished draft through Impri for approval before anything goes live.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p>Start with <a href="quickstart">quickstart</a> to get an API key, then see <a href="how-to-add-human-approval-to-an-ai-agent">the full REST/MCP walkthrough</a> for the three-call pattern this pause node is built on. If you&#39;re integrating with Python specifically, <a href="sdk-python">sdk-python</a> covers the client library.</p>
+<p>Start with <a href="quickstart">quickstart</a> to get an API key, then see <a href="how-to-add-human-approval-to-an-ai-agent">the full REST/MCP walkthrough</a> for the three-call pattern this pause node is built on. If you&#39;re integrating with Python specifically, <a href="sdk-python">sdk-python</a> covers the client library. Google ADK has its own pause, <code>request_confirmation()</code>: <a href="human-approval-google-agent-development-kit">here it is wired to an inbox</a>, with the session resumed in another process.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -263,8 +263,8 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/human-in-the-loop-microsoft-agent-framework">Microsoft Agent Framework Human-in-the-Loop Approval</a></li>
-<li><a href="../docs/human-in-the-loop-langchain-deep-agents">Human-in-the-Loop for LangChain Deep Agents</a></li>
 <li><a href="../docs/human-in-the-loop-for-langchain-agents">LangChain Human-in-the-Loop With an Approval Inbox</a></li>
+<li><a href="../docs/human-in-the-loop-langchain-deep-agents">Human-in-the-Loop for LangChain Deep Agents</a></li>
 <li><a href="../docs/human-in-the-loop-agentspan-and-durable-agent-runtimes">Human-in-the-Loop for Durable Agent Runtimes: Pause, Approve, Resume</a></li>
   </ul>
 </nav>

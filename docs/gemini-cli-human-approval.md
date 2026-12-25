@@ -102,4 +102,4 @@ Remember that `impri_await_decision` blocks while it waits, so keep `timeout_s` 
 
 ## Next step
 
-Get a key and push your first test action with the [quickstart](quickstart.md), then read the [MCP guide](mcp.md) for the full tool reference.
+Get a key and push your first test action with the [quickstart](quickstart.md), then read the [MCP guide](mcp.md) for the full tool reference. Building your own Gemini agent instead of using the CLI? [Google ADK can pause a tool call](human-approval-google-agent-development-kit.md) and resume the session when the card is decided.

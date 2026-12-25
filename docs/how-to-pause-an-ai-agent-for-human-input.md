@@ -109,4 +109,4 @@ The agent then checks `GET /v1/intakes/:id/status` (or the `get_intake_status` M
 
 ## Next step
 
-Start with [quickstart](quickstart.md) to get an API key, then see [the full REST/MCP walkthrough](how-to-add-human-approval-to-an-ai-agent.md) for the three-call pattern this pause node is built on. If you're integrating with Python specifically, [sdk-python](sdk-python.md) covers the client library.
+Start with [quickstart](quickstart.md) to get an API key, then see [the full REST/MCP walkthrough](how-to-add-human-approval-to-an-ai-agent.md) for the three-call pattern this pause node is built on. If you're integrating with Python specifically, [sdk-python](sdk-python.md) covers the client library. Google ADK has its own pause, `request_confirmation()`: [here it is wired to an inbox](human-approval-google-agent-development-kit.md), with the session resumed in another process.

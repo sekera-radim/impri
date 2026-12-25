@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-llamaindex-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"LlamaIndex Human-in-the-Loop: Pause a Tool for Approval","description":"LlamaIndex pauses a tool with ctx.wait_for_event until a HumanResponseEvent arrives. Open an Impri card there, save the run, and resume it after the decision.","url":"https://impri.dev/docs/human-in-the-loop-llamaindex-agents","inLanguage":"en","datePublished":"2026-07-15","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"LlamaIndex Human-in-the-Loop: Pause a Tool for Approval"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"LlamaIndex Human-in-the-Loop: Pause a Tool for Approval","description":"LlamaIndex pauses a tool with ctx.wait_for_event until a HumanResponseEvent arrives. Open an Impri card there, save the run, and resume it after the decision.","url":"https://impri.dev/docs/human-in-the-loop-llamaindex-agents","inLanguage":"en","datePublished":"2026-07-15","dateModified":"2026-12-24","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"LlamaIndex Human-in-the-Loop: Pause a Tool for Approval"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</span>
     </nav>
     <h1>LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-24">2026-12-24</time></p>
 <p>LlamaIndex pauses a tool with ctx.wait_for_event until a HumanResponseEvent arrives. Open an Impri card there, save the run, and resume it after the decision.</p>
 <hr>
 <h2 id="how-llamaindex-pauses-a-tool">How LlamaIndex pauses a tool</h2>
@@ -365,7 +365,7 @@ RUNS.mkdir(exist_ok=<span class="hljs-literal">True</span>)
 <h2 id="what-impri-does-here">What Impri does here</h2>
 <p>Impri stores the card, notifies your reviewers, keeps their edit and decision, and records the result. It never reads or writes your wiki: <code>publish_to_wiki</code> is your code and runs only after the tool has read <code>approved</code> from Impri. An agent key needs only the <code>propose</code> scope. Replayed POSTs pass the same checks as new cards: they count toward the 60 requests per minute per key, and on Impri Cloud, once a project has used its plan&#39;s monthly approvals, they get a 402, which the tool raises as an error instead of publishing.</p>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-llamaindex-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, put a harmless <code>publish_to_wiki</code> in place and run <code>start</code>: the card appears in your inbox. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. On LangGraph instead? The same pattern with <code>interrupt()</code> is in <a href="human-in-the-loop-langgraph">Human-in-the-loop for LangGraph</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-llamaindex-agents" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key, put a harmless <code>publish_to_wiki</code> in place and run <code>start</code>: the card appears in your inbox. To keep everything on your machine, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_BASE_URL=http://localhost:8484</code>. On LangGraph instead? The same pattern with <code>interrupt()</code> is in <a href="human-in-the-loop-langgraph">Human-in-the-loop for LangGraph</a>. On Google ADK, see <a href="human-approval-google-agent-development-kit">approving tool calls with `request_confirmation()`</a>, which resumes each call in a turn on its own.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
