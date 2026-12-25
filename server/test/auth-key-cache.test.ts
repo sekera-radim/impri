@@ -23,6 +23,10 @@ async function setup() {
   return { db, key: bootstrap!.key, verifySpy };
 }
 
+// These tests run the real argon2, up to twenty times each: on a busy machine that takes
+// longer than the default 10 s without anything being wrong.
+vi.setConfig({ testTimeout: 60_000 });
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -120,6 +124,8 @@ describe('verifyApiKey — guessing at a known prefix', () => {
   });
 
   it('never locks the owner out, even right after a restart', async () => {
+    // The limit counts per clock minute, so the clock must not move between the guesses.
+    vi.useFakeTimers({ toFake: ['Date'] });
     const { db, key } = await setup();
     for (let i = 0; i < 15; i++) await verifyApiKey(db, guess(key, i), '203.0.113.9').catch(() => null);
     // From the guesser's own network it is told to wait, not that the key is invalid.
@@ -129,18 +135,21 @@ describe('verifyApiKey — guessing at a known prefix', () => {
 
   it('answers 429 over HTTP on the hosted service, and does not limit behind a proxy of one\'s own', async () => {
     vi.stubEnv('FLY_APP_NAME', 'test');
+    vi.useFakeTimers({ toFake: ['Date'] });
     const { db, key } = await setup();
     const app = await createApp(db);
     await app.ready();
     const call = (raw: string, headers: Record<string, string> = {}) =>
       app.inject({ method: 'GET', url: '/v1/actions', headers: { authorization: `Bearer ${raw}`, ...headers } });
     const fly = { 'fly-client-ip': '203.0.113.9' };
-    for (let i = 0; i < 10; i++) expect((await call(guess(key, i), fly)).statusCode).toBe(401);
+    const guesses = async (n: number) =>
+      (await Promise.all(Array.from({ length: n }, (_, i) => call(guess(key, i), fly)))).map(res => res.statusCode);
+    expect(await guesses(10)).toEqual(Array(10).fill(401));
     const limited = await call(key, fly);
     expect([limited.statusCode, limited.headers['retry-after']]).toEqual([429, '60']);
     // Elsewhere anybody can send that header, so it counts for nothing.
     vi.unstubAllEnvs();
-    for (let i = 0; i < 11; i++) expect((await call(guess(key, i), fly)).statusCode).toBe(401);
+    expect(await guesses(11)).toEqual(Array(11).fill(401));
     expect((await call(key)).statusCode).toBe(200);
     await app.close();
   });
