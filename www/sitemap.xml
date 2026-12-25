@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://impri.dev/</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://impri.dev/docs</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://impri.dev/docs</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://impri.dev/pricing</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/account-recovery</loc><lastmod>2026-09-13</lastmod></url>
   <url><loc>https://impri.dev/docs/add-a-kill-switch-to-your-ai-agent</loc><lastmod>2026-07-13</lastmod></url>
@@ -74,7 +74,7 @@
   <url><loc>https://impri.dev/docs/how-to-review-ai-content-before-it-goes-out</loc><lastmod>2026-08-20</lastmod></url>
   <url><loc>https://impri.dev/docs/how-to-test-an-ai-agent-approval-flow</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-agno-agents</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-approval-amazon-bedrock-agentcore</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://impri.dev/docs/human-approval-amazon-bedrock-agentcore</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-autogen-agents</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-before-a-browser-agent-submits-a-form</loc><lastmod>2026-09-17</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-before-an-agent-deletes-data</loc><lastmod>2026-07-19</lastmod></url>
@@ -120,14 +120,14 @@
   <url><loc>https://impri.dev/docs/human-in-the-loop-agentspan-and-durable-agent-runtimes</loc><lastmod>2026-09-28</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-ai-customer-support</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-approvals-with-auth0</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-in-the-loop-aws-strands-agents</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://impri.dev/docs/human-in-the-loop-aws-strands-agents</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-ci-cd-ai-agents</loc><lastmod>2026-07-26</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-cloudflare-agents</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-copilotkit-ag-ui</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-document-validation-tools-compared</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-explained</loc><lastmod>2026-11-12</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-agent-database-migrations</loc><lastmod>2026-10-16</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-agent-dns-and-infra-changes</loc><lastmod>2026-09-25</lastmod></url>
+  <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-agent-dns-and-infra-changes</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-agent-incident-response</loc><lastmod>2026-09-14</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-hr-onboarding-agents</loc><lastmod>2026-11-12</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-for-ai-in-ecommerce</loc><lastmod>2026-12-22</lastmod></url>
@@ -168,7 +168,7 @@
   <url><loc>https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/observability</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://impri.dev/docs/one-tap-approve-reject-for-ai-agents</loc><lastmod>2026-08-18</lastmod></url>
-  <url><loc>https://impri.dev/docs/open-source-human-in-the-loop-tools</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://impri.dev/docs/open-source-human-in-the-loop-tools</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://impri.dev/docs/operator</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://impri.dev/docs/prevent-prompt-injection-from-executing-actions</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/privacy</loc><lastmod>2026-12-22</lastmod></url>
