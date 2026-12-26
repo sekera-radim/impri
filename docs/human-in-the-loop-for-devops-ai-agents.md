@@ -88,7 +88,7 @@ for (const kind of ["k8s.rollout_restart", "k8s.scale", "k8s.rollout_undo"]) {
 }
 ```
 
-Two details carry the safety. The reviewer approves the preview and never sees the payload, so the executor rebuilds the command from the payload and refuses when it differs from what was approved. And a repeat after a crash stays harmless: a replica count is absolute, a repeated restart only rolls the pods again, and `--to-revision` pins the rollback, where a plain `rollout undo` goes to whatever the previous revision is when it runs. Reporting the result moves the action out of `approved`, so the next pass skips it.
+Two details carry the safety. The reviewer approves the preview and never sees the payload, so the executor rebuilds the command from the payload and refuses when it differs from what was approved. And a repeat after a crash stays harmless: a replica count is absolute, a repeated restart only rolls the pods again, and `--to-revision` pins the rollback, where a plain `rollout undo` goes to whatever the previous revision is when it runs. The repeated undo does fail with "unable to find specified revision", because the first run gave that version a new number, so check the running version before you believe an `execute_failed`; [the incident-response executor](human-in-the-loop-for-ai-agent-incident-response.md) does that check itself. Reporting the result moves the action out of `approved`, so the next pass skips it.
 
 ## Let small changes through, stop the rest
 
