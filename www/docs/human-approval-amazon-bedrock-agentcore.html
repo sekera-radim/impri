@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-amazon-bedrock-agentcore">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls","description":"On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.","url":"https://impri.dev/docs/human-approval-amazon-bedrock-agentcore","inLanguage":"en","datePublished":"2026-09-15","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls","description":"On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.","url":"https://impri.dev/docs/human-approval-amazon-bedrock-agentcore","inLanguage":"en","datePublished":"2026-09-15","dateModified":"2026-12-25","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls</span>
     </nav>
     <h1>Bedrock AgentCore Human-in-the-Loop: Approve Tool Calls</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-25">2026-12-25</time></p>
 <p>On Amazon Bedrock AgentCore Runtime, a Strands hook can pause the agent before a tool runs, open an Impri card, and resume the session once someone decides.</p>
 <p>Nothing waits inside the runtime while the card is open: the invocation returns, the session&#39;s microVM may be stopped, and Impri&#39;s webhook starts the next invocation with the decision. Below are the two files, what we ran against them on 2026-12-04, and the AgentCore limits that make this shape necessary.</p>
 <hr>
@@ -416,13 +416,13 @@ agentcore = boto3.client(<span class="hljs-string">&quot;bedrock-agentcore&quot;
 <p>The hook ran twice for every approved call; Impri held one card per tool call. The lock matters because AgentCore accepts concurrent requests in one session, and two deliveries of one decision can arrive together.</p>
 <hr>
 <h2 id="where-the-paused-session-lives">Where the paused session lives</h2>
-<p><code>FileSessionManager</code> writes the conversation, the agent state (<code>waiting</code>) and Strands&#39; interrupt state to <code>SESSION_DIR</code>. Local disk on AgentCore goes away with the microVM, so point <code>SESSION_DIR</code> at the runtime&#39;s session storage mount (in preview: a <code>sessionStorage</code> entry in <code>filesystemConfigurations</code>, e.g. <code>/mnt/workspace</code>, whose data &quot;persists across stop/resume cycles&quot;), or swap in Strands&#39; <code>S3SessionManager(session_id=..., bucket=...)</code>. Keep the directory private: Strands warns when others can read it. We tested <code>FileSessionManager</code> on local disk only.</p>
+<p><code>FileSessionManager</code> writes the conversation, the agent state (<code>waiting</code>) and Strands&#39; interrupt state to <code>SESSION_DIR</code>. Local disk on AgentCore goes away with the microVM, so point <code>SESSION_DIR</code> at the runtime&#39;s session storage mount (in preview: a <code>sessionStorage</code> entry in <code>filesystemConfigurations</code>, e.g. <code>/mnt/workspace</code>, whose data &quot;persists across stop/resume cycles&quot;), or swap in Strands&#39; <code>S3SessionManager(session_id=..., bucket=...)</code>. Keep the directory private: Strands warns when others can read it. We tested <code>FileSessionManager</code> on local disk only. Strands has since deprecated both classes and <a href="https://strandsagents.com/docs/user-guide/sdk/agents/session-management/index.md" target="_blank" rel="noopener">will remove them in v2.0.0</a> (read 2026-12-25); its replacement, <code>SnapshotSessionManager</code>, is what our <a href="human-in-the-loop-aws-strands-agents">Strands Agents</a> page uses.</p>
 <hr>
 <h2 id="what-impri-does-and-doesn39t-do">What Impri does and doesn&#39;t do</h2>
 <p>Impri stores the card, notifies the people you&#39;ve set up, records who approved or rejected it and when, and calls your webhook. It doesn&#39;t call AWS, issue the refund or judge whether it&#39;s right: <code>payments.refund</code> does that inside your agent. The gate holds only if <code>issue_refund</code> is the agent&#39;s only way to move money, so keep the payment credentials out of every other tool.</p>
 <hr>
 <h2 id="next-step">Next step</h2>
-<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-amazon-bedrock-agentcore" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>propose</code> scope, set <code>IMPRI_API_KEY</code>, <code>IMPRI_CALLBACK_URL</code> (the function URL) and <code>SESSION_DIR</code>, and ask the agent for a refund: the card appears in your inbox. To keep approvals on your own infrastructure, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code>. A blocking version for a Strands agent you watch run: <a href="human-in-the-loop-aws-strands-agents">Strands Agents</a>. The same pattern in other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-approval-amazon-bedrock-agentcore" target="_blank" rel="noopener">Start free on Impri Cloud</a>, create an API key with the <code>propose</code> scope, set <code>IMPRI_API_KEY</code>, <code>IMPRI_CALLBACK_URL</code> (the function URL) and <code>SESSION_DIR</code>, and ask the agent for a refund: the card appears in your inbox. To keep approvals on your own infrastructure, follow <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code>. Without AgentCore, with the pause inside the tool: <a href="human-in-the-loop-aws-strands-agents">Strands Agents</a>. The same pattern in other frameworks: <a href="human-in-the-loop-openai-agents-sdk">OpenAI Agents SDK</a>, <a href="human-in-the-loop-pydantic-ai">Pydantic AI</a>, <a href="human-approval-claude-agent-sdk">Claude Agent SDK</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -437,8 +437,8 @@ agentcore = boto3.client(<span class="hljs-string">&quot;bedrock-agentcore&quot;
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/human-approval-google-agent-development-kit">Google ADK Human-in-the-Loop: Approve Tool Calls</a></li>
-<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
 <li><a href="../docs/open-source-human-in-the-loop-tools">Open-Source Human-in-the-Loop Tools for AI Agents</a></li>
+<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
 <li><a href="../docs/human-approval-mastra-agents">Mastra Human-in-the-Loop: Tool Approval in an Inbox</a></li>
   </ul>
 </nav>

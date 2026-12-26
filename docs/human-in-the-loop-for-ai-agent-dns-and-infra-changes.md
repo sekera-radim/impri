@@ -120,4 +120,4 @@ Approvals can arrive through [Telegram](telegram-approval.md) if you want to con
 
 ## Next step
 
-Follow the [quickstart](quickstart.md) to get an API key, or use the [MCP server](mcp.md) if your agent runs in Claude Code or another MCP client. Impri is open-core, MIT-licensed and self-hostable.
+For a complete example that shows the approver the real instance before anything is terminated, see [approving EC2 terminations from an AWS Strands agent](human-in-the-loop-aws-strands-agents.md). Follow the [quickstart](quickstart.md) to get an API key, or use the [MCP server](mcp.md) if your agent runs in Claude Code or another MCP client. Impri is open-core, MIT-licensed and self-hostable.
