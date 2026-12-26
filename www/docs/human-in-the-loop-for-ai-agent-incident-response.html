@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human-in-the-Loop for AI Agent Incident Response — Impri Docs</title>
-<meta name="description" content="Let an on-call agent diagnose and propose the fix at 3am, but require a human tap before it restarts a service, rolls back a deploy, or pages a second…">
+<title>Human-in-the-Loop Incident Response for AI Agents — Impri Docs</title>
+<meta name="description" content="Human-in-the-loop incident response: an AI agent proposes a Kubernetes rollback, a person approves it, and it runs only if nothing else has changed.">
 <meta name="theme-color" content="#06070d">
-<meta property="og:title" content="Human-in-the-Loop for AI Agent Incident Response — Impri Docs">
-<meta property="og:description" content="Let an on-call agent diagnose and propose the fix at 3am, but require a human tap before it restarts a service, rolls back a deploy, or pages a second…">
+<meta property="og:title" content="Human-in-the-Loop Incident Response for AI Agents — Impri Docs">
+<meta property="og:description" content="Human-in-the-loop incident response: an AI agent proposes a Kubernetes rollback, a person approves it, and it runs only if nothing else has changed.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-for-ai-agent-incident-response">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-for-ai-agent-incident-response">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for AI Agent Incident Response","description":"Let an on-call agent diagnose and propose the fix at 3am, but require a human tap before it restarts a service, rolls back a deploy, or pages a second…","url":"https://impri.dev/docs/human-in-the-loop-for-ai-agent-incident-response","inLanguage":"en","datePublished":"2026-09-14","dateModified":"2026-09-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for AI Agent Incident Response"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop Incident Response for AI Agents","description":"Human-in-the-loop incident response: an AI agent proposes a Kubernetes rollback, a person approves it, and it runs only if nothing else has changed.","url":"https://impri.dev/docs/human-in-the-loop-for-ai-agent-incident-response","inLanguage":"en","datePublished":"2026-09-14","dateModified":"2026-12-26","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop Incident Response for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -152,132 +152,325 @@ pre code.hljs{display:block;overflow-x:auto}
       <span class="bc-sep">/</span>
       <span>Reference</span>
       <span class="bc-sep">/</span>
-      <span>Human-in-the-Loop for AI Agent Incident Response</span>
+      <span>Human-in-the-Loop Incident Response for AI Agents</span>
     </nav>
-    <h1>Human-in-the-Loop for AI Agent Incident Response</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-14">2026-09-14</time></p>
-<p>Let an on-call agent diagnose and propose the fix at 3am, but require a human tap before it restarts a service, rolls back a deploy, or pages a second responder.</p>
+    <h1>Human-in-the-Loop Incident Response for AI Agents</h1>
+<p class="doc-updated">Updated <time datetime="2026-12-26">2026-12-26</time></p>
+<p>Human-in-the-loop incident response: an AI agent proposes a Kubernetes rollback, a person approves it, and it runs only if nothing else has changed.</p>
 <hr>
-<h2 id="why-incident-response-agents-need-a-checkpoint">Why incident-response agents need a checkpoint</h2>
-<p>An agent wired into your alerting pipeline can read logs, correlate a spike with a recent deploy, and draft a remediation in seconds — faster than a sleepy human could. That speed is exactly why it needs a gate. Diagnosis errors are recoverable; a wrong <em>action</em> during an incident — rolling back the wrong service, restarting a stateful pod mid-write, scaling down the one replica actually serving traffic — turns a small incident into a bigger one, and it happens while the humans who&#39;d normally sanity-check it are asleep or in a different channel.</p>
-<p>The agent should be free to investigate on its own. It should not be free to act on its own.</p>
-<h2 id="not-every-action-needs-the-same-gate">Not every action needs the same gate</h2>
-<p>Some remediation steps are safe to automate outright; others should always wait for a person. A rough split:</p>
+<h2 id="what-to-gate-during-an-incident">What to gate during an incident</h2>
+<p>Let the agent read everything it needs: logs, metrics, recent deploys. Ask a person before it changes production. During an incident there is a second risk besides a wrong diagnosis: the approval arrives minutes later, and a colleague may have shipped a fix in between.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Action</th>
-<th>Reversible?</th>
-<th>Gate it?</th>
+<th>Step</th>
+<th>Wait for a person?</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Restart a stateless pod</td>
-<td>Yes, cheap</td>
-<td>Usually auto-OK</td>
+<td>Read logs, compare revisions, draft a timeline</td>
+<td>No</td>
 </tr>
 <tr>
-<td>Roll back to previous deploy</td>
-<td>Yes, but drops recent changes</td>
-<td>Gate</td>
+<td>Restart one stateless pod</td>
+<td>Usually not</td>
 </tr>
 <tr>
-<td>Scale replica count</td>
+<td>Roll back a deploy, scale down, fail over</td>
 <td>Yes</td>
-<td>Gate if scaling down</td>
 </tr>
 <tr>
 <td>Revoke a leaked credential</td>
-<td>No (by design)</td>
-<td>Gate, high urgency</td>
+<td>Yes, with a short deadline</td>
 </tr>
 <tr>
-<td>Page a second on-call engineer</td>
-<td>N/A, social cost</td>
-<td>Gate</td>
-</tr>
-<tr>
-<td>Run a DB migration to &quot;fix&quot; data</td>
-<td>Often no</td>
-<td>Always gate</td>
+<td>Change data in a database</td>
+<td>Always</td>
 </tr>
 </tbody></table>
 </div>
-<p>The <code>idempotent</code> and <code>undo</code> fields exist for exactly this table — mark the rollback as <code>idempotent: false</code> if repeating it would compound the problem, and fill <code>undo</code> with the one-line recovery so the approver isn&#39;t trusting the agent&#39;s judgment blind.</p>
-<h2 id="implementation-gating-a-deploy-rollback">Implementation: gating a deploy rollback</h2>
-<div class="code-block"><span class="code-lang">typescript</span><pre><code class="hljs"><span class="hljs-keyword">import</span> { <span class="hljs-built_in">setTimeout</span> <span class="hljs-keyword">as</span> sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node:timers/promises&quot;</span>;
+<hr>
+<h2 id="why-an-approved-kubectl-rollout-undo-can-make-it-worse">Why an approved <code>kubectl rollout undo</code> can make it worse</h2>
+<p>We ran the command a minute late on purpose (Kubernetes 1.33.1 in a local k3s, 2026-12-26). Revision 1 was good, revision 2 was broken, and the approval was for &quot;roll back&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What happened before the command ran</th>
+<th>Command</th>
+<th>Version running afterwards</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A colleague deployed a hotfix as revision 3</td>
+<td><code>rollout undo</code></td>
+<td>Revision 2, the broken one</td>
+</tr>
+<tr>
+<td>The same command had already run once (a retry)</td>
+<td><code>rollout undo</code></td>
+<td>Revision 2, the broken one</td>
+</tr>
+<tr>
+<td>A colleague deployed a hotfix as revision 3</td>
+<td><code>rollout undo --to-revision=1</code></td>
+<td>Revision 1, the hotfix is gone</td>
+</tr>
+<tr>
+<td>The same command had already run once (a retry)</td>
+<td><code>rollout undo --to-revision=1</code></td>
+<td>Correct, but the retry fails: &quot;unable to find specified revision 1 in history&quot;</td>
+</tr>
+</tbody></table>
+</div>
+<p>A plain undo means &quot;whatever came before now&quot;, and a rollback gives the old version a new revision number. So the approval has to name the exact version to leave and the exact version to go to, and the executor has to check both at the moment it writes.</p>
+<hr>
+<h2 id="the-proposal-facts-from-the-cluster-one-card">The proposal: facts from the cluster, one card</h2>
+<p>The agent passes an incident id, the deployment, a revision and its reason. The script looks up the rest, so the approver sees real images and pod counts next to the agent&#39;s words.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># cluster.py</span>
+<span class="hljs-keyword">import</span> hashlib
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> re
+<span class="hljs-keyword">import</span> subprocess
 
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">IMPRI_BASE</span> = <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>;
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">HEADERS</span> = {
-  <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.IMPRI_API_KEY}</span>`</span>,
-  <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
-};
+<span class="hljs-keyword">import</span> httpx
 
-<span class="hljs-keyword">interface</span> <span class="hljs-title class_">RollbackProposal</span> {
-  <span class="hljs-attr">service</span>: <span class="hljs-built_in">string</span>;
-  <span class="hljs-attr">fromVersion</span>: <span class="hljs-built_in">string</span>;
-  <span class="hljs-attr">toVersion</span>: <span class="hljs-built_in">string</span>;
-  <span class="hljs-attr">reason</span>: <span class="hljs-built_in">string</span>;
-}
+http = httpx.Client(base_url=os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>), timeout=<span class="hljs-number">15</span>,
+                    headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>})
+NAME = re.<span class="hljs-built_in">compile</span>(<span class="hljs-string">r&quot;[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?&quot;</span>)  <span class="hljs-comment"># a name can never be a kubectl flag</span>
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">proposeRollback</span>(<span class="hljs-params"><span class="hljs-attr">p</span>: <span class="hljs-title class_">RollbackProposal</span></span>): <span class="hljs-title class_">Promise</span>&lt;<span class="hljs-built_in">string</span>&gt; {
-  <span class="hljs-keyword">const</span> body = [
-    <span class="hljs-string">`**Service:** <span class="hljs-subst">${p.service}</span>`</span>,
-    <span class="hljs-string">`**Rollback:** <span class="hljs-subst">${p.fromVersion}</span> → <span class="hljs-subst">${p.toVersion}</span>`</span>,
-    <span class="hljs-string">`**Trigger:** <span class="hljs-subst">${p.reason}</span>`</span>,
-  ].<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot;\n\n&quot;</span>);
 
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions`</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-    <span class="hljs-attr">headers</span>: <span class="hljs-variable constant_">HEADERS</span>,
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-      <span class="hljs-attr">kind</span>: <span class="hljs-string">&quot;incident.rollback&quot;</span>,
-      <span class="hljs-attr">title</span>: <span class="hljs-string">`Rollback <span class="hljs-subst">${p.service}</span> to <span class="hljs-subst">${p.toVersion}</span>`</span>,
-      <span class="hljs-attr">preview</span>: { <span class="hljs-attr">format</span>: <span class="hljs-string">&quot;markdown&quot;</span>, body },
-      <span class="hljs-attr">idempotent</span>: <span class="hljs-literal">false</span>,
-      <span class="hljs-attr">undo</span>: <span class="hljs-string">`Redeploy <span class="hljs-subst">${p.fromVersion}</span> to <span class="hljs-subst">${p.service}</span> via the same pipeline`</span>,
-      <span class="hljs-attr">expires_in</span>: <span class="hljs-number">900</span>, <span class="hljs-comment">// 15 minutes — an incident decision that&#x27;s stale in 15 min is a new incident</span>
-    }),
-  });
-  <span class="hljs-keyword">const</span> { id } = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-  <span class="hljs-keyword">return</span> id;
-}
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">kubectl</span>(<span class="hljs-params">*args: <span class="hljs-built_in">str</span>, stdin: <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> subprocess.run([<span class="hljs-string">&quot;kubectl&quot;</span>, *args], <span class="hljs-built_in">input</span>=stdin, check=<span class="hljs-literal">True</span>, capture_output=<span class="hljs-literal">True</span>,
+                          text=<span class="hljs-literal">True</span>, timeout=<span class="hljs-number">30</span>).stdout
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">waitForDecision</span>(<span class="hljs-params"><span class="hljs-attr">actionId</span>: <span class="hljs-built_in">string</span></span>) {
-  <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {
-    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">${actionId}</span>`</span>, {
-      <span class="hljs-attr">headers</span>: <span class="hljs-variable constant_">HEADERS</span>,
-    });
-    <span class="hljs-keyword">const</span> data = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-    <span class="hljs-keyword">if</span> (data.<span class="hljs-property">status</span> !== <span class="hljs-string">&quot;pending&quot;</span>) <span class="hljs-keyword">return</span> data;
-    <span class="hljs-keyword">await</span> <span class="hljs-title function_">sleep</span>(<span class="hljs-number">5000</span>); <span class="hljs-comment">// tight poll — incidents don&#x27;t tolerate a lazy interval</span>
-  }
-}
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">runRollback</span>(<span class="hljs-params"><span class="hljs-attr">p</span>: <span class="hljs-title class_">RollbackProposal</span></span>) {
-  <span class="hljs-keyword">const</span> actionId = <span class="hljs-keyword">await</span> <span class="hljs-title function_">proposeRollback</span>(p);
-  <span class="hljs-keyword">const</span> decision = <span class="hljs-keyword">await</span> <span class="hljs-title function_">waitForDecision</span>(actionId);
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">read</span>(<span class="hljs-params">kind: <span class="hljs-built_in">str</span>, namespace: <span class="hljs-built_in">str</span>, name: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> (NAME.fullmatch(namespace) <span class="hljs-keyword">and</span> NAME.fullmatch(name)):
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;invalid name&quot;</span>)
+    <span class="hljs-keyword">return</span> json.loads(kubectl(<span class="hljs-string">&quot;get&quot;</span>, kind, name, <span class="hljs-string">&quot;-n&quot;</span>, namespace, <span class="hljs-string">&quot;-o&quot;</span>, <span class="hljs-string">&quot;json&quot;</span>))
 
-  <span class="hljs-keyword">if</span> (decision.<span class="hljs-property">status</span> !== <span class="hljs-string">&quot;approved&quot;</span>) {
-    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`Rollback not approved (<span class="hljs-subst">${decision.status}</span>) — holding, paging human directly`</span>);
-    <span class="hljs-keyword">return</span>;
-  }
 
-  <span class="hljs-keyword">await</span> <span class="hljs-title function_">executeRollback</span>(p.<span class="hljs-property">service</span>, p.<span class="hljs-property">toVersion</span>); <span class="hljs-comment">// your deploy tooling</span>
-  <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${IMPRI_BASE}</span>/v1/actions/<span class="hljs-subst">${actionId}</span>/result`</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&quot;POST&quot;</span>,
-    <span class="hljs-attr">headers</span>: <span class="hljs-variable constant_">HEADERS</span>,
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">status</span>: <span class="hljs-string">&quot;executed&quot;</span> }),
-  });
-}</code></pre></div>
-<p>Note the short <code>expires_in</code> and the 5-second poll interval — both tuned tighter than a typical approval flow. An incident-response gate that takes as long to decide as the incident itself defeats the point; if nobody has responded within 15 minutes, the agent should stop waiting and escalate through your paging tool instead of leaving the rollback in limbo.</p>
-<h2 id="routing-the-approval-to-whoever-is-actually-on-call">Routing the approval to whoever is actually on call</h2>
-<p>A pending action sitting in an inbox nobody is watching at 3am is worse than no gate at all. Send it where the on-call engineer already is — <a href="slack-approval">Slack</a> or <a href="telegram-approval">Telegram</a> approval channels turn the action into a message they can approve from their phone without opening a dashboard, which matters when they&#39;re already awake for the alert itself.</p>
-<h2 id="the-audit-trail-doubles-as-your-postmortem-input">The audit trail doubles as your postmortem input</h2>
-<p>Every approved or rejected rollback is a timestamped record: who decided, what the proposed action said, whether it was edited first. Pull this from the <a href="audit-log">audit log</a> when writing the postmortem instead of reconstructing the decision from Slack scrollback — &quot;who approved the rollback and when&quot; is usually the first timeline question in an incident review.</p>
-<h2 id="what-this-is-not">What this is not</h2>
-<p>This isn&#39;t an incident-management platform — it doesn&#39;t detect the incident, run your runbook, or replace PagerDuty/Opsgenie. It&#39;s the single checkpoint between &quot;agent decided to act&quot; and &quot;action happened.&quot; Detection, diagnosis, and paging stay in your existing tooling; Impri only holds the line at the moment something changes production state.</p>
-<p>Next step: start with the <a href="quickstart">quickstart</a> to get a key, then wrap just your riskiest remediation action first — a full rollback — before gating the lower-risk ones from the table above.</p>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">template</span>(<span class="hljs-params">obj: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The pod template of a Deployment or ReplicaSet, without the label Kubernetes adds.&quot;&quot;&quot;</span>
+    pod = obj[<span class="hljs-string">&quot;spec&quot;</span>][<span class="hljs-string">&quot;template&quot;</span>]
+    pod[<span class="hljs-string">&quot;metadata&quot;</span>][<span class="hljs-string">&quot;labels&quot;</span>].pop(<span class="hljs-string">&quot;pod-template-hash&quot;</span>, <span class="hljs-literal">None</span>)
+    <span class="hljs-keyword">return</span> pod
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">digest</span>(<span class="hljs-params">pod: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> hashlib.sha256(json.dumps(pod, sort_keys=<span class="hljs-literal">True</span>).encode()).hexdigest()
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">owned_by</span>(<span class="hljs-params">replicaset: <span class="hljs-built_in">dict</span>, deployment: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">bool</span>:
+    owners = replicaset[<span class="hljs-string">&quot;metadata&quot;</span>].get(<span class="hljs-string">&quot;ownerReferences&quot;</span>, [])
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">any</span>(o[<span class="hljs-string">&quot;uid&quot;</span>] == deployment[<span class="hljs-string">&quot;metadata&quot;</span>][<span class="hljs-string">&quot;uid&quot;</span>] <span class="hljs-keyword">for</span> o <span class="hljs-keyword">in</span> owners)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">title</span>(<span class="hljs-params">p: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Roll back <span class="hljs-subst">{p[<span class="hljs-string">&#x27;namespace&#x27;</span>]}</span>/<span class="hljs-subst">{p[<span class="hljs-string">&#x27;deployment&#x27;</span>]}</span> to <span class="hljs-subst">{p[<span class="hljs-string">&#x27;to&#x27;</span>]}</span>&quot;</span></code></pre></div>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># propose.py</span>
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> sys
+
+<span class="hljs-keyword">from</span> cluster <span class="hljs-keyword">import</span> digest, http, kubectl, owned_by, read, template, title
+
+REVISION = <span class="hljs-string">&quot;deployment.kubernetes.io/revision&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">images</span>(<span class="hljs-params">pod: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;, &quot;</span>.join(c[<span class="hljs-string">&quot;image&quot;</span>] <span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> pod[<span class="hljs-string">&quot;spec&quot;</span>][<span class="hljs-string">&quot;containers&quot;</span>])
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose</span>(<span class="hljs-params">incident: <span class="hljs-built_in">str</span>, namespace: <span class="hljs-built_in">str</span>, name: <span class="hljs-built_in">str</span>, revision: <span class="hljs-built_in">str</span>, reason: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Open one card for this rollback. The agent supplies the arguments, the cluster the facts.&quot;&quot;&quot;</span>
+    deployment = read(<span class="hljs-string">&quot;deployment&quot;</span>, namespace, name)
+    history = json.loads(kubectl(<span class="hljs-string">&quot;get&quot;</span>, <span class="hljs-string">&quot;replicasets&quot;</span>, <span class="hljs-string">&quot;-n&quot;</span>, namespace, <span class="hljs-string">&quot;-o&quot;</span>, <span class="hljs-string">&quot;json&quot;</span>))[<span class="hljs-string">&quot;items&quot;</span>]
+    target = <span class="hljs-built_in">next</span>(r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> history <span class="hljs-keyword">if</span> owned_by(r, deployment)
+                  <span class="hljs-keyword">and</span> r[<span class="hljs-string">&quot;metadata&quot;</span>][<span class="hljs-string">&quot;annotations&quot;</span>].get(REVISION) == revision)
+    now, then = template(deployment), template(target)
+    current = deployment[<span class="hljs-string">&quot;metadata&quot;</span>][<span class="hljs-string">&quot;annotations&quot;</span>][REVISION]
+    ready = deployment[<span class="hljs-string">&quot;status&quot;</span>].get(<span class="hljs-string">&quot;readyReplicas&quot;</span>, <span class="hljs-number">0</span>)
+    payload = {<span class="hljs-string">&quot;namespace&quot;</span>: namespace, <span class="hljs-string">&quot;deployment&quot;</span>: name,
+               <span class="hljs-string">&quot;from&quot;</span>: digest(now), <span class="hljs-string">&quot;to&quot;</span>: target[<span class="hljs-string">&quot;metadata&quot;</span>][<span class="hljs-string">&quot;name&quot;</span>]}
+    res = http.post(<span class="hljs-string">&quot;/v1/actions&quot;</span>, json={
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;incident.rollback&quot;</span>,
+        <span class="hljs-string">&quot;title&quot;</span>: title(payload),
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;plain&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">&quot;\n&quot;</span>.join([
+            <span class="hljs-string">f&quot;Incident: <span class="hljs-subst">{incident}</span>&quot;</span>,
+            <span class="hljs-string">f&quot;Running: revision <span class="hljs-subst">{current}</span>, <span class="hljs-subst">{images(now)}</span>, <span class="hljs-subst">{ready}</span>/<span class="hljs-subst">{deployment[<span class="hljs-string">&#x27;spec&#x27;</span>][<span class="hljs-string">&#x27;replicas&#x27;</span>]}</span> ready&quot;</span>,
+            <span class="hljs-string">f&quot;Roll back to: revision <span class="hljs-subst">{revision}</span>, <span class="hljs-subst">{images(then)}</span>, created <span class="hljs-subst">{target[<span class="hljs-string">&#x27;metadata&#x27;</span>][<span class="hljs-string">&#x27;creationTimestamp&#x27;</span>]}</span>&quot;</span>,
+            <span class="hljs-string">f&quot;Agent&#x27;s reason: <span class="hljs-subst">{reason}</span>&quot;</span>,
+        ])},
+        <span class="hljs-string">&quot;payload&quot;</span>: payload,
+        <span class="hljs-string">&quot;undo&quot;</span>: <span class="hljs-string">f&quot;kubectl -n <span class="hljs-subst">{namespace}</span> rollout undo deployment/<span class="hljs-subst">{name}</span> --to-revision=<span class="hljs-subst">{current}</span>&quot;</span>,
+        <span class="hljs-string">&quot;idempotent&quot;</span>: <span class="hljs-literal">True</span>,
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{incident}</span>/<span class="hljs-subst">{namespace}</span>/<span class="hljs-subst">{name}</span>/<span class="hljs-subst">{payload[<span class="hljs-string">&#x27;from&#x27;</span>][:<span class="hljs-number">16</span>]}</span>/<span class="hljs-subst">{payload[<span class="hljs-string">&#x27;to&#x27;</span>]}</span>&quot;</span>,
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">900</span>,
+    })
+    <span class="hljs-keyword">return</span> res.raise_for_status().json()
+
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:  <span class="hljs-comment"># python propose.py INC-42 shop api 1 &quot;5xx since the 14:02 deploy&quot;</span>
+    card = propose(*sys.argv[<span class="hljs-number">1</span>:<span class="hljs-number">6</span>])
+    <span class="hljs-built_in">print</span>(card[<span class="hljs-string">&quot;id&quot;</span>], card[<span class="hljs-string">&quot;status&quot;</span>])</code></pre></div>
+<p>The approver gets this on their phone or in the inbox:</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code class="hljs">Roll back shop/api to api-77d554865
+Incident: INC-42
+Running: revision 2, shop-api:1.37, 0/2 ready
+Roll back to: revision 1, shop-api:1.36, created 2026-12-26T12:34:02Z
+Agent&#x27;s reason: 5xx since the 14:02 deploy</code></pre></div>
+<p>The payload holds a hash of the running pod template, not the template itself, because templates can contain secrets in environment variables. Proposing the same rollback again returns the same card, so an agent in a loop can&#39;t flood the person on call.</p>
+<hr>
+<h2 id="the-executor-check-again-then-write-in-one-step">The executor: check again, then write in one step</h2>
+<p>This runs as its own process with its own cluster credentials. The agent never holds them.</p>
+<div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-comment"># executor.py</span>
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> subprocess
+<span class="hljs-keyword">import</span> time
+
+<span class="hljs-keyword">import</span> httpx
+
+<span class="hljs-keyword">from</span> cluster <span class="hljs-keyword">import</span> digest, http, kubectl, owned_by, read, template, title
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">roll_back</span>(<span class="hljs-params">card: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]:
+    p = card[<span class="hljs-string">&quot;payload&quot;</span>]
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;title&quot;</span>] != title(p):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;the card&#x27;s title names another target&quot;</span>
+    deployment = read(<span class="hljs-string">&quot;deployment&quot;</span>, p[<span class="hljs-string">&quot;namespace&quot;</span>], p[<span class="hljs-string">&quot;deployment&quot;</span>])
+    target = read(<span class="hljs-string">&quot;replicaset&quot;</span>, p[<span class="hljs-string">&quot;namespace&quot;</span>], p[<span class="hljs-string">&quot;to&quot;</span>])
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> owned_by(target, deployment):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;the target belongs to another deployment&quot;</span>
+    now, then = template(deployment), template(target)
+    <span class="hljs-keyword">if</span> now == then:  <span class="hljs-comment"># an earlier pass did it, or a person was faster</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">f&quot;<span class="hljs-subst">{p[<span class="hljs-string">&#x27;to&#x27;</span>]}</span> is already the running version&quot;</span>
+    <span class="hljs-keyword">if</span> time.time() &gt; card[<span class="hljs-string">&quot;expires_at&quot;</span>]:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;approved, but too old to run&quot;</span>
+    <span class="hljs-keyword">if</span> digest(now) != p[<span class="hljs-string">&quot;from&quot;</span>]:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">&quot;somebody deployed after this was proposed&quot;</span>
+    <span class="hljs-comment"># The API server checks `test` and writes in one step, so a deploy landing right now wins.</span>
+    kubectl(<span class="hljs-string">&quot;patch&quot;</span>, <span class="hljs-string">&quot;deployment&quot;</span>, p[<span class="hljs-string">&quot;deployment&quot;</span>], <span class="hljs-string">&quot;-n&quot;</span>, p[<span class="hljs-string">&quot;namespace&quot;</span>], <span class="hljs-string">&quot;--type=json&quot;</span>,
+            <span class="hljs-string">&quot;--patch-file=/dev/stdin&quot;</span>, stdin=json.dumps([
+                {<span class="hljs-string">&quot;op&quot;</span>: <span class="hljs-string">&quot;test&quot;</span>, <span class="hljs-string">&quot;path&quot;</span>: <span class="hljs-string">&quot;/spec/template&quot;</span>, <span class="hljs-string">&quot;value&quot;</span>: now},
+                {<span class="hljs-string">&quot;op&quot;</span>: <span class="hljs-string">&quot;replace&quot;</span>, <span class="hljs-string">&quot;path&quot;</span>: <span class="hljs-string">&quot;/spec/template&quot;</span>, <span class="hljs-string">&quot;value&quot;</span>: then},
+            ]))
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;executed&quot;</span>, <span class="hljs-string">f&quot;rolled back to <span class="hljs-subst">{p[<span class="hljs-string">&#x27;to&#x27;</span>]}</span>&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">one_pass</span>() -&gt; <span class="hljs-literal">None</span>:
+    query = {<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;approved&quot;</span>, <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;incident.rollback&quot;</span>, <span class="hljs-string">&quot;limit&quot;</span>: <span class="hljs-number">100</span>}
+    <span class="hljs-keyword">for</span> card <span class="hljs-keyword">in</span> http.get(<span class="hljs-string">&quot;/v1/actions&quot;</span>, params=query).raise_for_status().json()[<span class="hljs-string">&quot;items&quot;</span>]:
+        <span class="hljs-keyword">try</span>:
+            status, detail = roll_back(card)
+        <span class="hljs-keyword">except</span> subprocess.SubprocessError <span class="hljs-keyword">as</span> err:
+            status, detail = <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-built_in">str</span>(err.stderr <span class="hljs-keyword">or</span> err).strip()
+            <span class="hljs-keyword">if</span> time.time() &lt; card[<span class="hljs-string">&quot;expires_at&quot;</span>]:
+                <span class="hljs-built_in">print</span>(card[<span class="hljs-string">&quot;id&quot;</span>], <span class="hljs-string">&quot;will retry:&quot;</span>, detail, flush=<span class="hljs-literal">True</span>)
+                <span class="hljs-keyword">continue</span>  <span class="hljs-comment"># still approved, so the next pass looks again</span>
+        <span class="hljs-keyword">except</span> (KeyError, TypeError, ValueError) <span class="hljs-keyword">as</span> err:
+            status, detail = <span class="hljs-string">&quot;execute_failed&quot;</span>, <span class="hljs-string">f&quot;unusable card: <span class="hljs-subst">{err!r}</span>&quot;</span>
+        res = http.post(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]}</span>/result&quot;</span>, json={<span class="hljs-string">&quot;status&quot;</span>: status, <span class="hljs-string">&quot;detail&quot;</span>: detail})
+        <span class="hljs-built_in">print</span>(card[<span class="hljs-string">&quot;id&quot;</span>], status, detail, res.status_code, flush=<span class="hljs-literal">True</span>)
+
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+        <span class="hljs-keyword">try</span>:
+            one_pass()
+        <span class="hljs-keyword">except</span> httpx.HTTPError <span class="hljs-keyword">as</span> err:  <span class="hljs-comment"># Impri unreachable: nothing is lost, look again</span>
+            <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;will retry:&quot;</span>, err, flush=<span class="hljs-literal">True</span>)
+        time.sleep(<span class="hljs-number">5</span>)</code></pre></div>
+<p>The patch carries a <code>test</code> on the pod template it just read. If a deploy lands between the read and the write, the API server refuses the whole patch. Scaling doesn&#39;t touch the pod template, so an autoscaler can&#39;t block a rollback.</p>
+<p><code>executed</code> means the cluster accepted the rollback, not that the service is healthy. Let the agent watch <code>kubectl rollout status</code> and report back.</p>
+<p>Give the executor a role that can do only this:</p>
+<div class="code-block"><span class="code-lang">yaml</span><pre><code class="hljs"><span class="hljs-comment"># rbac.yaml</span>
+<span class="hljs-attr">apiVersion:</span> <span class="hljs-string">rbac.authorization.k8s.io/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Role</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">rollback-executor</span>
+  <span class="hljs-attr">namespace:</span> <span class="hljs-string">shop</span>
+<span class="hljs-attr">rules:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">apiGroups:</span> [<span class="hljs-string">&quot;apps&quot;</span>]
+    <span class="hljs-attr">resources:</span> [<span class="hljs-string">&quot;replicasets&quot;</span>]
+    <span class="hljs-attr">verbs:</span> [<span class="hljs-string">&quot;get&quot;</span>]
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">apiGroups:</span> [<span class="hljs-string">&quot;apps&quot;</span>]
+    <span class="hljs-attr">resources:</span> [<span class="hljs-string">&quot;deployments&quot;</span>]
+    <span class="hljs-attr">resourceNames:</span> [<span class="hljs-string">&quot;api&quot;</span>]
+    <span class="hljs-attr">verbs:</span> [<span class="hljs-string">&quot;get&quot;</span>, <span class="hljs-string">&quot;patch&quot;</span>]</code></pre></div>
+<hr>
+<h2 id="what-we-measured">What we measured</h2>
+<p>Same cluster, a local Impri server, each case on its own deployment:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approved, nothing changed</td>
+<td>Rolled back, card <code>executed</code></td>
+</tr>
+<tr>
+<td>Hotfix deployed before the approval</td>
+<td>Not touched, <code>execute_failed</code>: &quot;somebody deployed after this was proposed&quot;</td>
+</tr>
+<tr>
+<td>Hotfix lands between the executor&#39;s read and its write</td>
+<td>Patch refused, hotfix stays, next pass closes the card</td>
+</tr>
+<tr>
+<td>Scaled from 2 to 3 replicas while waiting</td>
+<td>Rolled back, still 3 replicas</td>
+</tr>
+<tr>
+<td>Two executors at the same moment</td>
+<td>One patch accepted, one refused; one rollback</td>
+</tr>
+<tr>
+<td>Executor stops after the patch, before its report</td>
+<td>Next pass sees the target running and reports <code>executed</code></td>
+</tr>
+<tr>
+<td>A person rolled back by hand first</td>
+<td>No second change, <code>executed</code></td>
+</tr>
+<tr>
+<td>Approved, but picked up after the 15 minutes</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>Rejected</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>The payload names another deployment than the card&#39;s title</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>The agent&#39;s key tries to approve</td>
+<td><code>403</code></td>
+</tr>
+</tbody></table>
+</div>
+<hr>
+<h2 id="reaching-the-person-on-call">Reaching the person on call</h2>
+<ul>
+<li><strong>Set a short deadline.</strong> <code>expires_in: 900</code> closes an unanswered card after 15 minutes; the minimum is 300 seconds. When the card reads <code>expired</code>, page someone through your on-call tool.</li>
+<li><strong>Send it where they already look.</strong> Connect <a href="slack-approval">Slack</a> or <a href="telegram-approval">Telegram</a> and they can decide from the message.</li>
+<li><strong>Use it in the review.</strong> The <a href="audit-log">audit log</a> records when the rollback was proposed, decided and run.</li>
+</ul>
+<h2 id="where-this-doesn39t-fit">Where this doesn&#39;t fit</h2>
+<ul>
+<li><strong>Argo CD or Flux manages the deployment.</strong> With automatic sync it can put the old state back. Let the agent propose a revert in Git instead.</li>
+<li><strong>The deploy changed a database schema or a ConfigMap.</strong> Going back to the old pod template reverts neither. Say so in the reason.</li>
+<li><strong>You need alerting or paging.</strong> Impri does neither. It holds the card, notifies the approver and records the decision; your executor makes the change.</li>
+</ul>
+<p>For restarts and scaling through a Kubernetes MCP server, see <a href="human-in-the-loop-for-devops-ai-agents">human-in-the-loop for DevOps agents</a>.</p>
+<hr>
+<h2 id="next-step">Next step</h2>
+<p><a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-for-ai-agent-incident-response" target="_blank" rel="noopener">Start free on Impri Cloud</a> and create an API key with the <code>propose</code> scope; both scripts work with it, and it can&#39;t approve anything. Run <code>pip install httpx</code>, set <code>IMPRI_API_KEY</code>, start <code>python executor.py</code>, and on a test deployment with two revisions run <code>python propose.py INC-42 shop api 1 &quot;5xx since the 14:02 deploy&quot;</code>. To keep everything inside your network, run Impri from <a href="self-hosting">Self-hosting</a> and set <code>IMPRI_URL</code> to it.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -291,10 +484,10 @@ pre code.hljs{display:block;overflow-x:auto}
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/human-approval-before-deploying-code-with-an-agent">Human Approval Before an AI Agent Deploys Code</a></li>
-<li><a href="../docs/one-tap-approve-reject-for-ai-agents">One-Tap Approve/Reject for AI Agent Actions</a></li>
-<li><a href="../docs/human-in-the-loop-ci-cd-ai-agents">Human-in-the-Loop for CI/CD AI Agents</a></li>
-<li><a href="../docs/human-in-the-loop-langgraph">Human-in-the-Loop Checkpoints in LangGraph</a></li>
+<li><a href="../docs/human-in-the-loop-for-autonomous-agents">Human-in-the-Loop for Autonomous AI Agents</a></li>
+<li><a href="../docs/how-to-build-a-human-in-the-loop-ai-agent">How to Build a Human-in-the-Loop AI Agent</a></li>
+<li><a href="../docs/read-only-ai-agents-with-human-write-approval">Read-Only AI Agents With Human Approval for Writes</a></li>
+<li><a href="../docs/human-approval-autogen-agents">AutoGen Human-in-the-Loop: Approve Code Before It Runs</a></li>
   </ul>
 </nav>
   </main>
@@ -366,12 +559,14 @@ pre code.hljs{display:block;overflow-x:auto}
   <aside class="docs-toc" aria-label="On this page">
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
-<ul><li class="ptoc-h2"><a href="#why-incident-response-agents-need-a-checkpoint">Why incident-response agents need a checkpoint</a></li>
-<li class="ptoc-h2"><a href="#not-every-action-needs-the-same-gate">Not every action needs the same gate</a></li>
-<li class="ptoc-h2"><a href="#implementation-gating-a-deploy-rollback">Implementation: gating a deploy rollback</a></li>
-<li class="ptoc-h2"><a href="#routing-the-approval-to-whoever-is-actually-on-call">Routing the approval to whoever is actually on call</a></li>
-<li class="ptoc-h2"><a href="#the-audit-trail-doubles-as-your-postmortem-input">The audit trail doubles as your postmortem input</a></li>
-<li class="ptoc-h2"><a href="#what-this-is-not">What this is not</a></li></ul>
+<ul><li class="ptoc-h2"><a href="#what-to-gate-during-an-incident">What to gate during an incident</a></li>
+<li class="ptoc-h2"><a href="#why-an-approved-kubectl-rollout-undo-can-make-it-worse">Why an approved kubectl rollout undo can make it worse</a></li>
+<li class="ptoc-h2"><a href="#the-proposal-facts-from-the-cluster-one-card">The proposal: facts from the cluster, one card</a></li>
+<li class="ptoc-h2"><a href="#the-executor-check-again-then-write-in-one-step">The executor: check again, then write in one step</a></li>
+<li class="ptoc-h2"><a href="#what-we-measured">What we measured</a></li>
+<li class="ptoc-h2"><a href="#reaching-the-person-on-call">Reaching the person on call</a></li>
+<li class="ptoc-h2"><a href="#where-this-doesn39t-fit">Where this doesn't fit</a></li>
+<li class="ptoc-h2"><a href="#next-step">Next step</a></li></ul>
 </nav>
   </aside>
 </div>
