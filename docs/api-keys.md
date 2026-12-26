@@ -74,7 +74,9 @@ Response `201`:
 
 The `key` field contains the raw `im_...` value. **This is the only time it is returned.** Save it to a secrets manager or environment variable immediately. Only `prefix` (first 16 characters) is stored after this point.
 
-An `key.created` audit event is recorded (stores key ID, name, scopes — never the raw value).
+A project can create at most 10 keys a minute; more answer `429` with `Retry-After: 60`.
+
+A `key.created` audit event is recorded (stores key ID, name, scopes — never the raw value).
 
 ---
 

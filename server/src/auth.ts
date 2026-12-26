@@ -125,20 +125,22 @@ const inFlightVerifications = new Map<string, Promise<ApiKeyRecord | null>>();
 
 function lookupVerifiedKey(db: Db, digest: string): ApiKeyRecord | null {
   const entry = verifiedKeys.get(digest);
-  if (!entry) return null;
+  // An expired entry stays: it still tells a key that was right before from a guess.
+  if (!entry || entry.expiresAt <= Date.now()) return null;
 
-  if (entry.expiresAt > Date.now()) {
-    const record = lookupApiKeyById(db, entry.keyId);
-    // The entry vouches for one specific stored hash, not for the key id.
-    if (record && record.key_hash === entry.keyHash) return record;
-  }
+  const record = lookupApiKeyById(db, entry.keyId);
+  // The entry vouches for one specific stored hash, not for the key id.
+  if (record && record.key_hash === entry.keyHash) return record;
+
   verifiedKeys.delete(digest);
   return null;
 }
 
 function rememberVerifiedKey(digest: string, record: ApiKeyRecord): void {
+  // Re-inserted at the end, so the eviction below takes the one verified the longest ago.
+  verifiedKeys.delete(digest);
   if (verifiedKeys.size >= VERIFIED_KEY_CACHE_MAX) {
-    // Map iterates in insertion order, so the first key is the oldest entry.
+    // Map iterates in insertion order, so the first key was verified the longest ago.
     const oldest = verifiedKeys.keys().next().value;
     if (oldest !== undefined) verifiedKeys.delete(oldest);
   }
@@ -151,16 +153,18 @@ function rememberVerifiedKey(digest: string, record: ApiKeyRecord): void {
 
 // A key's prefix is not secret (the key list shows it), so anybody who has seen one can make the server
 // run argon2 with made-up rests. Limited per prefix AND network: per prefix alone, a stranger's
-// guesses would lock out the owner of the key. In memory, like the cache.
+// guesses would lock out the owner of the key. The network as a whole has a limit too, because one
+// caller can hold many prefixes. In memory, like the cache.
 const WRONG_KEYS_PER_MINUTE = 10;
+const WRONG_KEYS_PER_NETWORK_PER_MINUTE = 30;
 const wrongKeys = new Map<string, { minute: number; count: number }>();
 
 /** Not "invalid key": the inbox throws away a key it is told is invalid, and it was shown only once. */
 export class TooManyWrongKeysError extends Error {}
 
-function tooManyWrong(guesser: string): boolean {
+function tooManyWrong(guesser: string, limit: number): boolean {
   const seen = wrongKeys.get(guesser);
-  return seen !== undefined && seen.minute === Math.floor(nowSec() / 60) && seen.count >= WRONG_KEYS_PER_MINUTE;
+  return seen !== undefined && seen.minute === Math.floor(nowSec() / 60) && seen.count >= limit;
 }
 
 function countWrong(guesser: string, by: 1 | -1): void {
@@ -177,12 +181,20 @@ async function verifyApiKeyWithArgon2(db: Db, rawKey: string, digest: string, ne
   if (!row) return null;
 
   const guesser = `${prefix}|${network}`;
-  if (network !== null && tooManyWrong(guesser)) throw new TooManyWrongKeysError();
+  const neighbours = `|${network}`;
+  // A key that matched this very hash before is no guess: a neighbour's wrong keys must not refuse it.
+  const provenBefore = verifiedKeys.get(digest)?.keyHash === row.key_hash;
+  if (network !== null && !provenBefore
+    && (tooManyWrong(guesser, WRONG_KEYS_PER_MINUTE) || tooManyWrong(neighbours, WRONG_KEYS_PER_NETWORK_PER_MINUTE))) {
+    throw new TooManyWrongKeysError();
+  }
   // Counted before the check, so requests sent at once do not all get through; a right key is given back.
   countWrong(guesser, 1);
+  countWrong(neighbours, 1);
   const valid = await argon2.verify(row.key_hash as string, rawKey);
   if (!valid) return null;
   countWrong(guesser, -1);
+  countWrong(neighbours, -1);
 
   // Update last_used_at
   db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(nowSec(), row.id);

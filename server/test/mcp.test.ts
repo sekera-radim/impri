@@ -12,7 +12,7 @@
  *  - GET /.well-known/mcp/server-card.json is public and matches the tool list
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../src/db.js';
 import { bootstrapAdminKey } from '../src/auth.js';
 import { createApp } from '../src/index.js';
@@ -59,6 +59,7 @@ const rpc = (method: string, params?: unknown, id: string | number = 1) => ({
 
 afterEach(() => {
   delete process.env.MCP_AWAIT_DECISION_MAX_S;
+  vi.useRealTimers();
 });
 
 describe('POST /mcp — anonymous access (metadata only, same as the public server card)', () => {
@@ -117,6 +118,8 @@ describe('POST /mcp — anonymous access (metadata only, same as the public serv
   });
 
   it('anonymous requests are rate-limited per IP, separately from keyed traffic', async () => {
+    // Counted per clock minute: the clock must not move during the loop.
+    vi.useFakeTimers({ toFake: ['Date'] });
     const { app } = await setup();
     for (let i = 0; i < 60; i++) {
       const res = await app.inject({ method: 'POST', url: '/mcp', headers: { 'Content-Type': 'application/json' }, payload: rpc('ping') });

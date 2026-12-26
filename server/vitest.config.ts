@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: false,
-    testTimeout: 10000,
+    // Many tests run the real argon2: on a busy machine a correct test can take over 10 s.
+    testTimeout: 60_000,
   },
 });

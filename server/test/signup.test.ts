@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createDb } from '../src/db.js';
 import { createApp } from '../src/index.js';
 import type { Db } from '../src/db.js';
@@ -14,6 +14,7 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.FLY_APP_NAME;
   delete process.env.ALLOW_SIGNUP;
+  vi.useRealTimers();
 });
 
 // Each setup() creates a fresh in-memory DB so rate-limit counters never bleed
@@ -150,6 +151,9 @@ describe('POST /v1/signup — rate limiting', () => {
   // per minute per IP. Fastify inject accepts `remoteAddress` to set request.ip.
   // Each test below uses a unique IP subnet so windows don't bleed across tests.
   it('allows 3 signups from the same IP and blocks the 4th with 429', async () => {
+    // The limit counts per clock minute, so the clock must not move between the sign-ups:
+    // a run that crossed a minute got 201 for the 4th. Only Date is faked, fastify needs its timers.
+    vi.useFakeTimers({ toFake: ['Date'] });
     process.env.ALLOW_SIGNUP = '1';
     const { app } = await setup();
     const ip = '10.1.0.1'; // unique to this test
@@ -283,6 +287,8 @@ describe('POST /v1/signup — one network cannot use up everybody\'s share', () 
     app.inject({ method: 'POST', url: '/v1/signup', headers: { 'fly-client-ip': ip }, payload: {} });
 
   it('stops one IPv6 network after five an hour, whatever part of its /48 it uses', async () => {
+    // Counted per clock hour: same reason as above.
+    vi.useFakeTimers({ toFake: ['Date'] });
     process.env.ALLOW_SIGNUP = '1';
     const { app } = await setup();
     const codes: number[] = [];

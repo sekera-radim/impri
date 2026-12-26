@@ -124,7 +124,10 @@ export function buildOpenApiDocument(baseUrl = 'http://localhost:8484'): unknown
             required: true,
             content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateKeyBody' } } },
           },
-          responses: { 201: { description: 'Key created — key value returned once' } },
+          responses: {
+            201: { description: 'Key created — key value returned once' },
+            429: { description: 'More than 10 new keys in a minute for the project' },
+          },
         },
         get: {
           operationId: 'listKeys',
