@@ -23,10 +23,6 @@ async function setup() {
   return { db, key: bootstrap!.key, verifySpy };
 }
 
-// These tests run the real argon2, up to twenty times each: on a busy machine that takes
-// longer than the default 10 s without anything being wrong.
-vi.setConfig({ testTimeout: 60_000 });
-
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();

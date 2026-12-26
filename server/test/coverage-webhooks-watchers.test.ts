@@ -16,7 +16,7 @@
  *  - Route-level rate limiting (actions and watchers)
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createDb, genId, nowSec } from '../src/db.js';
 import { bootstrapAdminKey, createProjectWithAdminKey } from '../src/auth.js';
 import { createApp } from '../src/index.js';
@@ -1192,6 +1192,11 @@ describe('GET /v1/admin/stats', () => {
 // ---------------------------------------------------------------------------
 
 describe('route-level rate limiting', () => {
+  // Counted per clock minute: a minute that starts between the seeded row and the request
+  // empties the counter, so the clock must not move.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   // Extract the api_key id so we can pre-seed the rate_limits table
   function keyId(db: ReturnType<typeof createDb>, rawKey: string): string {
     const prefix = rawKey.slice(0, 16);
