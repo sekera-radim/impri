@@ -119,9 +119,9 @@ import { ref, computed, watch } from 'vue'
 import type { Action } from '../types'
 import { useAuthStore } from '../stores/auth'
 import { useInboxStore } from '../stores/inbox'
-import { buildEditedPayload } from '../utils/dotPath'
+import { buildEditedPayload, getByDotPath } from '../utils/dotPath'
 import { ApiClientError } from '../api/client'
-import { getByDotPath } from '../utils/dotPath'
+import { collectEdits, toEditText } from '../utils/editableValue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -155,7 +155,10 @@ const hasEdits = computed(() => {
   if (props.initialEdited) {
     return Object.keys(props.initialEdited).length > 0
   }
-  return Object.values(editValues.value).some((v) => v !== '')
+  const action = props.action
+  if (!action) return false
+  return editableFields.value.some((field) =>
+    (editValues.value[field] ?? '') !== toEditText(getByDotPath(action as unknown as Record<string, unknown>, field)))
 })
 
 // Pre-populate edit fields when action changes
@@ -165,8 +168,7 @@ watch(
     if (!action) return
     const values: Record<string, string> = {}
     for (const field of action.editable) {
-      const current = getByDotPath(action as unknown as Record<string, unknown>, field)
-      values[field] = typeof current === 'string' ? current : ''
+      values[field] = toEditText(getByDotPath(action as unknown as Record<string, unknown>, field))
     }
     editValues.value = values
   },
@@ -203,6 +205,23 @@ function handleClose(): void {
 async function confirm(): Promise<void> {
   if (!props.action || !auth.client) return
 
+  // Worked out before the optimistic update: an edit that does not fit its field sends nothing.
+  let edited: Record<string, unknown> | undefined
+  if (pendingVerdict.value === 'approve') {
+    try {
+      const edits = props.initialEdited && Object.keys(props.initialEdited).length > 0
+        ? props.initialEdited
+        : collectEdits(props.action, editableFields.value, editValues.value)
+      if (Object.keys(edits).length > 0) edited = buildEditedPayload(edits, editableFields.value)
+    } catch (err) {
+      // Both checks are validation (a value of the wrong type, a field off the whitelist): say which.
+      if (!(err instanceof Error)) throw err
+      errorMessage.value = err.message
+      step.value = 'choose'
+      return
+    }
+  }
+
   submitting.value = true
   errorMessage.value = null
 
@@ -215,28 +234,6 @@ async function confirm(): Promise<void> {
   inbox.updateAction({ ...originalAction, status: optimisticStatus })
 
   try {
-    let edited: Record<string, unknown> | undefined
-
-    if (pendingVerdict.value === 'approve') {
-      if (props.initialEdited && Object.keys(props.initialEdited).length > 0) {
-        // Edits came from ActionDetail's inline edit UI; validate against whitelist
-        edited = buildEditedPayload(props.initialEdited, editableFields.value)
-      } else if (editableFields.value.length > 0) {
-        // Edits from the choose-step textareas
-        const changes: Record<string, unknown> = {}
-        for (const field of editableFields.value) {
-          const original = getByDotPath(originalAction as unknown as Record<string, unknown>, field)
-          const current = editValues.value[field] ?? ''
-          if (current !== original) {
-            changes[field] = current
-          }
-        }
-        if (Object.keys(changes).length > 0) {
-          edited = buildEditedPayload(changes, editableFields.value)
-        }
-      }
-    }
-
     const result = await auth.client.decide(originalAction.id, {
       decision: pendingVerdict.value,
       edited,
