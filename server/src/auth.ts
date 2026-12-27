@@ -103,6 +103,19 @@ export function extractRawApiKey(authHeader: string | undefined): string | null 
   return null;
 }
 
+// A key is 256 random bits, so its plain SHA-256 cannot be guessed back and needs no slow hash.
+const KEY_DIGEST_PREFIX = 'sha256$';
+
+export function hashApiKey(rawKey: string): string {
+  return KEY_DIGEST_PREFIX + createHash('sha256').update(rawKey).digest('hex');
+}
+
+function matchesKeyDigest(rawKey: string, stored: string): boolean {
+  const given = Buffer.from(hashApiKey(rawKey));
+  const expected = Buffer.from(stored);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
 // Verified-key cache. argon2.verify at the library defaults (64 MiB, t=3, p=4)
 // costs several hundred ms of CPU on the shared vCPU; paying it on every
 // request let a single inbox tab polling every 5 s out-spend the machine's CPU
@@ -179,6 +192,9 @@ async function verifyApiKeyWithArgon2(db: Db, rawKey: string, digest: string, ne
     'SELECT * FROM api_keys WHERE key_prefix = ? AND revoked_at IS NULL',
   ).get(prefix) as Record<string, unknown> | undefined;
   if (!row) return null;
+  if ((row.key_hash as string).startsWith(KEY_DIGEST_PREFIX)) {
+    return matchesKeyDigest(rawKey, row.key_hash as string) ? lookupApiKeyById(db, row.id as string) : null;
+  }
 
   const guesser = `${prefix}|${network}`;
   const neighbours = `|${network}`;
