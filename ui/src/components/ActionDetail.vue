@@ -142,6 +142,9 @@
                 </template>
               </template>
             </div>
+            <v-alert v-if="editError" type="error" variant="tonal" density="compact">
+              {{ editError }}
+            </v-alert>
           </div>
         </template>
 
@@ -332,6 +335,7 @@ import PayloadViewer from './PayloadViewer.vue'
 import DecisionDialog from './DecisionDialog.vue'
 import { isUntrustedPayload } from '../utils/untrusted'
 import { getByDotPath } from '../utils/dotPath'
+import { collectEdits, EditValueError, toEditText } from '../utils/editableValue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -394,6 +398,7 @@ const editableFields = computed(() => props.action?.editable ?? [])
 const editingFields = ref<Set<string>>(new Set())
 const editValues = ref<Record<string, string>>({})
 const originalValues = ref<Record<string, string>>({})
+const editError = ref<string | null>(null)
 
 // Re-initialize editable values whenever the action changes
 watch(
@@ -402,12 +407,12 @@ watch(
     editingFields.value = new Set()
     editValues.value = {}
     originalValues.value = {}
+    editError.value = null
     if (!action) return
     for (const field of action.editable) {
-      const current = getByDotPath(action as unknown as Record<string, unknown>, field)
-      const strVal = typeof current === 'string' ? current : ''
-      editValues.value[field] = strVal
-      originalValues.value[field] = strVal
+      const text = toEditText(getByDotPath(action as unknown as Record<string, unknown>, field))
+      editValues.value[field] = text
+      originalValues.value[field] = text
     }
   },
   { immediate: true },
@@ -483,13 +488,17 @@ function openDecision(verdict: 'approve' | 'reject'): void {
 }
 
 function openDecisionWithEdits(): void {
-  // Collect only fields that actually changed
-  const edited: Record<string, unknown> = {}
-  for (const field of editableFields.value) {
-    if (fieldHasChanges(field)) {
-      edited[field] = editValues.value[field]
-    }
+  if (!props.action) return
+  // Only fields that actually changed, each in the type the agent sent.
+  let edited: Record<string, unknown>
+  try {
+    edited = collectEdits(props.action, editableFields.value, editValues.value)
+  } catch (err) {
+    if (!(err instanceof EditValueError)) throw err
+    editError.value = err.message
+    return
   }
+  editError.value = null
   decisionAction.value = props.action
   pendingVerdictForDialog.value = 'approve'
   initialEditedForDialog.value = Object.keys(edited).length > 0 ? edited : undefined
