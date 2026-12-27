@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approval-workflow-for-ai-marketing-automation">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"An Approval Workflow for AI Marketing Automation","description":"Marketing agents built in Zapier, n8n, Google AI Studio, or custom code can draft campaigns and touch ad spend — gate the risky ones on human approval first.","url":"https://impri.dev/docs/approval-workflow-for-ai-marketing-automation","inLanguage":"en","datePublished":"2026-08-02","dateModified":"2026-11-13","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"An Approval Workflow for AI Marketing Automation"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"An Approval Workflow for AI Marketing Automation","description":"Marketing agents built in Zapier, n8n, Google AI Studio, or custom code can draft campaigns and touch ad spend — gate the risky ones on human approval first.","url":"https://impri.dev/docs/approval-workflow-for-ai-marketing-automation","inLanguage":"en","datePublished":"2026-08-02","dateModified":"2026-12-27","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"An Approval Workflow for AI Marketing Automation"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>An Approval Workflow for AI Marketing Automation</span>
     </nav>
     <h1>An Approval Workflow for AI Marketing Automation</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-13">2026-11-13</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-27">2026-12-27</time></p>
 <p>Marketing agents built in Zapier, n8n, Google AI Studio, or custom code can draft campaigns and touch ad spend — gate the risky ones on human approval first.</p>
 <hr>
 <h2 id="two-different-risk-profiles-one-gate">Two different risk profiles, one gate</h2>
@@ -223,6 +223,7 @@ impri_report_result(action_id=&quot;act_9f2&quot;, status=&quot;executed&quot;)<
     &quot;expires_in&quot;: 21600
   }&#x27;</span></code></pre></div>
 <p><code>undo</code> tells the reviewer how to reverse it if the new budget turns out to be wrong after the fact — cheap to write, and it changes a &quot;trust the agent&quot; decision into a &quot;worst case is a two-minute fix&quot; decision. <code>idempotent: false</code> puts a warning on the card so a distracted reviewer can&#39;t approve the same bump twice from two different notifications.</p>
+<p>When the agent analyzes campaign spend and the budget change is the part that needs a human, <a href="approve-ai-agent-ad-spend-and-marketing-budget-changes">approving AI agent ad spend and budget changes</a> walks through the whole flow: the numbers the reviewer needs on the card, the executor that applies the approved change, and the caps that stay in your code.</p>
 <hr>
 <h2 id="what-this-workflow-does-and-doesn39t-cover">What this workflow does and doesn&#39;t cover</h2>
 <p>Impri stores the proposed action, notifies whoever reviews marketing sends, and holds the decision — it doesn&#39;t know your brand voice, your send-time best practices, or whether &quot;150&quot; is a reasonable ad budget for your account. That judgment stays with the human and with however you&#39;ve prompted the agent to draft in the first place.</p>
@@ -241,10 +242,10 @@ impri_report_result(action_id=&quot;act_9f2&quot;, status=&quot;executed&quot;)<
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approve-ai-agent-ad-spend-and-marketing-budget-changes">Approve AI Agent Ad Spend and Marketing Budget Changes</a></li>
 <li><a href="../docs/human-oversight-vs-automation-in-ai-agents">Human Oversight vs Automation in AI Agents</a></li>
 <li><a href="../docs/implementing-approval-workflows-for-llm-agents">Implementing Approval Workflows for LLM Agents</a></li>
 <li><a href="../docs/human-in-the-loop-for-ai-newsletter-automation">Human-in-the-Loop for AI Newsletter Automation</a></li>
+<li><a href="../docs/human-approval-for-ai-agent-github-issue-and-comment-automation">Human Approval for AI Agent GitHub Issue and Comment Automation</a></li>
   </ul>
 </nav>
   </main>
