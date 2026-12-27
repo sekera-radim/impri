@@ -93,6 +93,8 @@ curl -X POST https://api.impri.dev/v1/actions \
 
 `undo` tells the reviewer how to reverse it if the new budget turns out to be wrong after the fact — cheap to write, and it changes a "trust the agent" decision into a "worst case is a two-minute fix" decision. `idempotent: false` puts a warning on the card so a distracted reviewer can't approve the same bump twice from two different notifications.
 
+When the agent analyzes campaign spend and the budget change is the part that needs a human, [approving AI agent ad spend and budget changes](approve-ai-agent-ad-spend-and-marketing-budget-changes.md) walks through the whole flow: the numbers the reviewer needs on the card, the executor that applies the approved change, and the caps that stay in your code.
+
 ---
 
 ## What this workflow does and doesn't cover
