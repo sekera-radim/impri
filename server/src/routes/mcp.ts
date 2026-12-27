@@ -53,7 +53,7 @@ function rpcError(id: string | number | null, code: number, message: string) {
 // through the exact same per-route scope check, rate limit, zod validation,
 // tier/billing gate, notification fan-out, and audit log write as a direct
 // REST call — no business logic is duplicated for the MCP surface, and the
-// key's argon2 verification is paid once (for the outer request), not again
+// key is verified once (for the outer request), not again
 // per tool call.
 function makeInjectTransport(app: FastifyInstance, keyId: string): Transport {
   return async (method, path, body) => {

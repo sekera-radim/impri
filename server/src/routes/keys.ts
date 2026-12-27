@@ -1,9 +1,8 @@
 import type { FastifyInstance } from 'fastify';
-import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import type { Db } from '../db.js';
 import { genId, nowSec } from '../db.js';
-import { checkRateLimit, hasScope } from '../auth.js';
+import { checkRateLimit, hashApiKey, hasScope } from '../auth.js';
 import { CreateKeyBody } from '../schemas.js';
 
 // Write an audit row — always returns synchronously (SQLite INSERT is sync).
@@ -38,7 +37,7 @@ export function registerKeyRoutes(app: FastifyInstance, db: Db): void {
     const secret = randomBytes(32).toString('base64url');
     const rawKey = `im_${secret}`;
     const prefix = rawKey.slice(0, 16);
-    const hash = await argon2.hash(rawKey);
+    const hash = hashApiKey(rawKey);
 
     const keyId = genId('key_');
     const now = nowSec();

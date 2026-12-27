@@ -93,7 +93,7 @@ function checkRateLimitSqlite(db: Db, keyId: string, route: string, windowStart:
 // index.ts, shared by /mcp and the REST API), while "Bearer im_…" stays the
 // documented canonical form in docs/mcp.md and the README. This only
 // loosens header *syntax* — the extracted key still goes through
-// verifyApiKey()'s argon2 check unchanged, so anything else (missing
+// verifyApiKey() unchanged, so anything else (missing
 // header, wrong scheme, garbage value) still falls through to a 401 same as
 // before.
 export function extractRawApiKey(authHeader: string | undefined): string | null {
@@ -116,68 +116,22 @@ function matchesKeyDigest(rawKey: string, stored: string): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-// Verified-key cache. argon2.verify at the library defaults (64 MiB, t=3, p=4)
-// costs several hundred ms of CPU on the shared vCPU; paying it on every
-// request let a single inbox tab polling every 5 s out-spend the machine's CPU
-// baseline until the host throttled it and every request took 15+ s. A raw key
-// that passed argon2 is remembered by its SHA-256 (keys carry 256 bits of
-// entropy, so the digest is not guessable) and later requests skip argon2.
-// A hit still re-reads the row, so revocation applies on the very next request
-// and the TTL only bounds how long a key goes without a full re-verification.
-const VERIFIED_KEY_TTL_MS = 5 * 60_000;
-const VERIFIED_KEY_CACHE_MAX = 1_000;
-
-interface VerifiedKeyEntry {
-  keyId: string;
-  keyHash: string;
-  expiresAt: number;
-}
-
-const verifiedKeys = new Map<string, VerifiedKeyEntry>();
-const inFlightVerifications = new Map<string, Promise<ApiKeyRecord | null>>();
-
-function lookupVerifiedKey(db: Db, digest: string): ApiKeyRecord | null {
-  const entry = verifiedKeys.get(digest);
-  // An expired entry stays: it still tells a key that was right before from a guess.
-  if (!entry || entry.expiresAt <= Date.now()) return null;
-
-  const record = lookupApiKeyById(db, entry.keyId);
-  // The entry vouches for one specific stored hash, not for the key id.
-  if (record && record.key_hash === entry.keyHash) return record;
-
-  verifiedKeys.delete(digest);
-  return null;
-}
-
-function rememberVerifiedKey(digest: string, record: ApiKeyRecord): void {
-  // Re-inserted at the end, so the eviction below takes the one verified the longest ago.
-  verifiedKeys.delete(digest);
-  if (verifiedKeys.size >= VERIFIED_KEY_CACHE_MAX) {
-    // Map iterates in insertion order, so the first key was verified the longest ago.
-    const oldest = verifiedKeys.keys().next().value;
-    if (oldest !== undefined) verifiedKeys.delete(oldest);
-  }
-  verifiedKeys.set(digest, {
-    keyId: record.id,
-    keyHash: record.key_hash,
-    expiresAt: Date.now() + VERIFIED_KEY_TTL_MS,
-  });
-}
-
-// A key's prefix is not secret (the key list shows it), so anybody who has seen one can make the server
-// run argon2 with made-up rests. Limited per prefix AND network: per prefix alone, a stranger's
-// guesses would lock out the owner of the key. The network as a whole has a limit too, because one
-// caller can hold many prefixes. In memory, like the cache.
+// Keys made before 2026-12-28 are stored as argon2 hashes and turn into digests on their first use.
+// Until then the prefix, which is not secret (the key list shows it), is enough to make the server
+// run argon2 with made-up rests, so wrong keys are limited: per prefix and network (per prefix
+// alone, a stranger's guesses would lock out the owner of the key), and per network over all its
+// prefixes. In memory.
 const WRONG_KEYS_PER_MINUTE = 10;
 const WRONG_KEYS_PER_NETWORK_PER_MINUTE = 30;
 const wrongKeys = new Map<string, { minute: number; count: number }>();
+const inFlightVerifications = new Map<string, Promise<boolean>>();
 
 /** Not "invalid key": the inbox throws away a key it is told is invalid, and it was shown only once. */
 export class TooManyWrongKeysError extends Error {}
 
-function tooManyWrong(guesser: string, limit: number): boolean {
+function wrongThisMinute(guesser: string): number {
   const seen = wrongKeys.get(guesser);
-  return seen !== undefined && seen.minute === Math.floor(nowSec() / 60) && seen.count >= limit;
+  return seen !== undefined && seen.minute === Math.floor(nowSec() / 60) ? seen.count : 0;
 }
 
 function countWrong(guesser: string, by: 1 | -1): void {
@@ -186,63 +140,50 @@ function countWrong(guesser: string, by: 1 | -1): void {
   wrongKeys.set(guesser, { minute, count: Math.max(0, (wrongKeys.get(guesser)?.count ?? 0) + by) });
 }
 
-async function verifyApiKeyWithArgon2(db: Db, rawKey: string, digest: string, network: string | null): Promise<ApiKeyRecord | null> {
-  const prefix = rawKey.slice(0, 16);
-  const row = db.prepare(
-    'SELECT * FROM api_keys WHERE key_prefix = ? AND revoked_at IS NULL',
-  ).get(prefix) as Record<string, unknown> | undefined;
-  if (!row) return null;
-  if ((row.key_hash as string).startsWith(KEY_DIGEST_PREFIX)) {
-    return matchesKeyDigest(rawKey, row.key_hash as string) ? lookupApiKeyById(db, row.id as string) : null;
-  }
-
-  const guesser = `${prefix}|${network}`;
+async function verifyArgon2Key(db: Db, rawKey: string, row: { id: string; key_hash: string }, network: string | null): Promise<boolean> {
+  const guesser = `${rawKey.slice(0, 16)}|${network}`;
   const neighbours = `|${network}`;
-  // A key that matched this very hash before is no guess: a neighbour's wrong keys must not refuse it.
-  const provenBefore = verifiedKeys.get(digest)?.keyHash === row.key_hash;
-  if (network !== null && !provenBefore
-    && (tooManyWrong(guesser, WRONG_KEYS_PER_MINUTE) || tooManyWrong(neighbours, WRONG_KEYS_PER_NETWORK_PER_MINUTE))) {
+  const wrong = wrongThisMinute(guesser);
+  // The network's total counts only for a prefix somebody there already got wrong: a neighbour
+  // guessing at other keys must not refuse this one.
+  if (network !== null
+    && (wrong >= WRONG_KEYS_PER_MINUTE || (wrong > 0 && wrongThisMinute(neighbours) >= WRONG_KEYS_PER_NETWORK_PER_MINUTE))) {
     throw new TooManyWrongKeysError();
   }
   // Counted before the check, so requests sent at once do not all get through; a right key is given back.
   countWrong(guesser, 1);
   countWrong(neighbours, 1);
-  const valid = await argon2.verify(row.key_hash as string, rawKey);
-  if (!valid) return null;
+  if (!await argon2.verify(row.key_hash, rawKey)) return false;
   countWrong(guesser, -1);
   countWrong(neighbours, -1);
 
-  // Update last_used_at
-  db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(nowSec(), row.id);
-
-  const record: ApiKeyRecord = {
-    id: row.id as string,
-    project_id: row.project_id as string,
-    name: row.name as string,
-    scopes: JSON.parse(row.scopes as string) as string[],
-    key_hash: row.key_hash as string,
-    key_prefix: row.key_prefix as string,
-  };
-  rememberVerifiedKey(digest, record);
-  return record;
+  db.prepare('UPDATE api_keys SET key_hash = ? WHERE id = ? AND key_hash = ?').run(hashApiKey(rawKey), row.id, row.key_hash);
+  return true;
 }
 
 export async function verifyApiKey(db: Db, rawKey: string, network: string | null = null): Promise<ApiKeyRecord | null> {
   if (!rawKey.startsWith('im_')) return null;
 
-  const digest = createHash('sha256').update(rawKey).digest('hex');
-  const cached = lookupVerifiedKey(db, digest);
-  if (cached) return cached;
+  const row = db.prepare(
+    'SELECT id, key_hash FROM api_keys WHERE key_prefix = ? AND revoked_at IS NULL',
+  ).get(rawKey.slice(0, 16)) as { id: string; key_hash: string } | undefined;
+  if (!row) return null;
 
-  // Single-flight: a page load fires several requests at once, and on a cold
-  // cache each would otherwise run its own argon2.verify for the same key.
-  let pending = inFlightVerifications.get(digest);
-  if (!pending) {
-    pending = verifyApiKeyWithArgon2(db, rawKey, digest, network)
-      .finally(() => inFlightVerifications.delete(digest));
-    inFlightVerifications.set(digest, pending);
+  let valid: boolean;
+  if (row.key_hash.startsWith(KEY_DIGEST_PREFIX)) {
+    valid = matchesKeyDigest(rawKey, row.key_hash);
+  } else {
+    // Single-flight: a page load fires several requests at once, and each would run its own argon2.
+    const flight = `${row.id}|${hashApiKey(rawKey)}`;
+    let pending = inFlightVerifications.get(flight);
+    if (!pending) {
+      pending = verifyArgon2Key(db, rawKey, row, network).finally(() => inFlightVerifications.delete(flight));
+      inFlightVerifications.set(flight, pending);
+    }
+    valid = await pending;
   }
-  return pending;
+  // Read again: the key may have been revoked while argon2 ran.
+  return valid ? lookupApiKeyById(db, row.id) : null;
 }
 
 /**
@@ -257,9 +198,8 @@ export function hasScope(scopes: string[], scope: string): boolean {
 // Internal fast-lane auth token — lets the server re-enter its own REST
 // routes (the /mcp endpoint invokes them via Fastify `app.inject` to reuse
 // their auth/scope/rate-limit/validation logic verbatim for tool calls)
-// without paying a second argon2.verify for a key that was already
-// authenticated once in the same request. argon2's default cost (~tens of
-// ms) is fine to pay once per HTTP request but not twice per MCP tool call.
+// without verifying again a key that was already authenticated once in the
+// same request.
 //
 // Security: the HMAC secret is generated fresh per process, lives only in
 // memory, and is never logged, returned by any endpoint, or sent over the
@@ -303,7 +243,7 @@ export function verifyInternalAuthToken(token: string): string | null {
 
 // Looks up an api_keys row by id (no secret comparison — the caller already
 // proved it holds a token only this process could have minted). Used by the
-// preHandler's internal-token branch instead of verifyApiKey's argon2 path.
+// preHandler's internal-token branch instead of verifyApiKey.
 export function lookupApiKeyById(db: Db, keyId: string): ApiKeyRecord | null {
   const row = db.prepare(
     'SELECT * FROM api_keys WHERE id = ? AND revoked_at IS NULL',
@@ -395,7 +335,7 @@ export async function createProjectWithAdminKey(
   const secret = randomBytes(32).toString('base64url');
   const key = `im_${secret}`;
   const prefix = key.slice(0, 16);
-  const hash = await argon2.hash(key);
+  const hash = hashApiKey(key);
 
   const keyId = genId('key_');
   db.prepare(

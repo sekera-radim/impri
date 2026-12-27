@@ -212,10 +212,8 @@ describe('Rules CRUD', () => {
     const { app, adminKey, db, projectId } = await setup();
 
     // Seed the first 49 rules directly in the store instead of through the API.
-    // Every authenticated request re-verifies the API key with argon2 (deliberately
-    // memory-hard, ~tens of ms each) in the preHandler — 50 of those back-to-back
-    // made this test flaky (it hit the 10s timeout under load). Only the requests
-    // that actually cross the cap boundary need to go through the real endpoint.
+    // Only the requests that actually cross the cap boundary need to go through
+    // the real endpoint.
     const now = nowSec();
     for (let i = 0; i < 49; i++) {
       db.prepare(
