@@ -424,6 +424,7 @@ watch(
   (open) => {
     if (!open) {
       editingFields.value = new Set()
+      editError.value = null
     }
   },
 )

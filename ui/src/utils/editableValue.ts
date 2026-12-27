@@ -4,6 +4,10 @@ import { getByDotPath } from './dotPath'
 /** An edit that does not fit the type of the value the agent sent. */
 export class EditValueError extends Error {}
 
+// Plain decimals only: Number() would also read "0x10" as 16 and "1e3" as 1000, a different amount
+// from the one the reviewer meant to type.
+const DECIMAL = /^-?\d+(\.\d+)?$/
+
 /**
  * The text a reviewer sees and edits for one editable field. Agents mark numbers, booleans and
  * objects editable too, so those are written out instead of showing as an empty field.
@@ -23,7 +27,7 @@ export function fromEditText(field: string, text: string, original: unknown): un
   if (typeof original === 'number') {
     const trimmed = text.trim()
     const value = Number(trimmed)
-    if (trimmed === '' || !Number.isFinite(value)) throw new EditValueError(`${field} must be a number`)
+    if (!DECIMAL.test(trimmed) || !Number.isFinite(value)) throw new EditValueError(`${field} must be a number`)
     return value
   }
   if (typeof original === 'boolean') {
@@ -38,6 +42,8 @@ export function fromEditText(field: string, text: string, original: unknown): un
       throw new EditValueError(`${field} must be valid JSON`)
     }
   }
+  // A string, or a field the agent left null or out: there is no type to keep, and guessing one
+  // would turn a reviewer's "007" into 7. The agent gets the text as typed.
   return text
 }
 

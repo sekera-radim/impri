@@ -130,6 +130,10 @@ describe('editable values', () => {
   it('names the field when an edit does not fit its type', () => {
     expect(() => fromEditText('payload.amount_cents', '', 5000)).toThrow('payload.amount_cents must be a number')
     expect(() => fromEditText('payload.amount_cents', 'Infinity', 5000)).toThrow('must be a number')
+    expect(() => fromEditText('payload.amount_cents', '0x10', 5000)).toThrow('must be a number')
+    expect(() => fromEditText('payload.amount_cents', '1e3', 5000)).toThrow('must be a number')
+    expect(fromEditText('payload.amount_cents', '-12.50', 5000)).toBe(-12.5)
+    expect(fromEditText('payload.note', '007', null)).toBe('007')
     expect(() => fromEditText('payload.notify', 'yes', true)).toThrow('payload.notify must be true or false')
     expect(() => fromEditText('payload.to', '[oops', ['a'])).toThrow('payload.to must be valid JSON')
   })
