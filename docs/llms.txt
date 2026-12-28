@@ -191,7 +191,7 @@ Telegram callback receiver (public):
 ### Slack approval bot
 
 `approval_mode: true` on a slack channel enables inline Approve/Reject buttons via Slack's Interactivity API.
-Required config fields: `bot_token` (xoxb-...), `channel_id` (C... or G...), `signing_secret`, `allowed_approver_slack_user_ids` (string[] of U... IDs, max 50).
+Required config fields: `bot_token` (xoxb-...), `channel_id` (C... or G...), `signing_secret`, `allowed_approver_slack_user_ids` (string[] of Slack member IDs, U... or W... on Enterprise Grid, max 50).
 `url` (plain Incoming Webhook) is required only when `approval_mode: false`.
 
 Slack interaction receiver (public):
@@ -205,7 +205,8 @@ Slack interaction receiver (public):
 Shared app install (cloud, one-click Add to Slack):
   `GET /v1/integrations/slack/app-info` — public; `{"available": bool}` = a shared Slack app is configured
   `POST /v1/integrations/slack/install-url` — admin scope; Slack OAuth v2 install URL with a signed, replay-safe state token
-  `GET /v1/integrations/slack/oauth/callback` — Slack redirects here; 302 to the inbox with `?slack=connected` or `?slack=error`
+  `GET /v1/integrations/slack/oauth/callback` — Slack redirects here; 302 to the app with `?slack=connected` or `?slack=error&reason=…`, which opens Notifications
+  The new channel's `allowed_approver_slack_user_ids` starts with the Slack member who connected it. On such a channel PATCH applies only `allowed_approver_slack_user_ids` from `config` (the list replaces the old one); other config fields are ignored.
 
 ### Discord approval bot
 

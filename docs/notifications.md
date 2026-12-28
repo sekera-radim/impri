@@ -132,7 +132,7 @@ your team can decide without opening the web inbox:
 | `channel_id` | string | required | Slack channel or group ID (`C...` or `G...`). |
 | `signing_secret` | string | required | Slack app Signing Secret used to verify the HMAC-SHA256 request signature on every interaction. Masked (`****{last4}`) in responses. |
 | `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window. |
-| `allowed_approver_slack_user_ids` | string[] | `[]` | Slack user IDs (`U...`) allowed to click the buttons. Max 50. Must be non-empty when `approval_mode` is `true`. |
+| `allowed_approver_slack_user_ids` | string[] | `[]` | Slack member IDs (`U...`, or `W...` on Enterprise Grid) allowed to click the buttons. Max 50. Must be non-empty when `approval_mode` is `true`. |
 
 When `approval_mode` is `true`, Impri receives interaction payloads at:
 

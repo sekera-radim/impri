@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approval-inbox-vs-slack-buttons">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Slack Approve Buttons vs an Approval Inbox for AI Agents","description":"A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.","url":"https://impri.dev/docs/approval-inbox-vs-slack-buttons","inLanguage":"en","datePublished":"2026-08-09","dateModified":"2026-12-11","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Slack Approve Buttons vs an Approval Inbox for AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Slack Approve Buttons vs an Approval Inbox for AI Agents","description":"A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox's.","url":"https://impri.dev/docs/approval-inbox-vs-slack-buttons","inLanguage":"en","datePublished":"2026-08-09","dateModified":"2026-12-28","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Slack Approve Buttons vs an Approval Inbox for AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Slack Approve Buttons vs an Approval Inbox for AI Agents</span>
     </nav>
     <h1>Slack Approve Buttons vs an Approval Inbox for AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-11">2026-12-11</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-28">2026-12-28</time></p>
 <p>A Slack button only delivers a click. Who may approve, the first click winning, expiry and the audit trail live in the code behind it: yours, or an inbox&#39;s.</p>
 <hr>
 <h2 id="what-a-slack-button-gives-you">What a Slack button gives you</h2>
@@ -172,7 +172,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <p>Letting the reviewer edit the draft adds a modal: <code>views.open</code> with a <code>trigger_id</code> that expires after three seconds, and a submit handler.</p>
 <h2 id="the-same-flow-with-impri39s-slack-channel">The same flow with Impri&#39;s Slack channel</h2>
 <p>Impri runs that receiver. Your agent creates a card over REST, Impri posts it to Slack with Approve and Reject, and the click is checked and recorded against the card.</p>
-<p>On the cloud: <strong>Notifications → Add channel → Slack → Add to Slack</strong>, then add your approvers&#39; Slack user IDs to the channel. The list starts empty, so nobody can approve until you fill it. Self-hosted, you create your own Slack app (<a href="slack-approval">manual setup</a>) and the channel:</p>
+<p>On the cloud: <strong>Notifications → Add channel → Slack → Add to Slack</strong>. The person who connects Slack can approve right away; add your other approvers&#39; Slack member IDs to the channel, because a click from anyone not on the list is refused. Self-hosted, you create your own Slack app (<a href="slack-approval">manual setup</a>) and the channel:</p>
 <div class="code-block"><span class="code-lang">bash</span><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$IMPRI_URL</span>/v1/notification-channels&quot;</span> \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$IMPRI_ADMIN_KEY</span>&quot;</span> \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \

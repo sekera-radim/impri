@@ -22,7 +22,7 @@ Letting the reviewer edit the draft adds a modal: `views.open` with a `trigger_i
 
 Impri runs that receiver. Your agent creates a card over REST, Impri posts it to Slack with Approve and Reject, and the click is checked and recorded against the card.
 
-On the cloud: **Notifications → Add channel → Slack → Add to Slack**, then add your approvers' Slack user IDs to the channel. The list starts empty, so nobody can approve until you fill it. Self-hosted, you create your own Slack app ([manual setup](slack-approval.md)) and the channel:
+On the cloud: **Notifications → Add channel → Slack → Add to Slack**. The person who connects Slack can approve right away; add your other approvers' Slack member IDs to the channel, because a click from anyone not on the list is refused. Self-hosted, you create your own Slack app ([manual setup](slack-approval.md)) and the channel:
 
 ```bash
 curl -s -X POST "$IMPRI_URL/v1/notification-channels" \

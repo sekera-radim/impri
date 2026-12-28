@@ -318,203 +318,229 @@
           </v-alert>
           <v-divider v-if="slackAppAvailable && !isEditing" class="mb-3" />
 
-          <!-- Approval mode toggle -->
-          <v-divider class="mb-4" />
-          <div class="d-flex align-center gap-2 mb-1">
-            <v-icon size="15" color="info">mdi-shield-check-outline</v-icon>
-            <span class="text-subtitle-2 font-weight-medium">Inline button approvals</span>
-          </div>
-          <p class="text-caption text-medium-emphasis mb-3">
-            When enabled, Slack messages include Approve / Reject buttons.
-            Team members decide in Slack without opening Impri.
-          </p>
-          <v-switch
-            v-model="form.configSlackApprovalMode"
-            label="Enable approval mode"
-            color="primary"
-            inset
-            density="comfortable"
-            hide-details
-            class="mb-4"
-          />
-
-          <!-- Simple webhook (approval mode off) -->
-          <template v-if="!form.configSlackApprovalMode">
-            <v-text-field
-              v-model="form.configUrl"
-              label="Incoming webhook URL *"
-              variant="outlined"
-              density="comfortable"
-              :placeholder="
-                isEditing && secretsAlreadySet.url && !form.configUrl
-                  ? 'Leave blank to keep current value'
-                  : 'https://hooks.slack.com/services/...'
-              "
-              :hint="
-                isEditing && secretsAlreadySet.url
-                  ? 'Already set — leave blank to keep, or paste a new URL to replace.'
-                  : 'From Slack API → Incoming Webhooks. Stored securely.'
-              "
-              persistent-hint
-              class="mb-4"
-            />
-          </template>
-
-          <!-- Approval mode fields -->
-          <template v-if="form.configSlackApprovalMode">
-            <v-text-field
-              v-model="form.configSlackBotToken"
-              label="Bot token *"
-              variant="outlined"
-              density="comfortable"
-              :placeholder="
-                isEditing && secretsAlreadySet.slackBotToken && !form.configSlackBotToken
-                  ? 'Leave blank to keep current value'
-                  : 'xoxb-...'
-              "
-              :hint="
-                isEditing && secretsAlreadySet.slackBotToken
-                  ? 'Already set — leave blank to keep, or paste a new token to replace.'
-                  : 'From Slack API → OAuth & Permissions → Bot User OAuth Token. Starts with xoxb-. Stored securely.'
-              "
-              persistent-hint
-              class="mb-3"
-            />
-            <v-text-field
-              v-model="form.configSlackSigningSecret"
-              label="Signing secret *"
-              variant="outlined"
-              density="comfortable"
-              :placeholder="
-                isEditing && secretsAlreadySet.slackSigningSecret && !form.configSlackSigningSecret
-                  ? 'Leave blank to keep current value'
-                  : '32-char hex from Basic Information → App Credentials'
-              "
-              :hint="
-                isEditing && secretsAlreadySet.slackSigningSecret
-                  ? 'Already set — leave blank to keep, or paste a new secret to replace.'
-                  : 'From Slack API → Basic Information → Signing Secret. Used to verify interaction requests. Stored securely.'
-              "
-              persistent-hint
-              class="mb-3"
-            />
-            <v-text-field
-              v-model="form.configSlackChannelId"
-              label="Channel ID *"
-              variant="outlined"
-              density="comfortable"
-              placeholder="C0XXXXXXXX"
-              hint="The Slack channel or group ID where approval messages are posted. Starts with C or G."
-              persistent-hint
-              class="mb-3"
-            />
+          <!-- Channel made by Add to Slack: Impri's app holds the token and handles the buttons,
+               so the approver list is the only thing to set. -->
+          <template v-if="editingSharedSlack">
+            <v-alert type="success" variant="tonal" density="compact" icon="mdi-slack" class="mb-4">
+              <div class="text-body-2 font-weight-medium">Connected with Add to Slack</div>
+              <div class="text-caption">
+                {{ sharedSlackLocation }}. Approve and Reject buttons are on; there is nothing to set up in Slack.
+              </div>
+            </v-alert>
             <v-textarea
               v-model="form.configSlackAllowedApproverIds"
-              label="Authorized Slack user IDs *"
+              label="Who can approve from Slack *"
               variant="outlined"
               density="comfortable"
               placeholder="U0XXXXXXXX
 U1XXXXXXXX"
-              hint="One Slack user ID per line. Starts with U. Max 50. Only listed users can tap Approve / Reject."
+              hint="Slack member IDs, one per line, max 50. In Slack, open a profile → ⋯ → Copy member ID. A click from anyone else is refused."
               persistent-hint
               rows="3"
               auto-grow
               class="mb-3"
             />
+          </template>
 
-            <!-- Interactivity Request URL info -->
-            <v-alert
-              type="info"
-              variant="tonal"
-              density="compact"
-              icon="mdi-web"
+          <template v-else>
+            <!-- Approval mode toggle -->
+            <v-divider class="mb-4" />
+            <div class="d-flex align-center gap-2 mb-1">
+              <v-icon size="15" color="info">mdi-shield-check-outline</v-icon>
+              <span class="text-subtitle-2 font-weight-medium">Inline button approvals</span>
+            </div>
+            <p class="text-caption text-medium-emphasis mb-3">
+              When enabled, Slack messages include Approve / Reject buttons.
+              Team members decide in Slack without opening Impri.
+            </p>
+            <v-switch
+              v-model="form.configSlackApprovalMode"
+              label="Enable approval mode"
+              color="primary"
+              inset
+              density="comfortable"
+              hide-details
               class="mb-4"
-            >
-              <div class="text-body-2 font-weight-medium mb-1">Set your Interactivity Request URL</div>
-              <div class="text-caption">
-                In your Slack app → <strong>Interactivity &amp; Shortcuts</strong>, enable Interactivity
-                and set the Request URL to:<br>
-                <code v-if="isEditing && editingChannel">{{ slackInteractivityUrl }}</code>
-                <code v-else>{BASE_URL}/v1/integrations/slack/interactions/<em>{channelId}</em></code>
-                <template v-if="!isEditing"> — the channel ID is shown after saving.</template>
-              </div>
-            </v-alert>
+            />
 
-            <!-- Setup instructions (collapsible) -->
-            <v-expansion-panels variant="accordion" class="mb-4" elevation="0">
-              <v-expansion-panel>
-                <v-expansion-panel-title class="text-body-2 px-3">
-                  <v-icon size="15" class="mr-2">mdi-book-open-outline</v-icon>
-                  How to set up Slack approval — step by step
-                </v-expansion-panel-title>
-                <v-expansion-panel-text class="text-body-2 px-1">
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">1. Create a Slack app</div>
-                    <div class="text-medium-emphasis">
-                      Go to <strong>api.slack.com/apps</strong> → <em>Create New App → From Scratch</em>.
-                      Give it a name and select your workspace.
+            <!-- Simple webhook (approval mode off) -->
+            <template v-if="!form.configSlackApprovalMode">
+              <v-text-field
+                v-model="form.configUrl"
+                label="Incoming webhook URL *"
+                variant="outlined"
+                density="comfortable"
+                :placeholder="
+                  isEditing && secretsAlreadySet.url && !form.configUrl
+                    ? 'Leave blank to keep current value'
+                    : 'https://hooks.slack.com/services/...'
+                "
+                :hint="
+                  isEditing && secretsAlreadySet.url
+                    ? 'Already set — leave blank to keep, or paste a new URL to replace.'
+                    : 'From Slack API → Incoming Webhooks. Stored securely.'
+                "
+                persistent-hint
+                class="mb-4"
+              />
+            </template>
+
+            <!-- Approval mode fields -->
+            <template v-if="form.configSlackApprovalMode">
+              <v-text-field
+                v-model="form.configSlackBotToken"
+                label="Bot token *"
+                variant="outlined"
+                density="comfortable"
+                :placeholder="
+                  isEditing && secretsAlreadySet.slackBotToken && !form.configSlackBotToken
+                    ? 'Leave blank to keep current value'
+                    : 'xoxb-...'
+                "
+                :hint="
+                  isEditing && secretsAlreadySet.slackBotToken
+                    ? 'Already set — leave blank to keep, or paste a new token to replace.'
+                    : 'From Slack API → OAuth & Permissions → Bot User OAuth Token. Starts with xoxb-. Stored securely.'
+                "
+                persistent-hint
+                class="mb-3"
+              />
+              <v-text-field
+                v-model="form.configSlackSigningSecret"
+                label="Signing secret *"
+                variant="outlined"
+                density="comfortable"
+                :placeholder="
+                  isEditing && secretsAlreadySet.slackSigningSecret && !form.configSlackSigningSecret
+                    ? 'Leave blank to keep current value'
+                    : '32-char hex from Basic Information → App Credentials'
+                "
+                :hint="
+                  isEditing && secretsAlreadySet.slackSigningSecret
+                    ? 'Already set — leave blank to keep, or paste a new secret to replace.'
+                    : 'From Slack API → Basic Information → Signing Secret. Used to verify interaction requests. Stored securely.'
+                "
+                persistent-hint
+                class="mb-3"
+              />
+              <v-text-field
+                v-model="form.configSlackChannelId"
+                label="Channel ID *"
+                variant="outlined"
+                density="comfortable"
+                placeholder="C0XXXXXXXX"
+                hint="The Slack channel or group ID where approval messages are posted. Starts with C or G."
+                persistent-hint
+                class="mb-3"
+              />
+              <v-textarea
+                v-model="form.configSlackAllowedApproverIds"
+                label="Authorized Slack user IDs *"
+                variant="outlined"
+                density="comfortable"
+                placeholder="U0XXXXXXXX
+U1XXXXXXXX"
+                hint="One Slack member ID per line. Starts with U (W on Enterprise Grid). Max 50. Only listed users can tap Approve / Reject."
+                persistent-hint
+                rows="3"
+                auto-grow
+                class="mb-3"
+              />
+
+              <!-- Interactivity Request URL info -->
+              <v-alert
+                type="info"
+                variant="tonal"
+                density="compact"
+                icon="mdi-web"
+                class="mb-4"
+              >
+                <div class="text-body-2 font-weight-medium mb-1">Set your Interactivity Request URL</div>
+                <div class="text-caption">
+                  In your Slack app → <strong>Interactivity &amp; Shortcuts</strong>, enable Interactivity
+                  and set the Request URL to:<br>
+                  <code v-if="isEditing && editingChannel">{{ slackInteractivityUrl }}</code>
+                  <code v-else>{BASE_URL}/v1/integrations/slack/interactions/<em>{channelId}</em></code>
+                  <template v-if="!isEditing"> — the channel ID is shown after saving.</template>
+                </div>
+              </v-alert>
+
+              <!-- Setup instructions (collapsible) -->
+              <v-expansion-panels variant="accordion" class="mb-4" elevation="0">
+                <v-expansion-panel>
+                  <v-expansion-panel-title class="text-body-2 px-3">
+                    <v-icon size="15" class="mr-2">mdi-book-open-outline</v-icon>
+                    How to set up Slack approval — step by step
+                  </v-expansion-panel-title>
+                  <v-expansion-panel-text class="text-body-2 px-1">
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">1. Create a Slack app</div>
+                      <div class="text-medium-emphasis">
+                        Go to <strong>api.slack.com/apps</strong> → <em>Create New App → From Scratch</em>.
+                        Give it a name and select your workspace.
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">2. Add bot scope and install</div>
-                    <div class="text-medium-emphasis">
-                      Under <strong>OAuth &amp; Permissions → Bot Token Scopes</strong>, add
-                      <code>chat:write</code> (add <code>chat:write.public</code> if the bot needs to post
-                      to channels it hasn't joined). Click <strong>Install to Workspace</strong>. Copy the
-                      <strong>Bot User OAuth Token</strong> (<code>xoxb-…</code>) — that's the bot token above.
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">2. Add bot scope and install</div>
+                      <div class="text-medium-emphasis">
+                        Under <strong>OAuth &amp; Permissions → Bot Token Scopes</strong>, add
+                        <code>chat:write</code> (add <code>chat:write.public</code> if the bot needs to post
+                        to channels it hasn't joined). Click <strong>Install to Workspace</strong>. Copy the
+                        <strong>Bot User OAuth Token</strong> (<code>xoxb-…</code>) — that's the bot token above.
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">3. Copy the signing secret</div>
-                    <div class="text-medium-emphasis">
-                      Under <strong>Basic Information → App Credentials</strong>, copy the
-                      <strong>Signing Secret</strong> (32 lowercase hex characters) — that's the signing secret above.
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">3. Copy the signing secret</div>
+                      <div class="text-medium-emphasis">
+                        Under <strong>Basic Information → App Credentials</strong>, copy the
+                        <strong>Signing Secret</strong> (32 lowercase hex characters) — that's the signing secret above.
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">4. Invite the bot and get the channel ID</div>
-                    <div class="text-medium-emphasis">
-                      In Slack, invite the bot to the target channel: <code>/invite @your-bot-name</code>.<br>
-                      To find the <strong>channel ID</strong>: right-click the channel name → <em>Copy Link</em>
-                      — the last path segment (e.g. <code>C0XXXXXXXX</code>) is the ID. Or open the channel's
-                      About pane; the ID appears at the bottom.
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">4. Invite the bot and get the channel ID</div>
+                      <div class="text-medium-emphasis">
+                        In Slack, invite the bot to the target channel: <code>/invite @your-bot-name</code>.<br>
+                        To find the <strong>channel ID</strong>: right-click the channel name → <em>Copy Link</em>
+                        — the last path segment (e.g. <code>C0XXXXXXXX</code>) is the ID. Or open the channel's
+                        About pane; the ID appears at the bottom.
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">5. Get approver Slack user IDs</div>
-                    <div class="text-medium-emphasis">
-                      In any user's profile, click the <strong>⋯</strong> menu → <em>Copy Member ID</em>
-                      (starts with <code>U</code>). Enter one ID per line above. Max 50 users.
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">5. Get approver Slack user IDs</div>
+                      <div class="text-medium-emphasis">
+                        In any user's profile, click the <strong>⋯</strong> menu → <em>Copy Member ID</em>
+                        (starts with <code>U</code>, or <code>W</code> on Enterprise Grid). Enter one ID per line above. Max 50 users.
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">6. Save and get your channel ID</div>
-                    <div class="text-medium-emphasis">
-                      Save this channel. Copy the Impri <strong>channel ID</strong>
-                      (format: <code>nchan_…</code>) from the channel card.
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">6. Save and get your channel ID</div>
+                      <div class="text-medium-emphasis">
+                        Save this channel. Copy the Impri <strong>channel ID</strong>
+                        (format: <code>nchan_…</code>) from the channel card.
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step mb-3">
-                    <div class="font-weight-medium mb-1">7. Enable Interactivity in Slack</div>
-                    <div class="text-medium-emphasis">
-                      In the Slack app → <strong>Interactivity &amp; Shortcuts</strong>, toggle Interactivity on.
-                      Set the <strong>Request URL</strong> to:<br>
-                      <code>{BASE_URL}/v1/integrations/slack/interactions/{channelId}</code><br>
-                      Replace <code>{BASE_URL}</code> with your Impri server's public HTTPS URL
-                      and <code>{channelId}</code> with the ID from step 6.
-                      For local dev, expose your server via a tunnel (<code>ngrok http 8484</code>).
+                    <div class="setup-step mb-3">
+                      <div class="font-weight-medium mb-1">7. Enable Interactivity in Slack</div>
+                      <div class="text-medium-emphasis">
+                        In the Slack app → <strong>Interactivity &amp; Shortcuts</strong>, toggle Interactivity on.
+                        Set the <strong>Request URL</strong> to:<br>
+                        <code>{BASE_URL}/v1/integrations/slack/interactions/{channelId}</code><br>
+                        Replace <code>{BASE_URL}</code> with your Impri server's public HTTPS URL
+                        and <code>{channelId}</code> with the ID from step 6.
+                        For local dev, expose your server via a tunnel (<code>ngrok http 8484</code>).
+                      </div>
                     </div>
-                  </div>
-                  <div class="setup-step">
-                    <div class="font-weight-medium mb-1">8. Verify</div>
-                    <div class="text-medium-emphasis">
-                      Use the <strong>Send test</strong> button on the channel card. The bot posts a message
-                      with Approve / Reject buttons. Tapping them returns "Action not found" — expected and harmless.
+                    <div class="setup-step">
+                      <div class="font-weight-medium mb-1">8. Verify</div>
+                      <div class="text-medium-emphasis">
+                        Use the <strong>Send test</strong> button on the channel card. The bot posts a message
+                        with Approve / Reject buttons. Tapping them returns "Action not found" — expected and harmless.
+                      </div>
                     </div>
-                  </div>
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-            </v-expansion-panels>
+                  </v-expansion-panel-text>
+                </v-expansion-panel>
+              </v-expansion-panels>
+            </template>
           </template>
         </template>
 
@@ -1080,10 +1106,17 @@ U1XXXXXXXX"
   </v-snackbar>
 
   <!-- ─── Slack OAuth return snackbar ─── -->
-  <v-snackbar v-model="slackConnectedSnackbar" color="success" timeout="5000">
-    Slack connected! Your workspace was added as an approval channel.
+  <v-snackbar v-model="slackConnectedSnackbar" color="success" timeout="10000">
+    Slack connected. You can approve from Slack now; to let teammates approve too,
+    edit the channel and add their Slack member IDs.
     <template #actions>
       <v-btn variant="text" @click="slackConnectedSnackbar = false">Close</v-btn>
+    </template>
+  </v-snackbar>
+  <v-snackbar v-model="slackErrorSnackbar" color="error" timeout="12000">
+    {{ slackErrorText }}
+    <template #actions>
+      <v-btn variant="text" @click="slackErrorSnackbar = false">Close</v-btn>
     </template>
   </v-snackbar>
 </template>
@@ -1102,6 +1135,20 @@ const authStore = useAuthStore()
 
 const slackAppAvailable = ref(false)
 const slackConnectedSnackbar = ref(false)
+const slackErrorSnackbar = ref(false)
+const slackErrorText = ref('')
+
+/** What a failed Add to Slack means for the person, by the reason the server redirects with. */
+function slackConnectError(reason: string | null): string {
+  switch (reason) {
+    case 'invalid_state':
+      return 'Slack was not connected: the link expired or was already used. Click Add to Slack again.'
+    case 'missing_data':
+      return 'Slack was not connected: Slack did not say which channel to post to. Click Add to Slack again and pick a channel.'
+    default:
+      return 'Slack was not connected: Slack did not confirm the connection. Click Add to Slack again.'
+  }
+}
 
 async function fetchSlackAppInfo(): Promise<void> {
   try {
@@ -1194,7 +1241,7 @@ function parseApproverIds(raw: string): number[] | null {
 
 /**
  * Parses a textarea of Slack user IDs (one per line) into a string[].
- * Valid Slack user IDs start with U followed by uppercase alphanumerics.
+ * Valid Slack member IDs start with U (W for Enterprise Grid users) followed by uppercase alphanumerics.
  * Returns null if any token is not in the expected format.
  */
 function parseSlackApproverIds(raw: string): string[] | null {
@@ -1202,7 +1249,7 @@ function parseSlackApproverIds(raw: string): string[] | null {
   const tokens = raw.split(/[\n,\s]+/).map(t => t.trim()).filter(t => t.length > 0)
   const ids: string[] = []
   for (const token of tokens) {
-    if (!/^U[A-Z0-9]{6,}$/.test(token)) return null
+    if (!/^[UW][A-Z0-9]{6,}$/.test(token)) return null
     ids.push(token)
   }
   return ids
@@ -1359,6 +1406,7 @@ interface SetupGuide {
 const setupGuide = computed<SetupGuide | null>(() => {
   switch (form.type) {
     case 'slack':
+      if (editingSharedSlack.value) return null
       return form.configSlackApprovalMode
         ? {
             title: 'Where to get the Slack app credentials',
@@ -1485,7 +1533,7 @@ interface FormState {
   configSlackSigningSecret: string
   /** Slack: channel or group ID (not secret, starts with C or G) */
   configSlackChannelId: string
-  /** Slack: newline-separated list of authorized approver Slack user IDs (start with U) */
+  /** Slack: newline-separated list of authorized approver Slack member IDs (start with U or W) */
   configSlackAllowedApproverIds: string
   // ── Discord approval mode ────────────────────────────────────────────────
   /** Discord: enable inline Approve/Reject buttons */
@@ -1541,6 +1589,23 @@ function emptyForm(): FormState {
 const showDialog = ref(false)
 const isEditing = ref(false)
 const editingChannel = ref<NotificationChannel | null>(null)
+
+/**
+ * Editing a Slack channel made by Add to Slack. Impri's app holds its token and button secret,
+ * so the form shows only the approver list. It used to show the fields of a self-made Slack app,
+ * and saving approvers failed on the empty Channel ID (first AppSumo buyer, 2026-12-27).
+ */
+const editingSharedSlack = computed(() =>
+  isEditing.value && editingChannel.value?.type === 'slack' && editingChannel.value.config['shared_app'] === true,
+)
+
+/** "Workspace · #channel" of the Add to Slack channel being edited. */
+const sharedSlackLocation = computed(() => {
+  const config = editingChannel.value?.config ?? {}
+  return [config['team_name'], config['slack_channel_name']]
+    .filter((part): part is string => typeof part === 'string' && part !== '')
+    .join(' · ')
+})
 const form = reactive<FormState>(emptyForm())
 const formError = ref<string | null>(null)
 const saving = ref(false)
@@ -1684,7 +1749,15 @@ function validateForm(): string | null {
 
   switch (form.type) {
     case 'slack': {
-      if (form.configSlackApprovalMode) {
+      if (editingSharedSlack.value) {
+        const ids = parseSlackApproverIds(form.configSlackAllowedApproverIds)
+        if (ids === null)
+          return 'Approver IDs must be valid Slack member IDs starting with U or W (e.g. U0XXXXXXXX)'
+        if (ids.length === 0)
+          return 'Add at least one Slack member ID, or nobody can approve from Slack'
+        if (ids.length > 50)
+          return 'Maximum 50 approver user IDs allowed'
+      } else if (form.configSlackApprovalMode) {
         const botRequired = !isEditing.value || !secretsAlreadySet.value.slackBotToken
         if (botRequired && !form.configSlackBotToken.trim()) return 'Bot token is required'
         if (form.configSlackBotToken.trim() && !form.configSlackBotToken.trim().startsWith('xoxb-'))
@@ -1700,7 +1773,7 @@ function validateForm(): string | null {
           return 'Channel ID must start with C or G followed by uppercase letters and digits (e.g. C0XXXXXXXX)'
         const ids = parseSlackApproverIds(form.configSlackAllowedApproverIds)
         if (ids === null)
-          return 'Approver IDs must be valid Slack user IDs starting with U (e.g. U0XXXXXXXX)'
+          return 'Approver IDs must be valid Slack member IDs starting with U or W (e.g. U0XXXXXXXX)'
         if (ids.length === 0)
           return 'At least one Slack user ID is required when approval mode is enabled'
         if (ids.length > 50)
@@ -1809,7 +1882,10 @@ function buildConfig(): Record<string, unknown> {
   const config: Record<string, unknown> = {}
   switch (form.type) {
     case 'slack':
-      if (form.configSlackApprovalMode) {
+      if (editingSharedSlack.value) {
+        // Slack gave the rest of this channel's config when it was connected.
+        config['allowed_approver_slack_user_ids'] = parseSlackApproverIds(form.configSlackAllowedApproverIds) ?? []
+      } else if (form.configSlackApprovalMode) {
         config['approval_mode'] = true
         if (form.configSlackBotToken.trim()) config['bot_token'] = form.configSlackBotToken.trim()
         if (form.configSlackSigningSecret.trim()) config['signing_secret'] = form.configSlackSigningSecret.trim()
@@ -1921,12 +1997,20 @@ onMounted(async () => {
   void fetchSlackAppInfo()
   // Handle OAuth return
   const params = new URLSearchParams(window.location.search)
-  if (params.get('slack') === 'connected') {
-    slackConnectedSnackbar.value = true
+  const slackResult = params.get('slack')
+  if (slackResult === 'error') {
+    slackErrorText.value = slackConnectError(params.get('reason'))
+    slackErrorSnackbar.value = true
+  }
+  if (slackResult !== null) {
     // Clean up URL without reload
     const url = new URL(window.location.href)
     url.searchParams.delete('slack')
+    url.searchParams.delete('reason')
     window.history.replaceState({}, '', url.toString())
+  }
+  if (slackResult === 'connected') {
+    slackConnectedSnackbar.value = true
     // Refresh channels to show the new one
     await store.fetchChannels()
   }

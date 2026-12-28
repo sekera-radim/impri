@@ -23,6 +23,7 @@ import {
 import { fetchGuarded } from '../net-guard.js';
 import { checkRateLimit, hasScope } from '../auth.js';
 import { genId, nowSec } from '../db.js';
+import { SLACK_USER_ID } from '../schemas.js';
 import { scheduleWebhookDelivery } from '../webhooks.js';
 import { commitInteractiveDecision } from '../interactive-decision.js';
 import type { ActionRow } from '../interactive-decision.js';
@@ -268,6 +269,15 @@ export function registerSlackOAuthRoutes(app: FastifyInstance, db: Db): void {
         );
       }
 
+      // The person who connected Slack proved both sides: a project admin key started the
+      // install and a Slack login finished it. Starting the approver list with them makes the
+      // buttons work at once. With an empty list every click was refused, and the first
+      // AppSumo buyer refunded over it (2026-12-27).
+      const authedUser = exchangeData.authed_user as Record<string, unknown> | undefined;
+      const installerId = typeof authedUser?.id === 'string' && SLACK_USER_ID.test(authedUser.id)
+        ? authedUser.id
+        : null;
+
       const buttonSecret = randomBytes(32).toString('base64url');
       const channelId    = genId('ch_');
       const now          = nowSec();
@@ -280,7 +290,7 @@ export function registerSlackOAuthRoutes(app: FastifyInstance, db: Db): void {
         team_name: team.name,
         slack_channel_id: incomingWebhook.channel_id,
         slack_channel_name: incomingWebhook.channel,
-        allowed_approver_slack_user_ids: [],
+        allowed_approver_slack_user_ids: installerId ? [installerId] : [],
         button_secret: buttonSecret,
       };
 

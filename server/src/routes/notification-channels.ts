@@ -270,6 +270,23 @@ function withApprovalSecret(type: string, config: Record<string, unknown>): Reco
   return { ...config, hmac_secret: randomBytes(32).toString('hex') };
 }
 
+/**
+ * The part of an update's config that applies to this channel. A channel made by Add to Slack
+ * holds the token, team, channel and button secret Slack gave it, so the approver list is the
+ * only config a person sets there; other fields are ignored. Before, the edit form sent the
+ * fields of a self-made Slack app and every save of the approver list failed (2026-12-27).
+ */
+function applicableConfigUpdate(
+  type: string,
+  current: Record<string, unknown>,
+  update: Record<string, unknown>,
+): Record<string, unknown> {
+  if (type !== 'slack' || current.shared_app !== true) return update;
+  return 'allowed_approver_slack_user_ids' in update
+    ? { allowed_approver_slack_user_ids: update.allowed_approver_slack_user_ids }
+    : {};
+}
+
 export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db): void {
   // GET /v1/notification-channels
   // List all channels for the calling project. Config masked.
@@ -433,7 +450,8 @@ export function registerNotificationChannelRoutes(app: FastifyInstance, db: Db):
     let mergedConfig = previousConfig;
     let configChanged = false;
     if (body.config !== undefined) {
-      mergedConfig = withApprovalSecret(channel.type, { ...mergedConfig, ...(body.config as Record<string, unknown>) });
+      const update = applicableConfigUpdate(channel.type, previousConfig, body.config as Record<string, unknown>);
+      mergedConfig = withApprovalSecret(channel.type, { ...mergedConfig, ...update });
       const cv = validateConfig(channel.type, mergedConfig);
       if (!cv.success) {
         return reply.status(400).send({ error: 'Bad Request', message: 'Invalid config', issues: cv.error.issues });
