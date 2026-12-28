@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/approve-ai-agent-salesforce-updates">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Salesforce Updates Before They Save","description":"Give an AI agent write access to your CRM without giving it blast radius — gate every Salesforce record update behind a human approval with Impri.","url":"https://impri.dev/docs/approve-ai-agent-salesforce-updates","inLanguage":"en","datePublished":"2026-09-14","dateModified":"2026-09-14","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Salesforce Updates Before They Save"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Approve AI Agent Salesforce Updates Before They Save","description":"Give an AI agent write access to your CRM without giving it blast radius — gate every Salesforce record update behind a human approval with Impri.","url":"https://impri.dev/docs/approve-ai-agent-salesforce-updates","inLanguage":"en","datePublished":"2026-09-14","dateModified":"2026-12-28","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Approve AI Agent Salesforce Updates Before They Save"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,73 +155,80 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Approve AI Agent Salesforce Updates Before They Save</span>
     </nav>
     <h1>Approve AI Agent Salesforce Updates Before They Save</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-14">2026-09-14</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-28">2026-12-28</time></p>
 <p>Give an AI agent write access to your CRM without giving it blast radius — gate every Salesforce record update behind a human approval with Impri.</p>
 <hr>
 <h2 id="the-problem-agents-that-write-to-salesforce">The problem: agents that write to Salesforce</h2>
 <p>A CRM enrichment agent reads inbound emails, call transcripts, or a data provider, then writes back to Salesforce: updating a Contact&#39;s title, changing an Opportunity stage, appending a Note. Read access is low risk. Write access is not — a bad enrichment run can silently corrupt account data across thousands of records before anyone notices, and Salesforce audit trails tell you <em>what</em> changed, not whether it was <em>correct</em>.</p>
 <p>The fix isn&#39;t &quot;review changes after the fact&quot; in a report nobody reads. It&#39;s stopping the write from happening until a person on the sales or ops team has actually looked at the proposed value.</p>
 <h2 id="what-quotapprovalquot-means-for-a-crm-update">What &quot;approval&quot; means for a CRM update</h2>
-<p>Impri sits between the agent&#39;s decision and the Salesforce API call. The agent doesn&#39;t call <code>sobjects/Account/{id}</code> directly — it pushes the proposed field change as an action, waits for a decision, and only calls the Salesforce update if that decision is <code>approved</code>. The reviewer sees the record name, the field, the old value (if you include it in the preview), and the new value — not raw JSON.</p>
+<p>Impri sits between the agent&#39;s decision and the Salesforce API call. The agent doesn&#39;t update the Account itself: it proposes the change as a card, and the update runs only if the card is <code>approved</code>. The reviewer sees the record name, the field, the current value read from Salesforce and the proposed one.</p>
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> os
-<span class="hljs-keyword">import</span> time
+<span class="hljs-keyword">from</span> email.utils <span class="hljs-keyword">import</span> format_datetime
+<span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> datetime, timezone
+
 <span class="hljs-keyword">import</span> requests
 <span class="hljs-keyword">from</span> simple_salesforce <span class="hljs-keyword">import</span> Salesforce
+<span class="hljs-keyword">from</span> simple_salesforce.exceptions <span class="hljs-keyword">import</span> SalesforceError
 
-IMPRI_KEY = os.environ[<span class="hljs-string">&quot;IMPRI_API_KEY&quot;</span>]
-HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{IMPRI_KEY}</span>&quot;</span>}
+IMPRI = os.environ.get(<span class="hljs-string">&quot;IMPRI_URL&quot;</span>, <span class="hljs-string">&quot;https://api.impri.dev&quot;</span>)
+HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;IMPRI_API_KEY&#x27;</span>]}</span>&quot;</span>}
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_account_update</span>(<span class="hljs-params">account_id, account_name, field, old_value, new_value</span>):
-    body = (
-        <span class="hljs-string">f&quot;Account: **<span class="hljs-subst">{account_name}</span>** (<span class="hljs-subst">{account_id}</span>)\n\n&quot;</span>
-        <span class="hljs-string">f&quot;Field: `<span class="hljs-subst">{field}</span>`\n\n&quot;</span>
-        <span class="hljs-string">f&quot;Current: `<span class="hljs-subst">{old_value}</span>`\n\nProposed: `<span class="hljs-subst">{new_value}</span>`&quot;</span>
-    )
-    resp = requests.post(
-        <span class="hljs-string">&quot;https://api.impri.dev/v1/actions&quot;</span>,
-        headers=HEADERS,
-        json={
-            <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;salesforce.record.update&quot;</span>,
-            <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Update <span class="hljs-subst">{field}</span> on <span class="hljs-subst">{account_name}</span>&quot;</span>,
-            <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: body},
-            <span class="hljs-string">&quot;target_url&quot;</span>: <span class="hljs-string">f&quot;https://yourinstance.lightning.force.com/lightning/r/Account/<span class="hljs-subst">{account_id}</span>/view&quot;</span>,
-            <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">21600</span>,  <span class="hljs-comment"># 6h — stale enrichment isn&#x27;t worth applying</span>
-            <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">propose_account_update</span>(<span class="hljs-params">sf: Salesforce, account_id: <span class="hljs-built_in">str</span>, field: <span class="hljs-built_in">str</span>, new_value: <span class="hljs-built_in">str</span>, source: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    account = sf.Account.get(account_id)
+    seen = datetime.strptime(account[<span class="hljs-string">&quot;LastModifiedDate&quot;</span>], <span class="hljs-string">&quot;%Y-%m-%dT%H:%M:%S.%f%z&quot;</span>)
+    resp = requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>, json={
+        <span class="hljs-string">&quot;kind&quot;</span>: <span class="hljs-string">&quot;salesforce.record.update&quot;</span>,
+        <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Update <span class="hljs-subst">{field}</span> on <span class="hljs-subst">{account[<span class="hljs-string">&#x27;Name&#x27;</span>]}</span>&quot;</span>,
+        <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">f&quot;`<span class="hljs-subst">{field}</span>`: `<span class="hljs-subst">{account[field]}</span>` → `<span class="hljs-subst">{new_value}</span>`&quot;</span>},
+        <span class="hljs-string">&quot;payload&quot;</span>: {
+            <span class="hljs-string">&quot;account_id&quot;</span>: account_id,
+            <span class="hljs-string">&quot;field&quot;</span>: field,
+            <span class="hljs-string">&quot;new_value&quot;</span>: new_value,
+            <span class="hljs-string">&quot;seen&quot;</span>: format_datetime(seen.astimezone(timezone.utc), usegmt=<span class="hljs-literal">True</span>),
         },
-    )
+        <span class="hljs-string">&quot;target_url&quot;</span>: <span class="hljs-string">f&quot;https://<span class="hljs-subst">{sf.sf_instance}</span>/<span class="hljs-subst">{account_id}</span>&quot;</span>,
+        <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;payload.new_value&quot;</span>],
+        <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;sf/<span class="hljs-subst">{account_id}</span>/<span class="hljs-subst">{source}</span>&quot;</span>,  <span class="hljs-comment"># the email or call that caused it</span>
+        <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">21600</span>,  <span class="hljs-comment"># 6 h: stale enrichment isn&#x27;t worth applying</span>
+    })
+    resp.raise_for_status()
     <span class="hljs-keyword">return</span> resp.json()[<span class="hljs-string">&quot;id&quot;</span>]
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">wait_and_apply</span>(<span class="hljs-params">action_id, sf: Salesforce, account_id, field</span>):
-    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
-        result = requests.get(
-            <span class="hljs-string">f&quot;https://api.impri.dev/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>, headers=HEADERS
-        ).json()
-        <span class="hljs-keyword">if</span> result[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;pending&quot;</span>:
-            <span class="hljs-keyword">break</span>
-        time.sleep(<span class="hljs-number">10</span>)
 
-    <span class="hljs-keyword">if</span> result[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
-        <span class="hljs-keyword">return</span> result[<span class="hljs-string">&quot;status&quot;</span>]  <span class="hljs-comment"># rejected or expired — do not write</span>
-
-    new_value = result[<span class="hljs-string">&quot;decision&quot;</span>][<span class="hljs-string">&quot;final_preview&quot;</span>][<span class="hljs-string">&quot;body&quot;</span>]
-    sf.Account.update(account_id, {field: new_value})
-
-    requests.post(
-        <span class="hljs-string">f&quot;https://api.impri.dev/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>,
-        headers=HEADERS,
-        json={<span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;executed&quot;</span>},
-    )
-    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;executed&quot;</span></code></pre></div>
-<p>Note the reviewer sees a Markdown summary, not the literal value they must approve — for a CRM update you&#39;ll usually want the <em>actual</em> new field value to be unambiguous in the preview text, since <code>final_preview.body</code> here is the whole rendered card, not a structured field. Keep the value on its own line so a human reviewer (or your own downstream parser, if you re-extract it) can&#39;t confuse it with surrounding text.</p>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">apply_if_approved</span>(<span class="hljs-params">sf: Salesforce, action_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    resp = requests.get(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>)
+    resp.raise_for_status()
+    card = resp.json()
+    <span class="hljs-keyword">if</span> card[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;approved&quot;</span>:
+        <span class="hljs-keyword">return</span> card[<span class="hljs-string">&quot;status&quot;</span>]  <span class="hljs-comment"># pending, rejected, expired or already executed: no write</span>
+    change = card[<span class="hljs-string">&quot;payload&quot;</span>]
+    status = <span class="hljs-string">&quot;executed&quot;</span>
+    <span class="hljs-keyword">try</span>:
+        sf.Account.update(change[<span class="hljs-string">&quot;account_id&quot;</span>], {change[<span class="hljs-string">&quot;field&quot;</span>]: change[<span class="hljs-string">&quot;new_value&quot;</span>]},
+                          headers={<span class="hljs-string">&quot;If-Unmodified-Since&quot;</span>: change[<span class="hljs-string">&quot;seen&quot;</span>]})
+    <span class="hljs-keyword">except</span> SalesforceError <span class="hljs-keyword">as</span> error:
+        <span class="hljs-keyword">if</span> error.status <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> (<span class="hljs-number">400</span>, <span class="hljs-number">404</span>, <span class="hljs-number">412</span>):  <span class="hljs-comment"># 412: somebody changed the record since the proposal</span>
+            <span class="hljs-keyword">raise</span>
+        status = <span class="hljs-string">&quot;execute_failed&quot;</span>
+    requests.post(<span class="hljs-string">f&quot;<span class="hljs-subst">{IMPRI}</span>/v1/actions/<span class="hljs-subst">{action_id}</span>/result&quot;</span>, headers=HEADERS, timeout=<span class="hljs-number">15</span>,
+                  json={<span class="hljs-string">&quot;status&quot;</span>: status}).raise_for_status()
+    <span class="hljs-keyword">return</span> status</code></pre></div>
+<p>Call <code>apply_if_approved</code> from a scheduled job until it stops answering <code>pending</code>. The value that gets written comes from <code>payload.new_value</code>, never from the preview: the preview is the text of the card, and writing it to a field would put the whole card into Salesforce.</p>
 <h2 id="what-the-human-sees-before-approving">What the human sees before approving</h2>
-<p>The approval card shows the account name, the field, and both values, plus a link (<code>target_url</code>) straight to the record in Salesforce so the reviewer can check other context — recent activity, owner, related opportunities — before deciding. That link is what turns &quot;approve a JSON diff&quot; into &quot;approve a business decision.&quot;</p>
+<p>The card shows the field with both values, and <code>target_url</code> opens the record in Salesforce so the reviewer can check recent activity, the owner and related opportunities before deciding.</p>
 <h2 id="handling-edits-to-the-field-values">Handling edits to the field values</h2>
-<p>Setting <code>editable: [&quot;preview.body&quot;]</code> lets the sales ops reviewer fix a value inline — say, the agent proposed &quot;VP Engineering&quot; but the reviewer knows the correct title is &quot;VP of Engineering.&quot; <code>decision.final_preview.body</code> carries that correction. Always write <code>final_preview</code>, never the original <code>preview</code> — the API guarantees <code>final_preview</code> holds whatever the human actually approved, edited or not.</p>
+<p><code>editable: [&quot;payload.new_value&quot;]</code> lets the reviewer fix the value in the inbox: the agent proposed &quot;VP Engineering&quot;, the correct title is &quot;VP of Engineering&quot;. Impri writes the correction into the card&#39;s <code>payload</code>, so the job reads the approved value from the same place whether it was edited or not.</p>
+<h2 id="when-somebody-changes-the-record-before-the-approval">When somebody changes the record before the approval</h2>
+<p>An approval can come hours later, and a rep may have edited the account in between. Salesforce can refuse a stale write itself: a request with an <code>If-Unmodified-Since</code> header is processed only if the record hasn&#39;t changed since that date, otherwise the answer is <code>412 Precondition Failed</code> (<a href="https://developer.salesforce.com/docs/platform/api-rest/guide/intro-rest-conditional-requests.html" target="_blank" rel="noopener">Salesforce docs</a>). The code sends the <code>LastModifiedDate</code> the agent saw. Any edit to the record counts, not only one to the same field, and the header has a resolution of one second.</p>
+<p>We ran the code on 2026-12-28 with a local Impri server and a stand-in for the Salesforce endpoint, not a real org: an approved value was written once, an edited value was written as edited, and an account changed after the proposal kept its newer value while the card ended as <code>execute_failed</code>.</p>
 <h2 id="where-this-fits-in-a-bigger-crm-agent">Where this fits in a bigger CRM agent</h2>
 <p>A single agent run against a stale contact list might propose hundreds of updates. Route them all to one inbox and use bulk decision (<code>POST /v1/actions/bulk-decision</code>) so a reviewer can approve a batch of clearly-correct updates at once and pull out the few that need individual attention, rather than clicking through each one. Pairing this with the <a href="mcp">MCP integration</a> means the same agent code path can run from Claude Code during development and from a scheduled job in production without touching the approval logic.</p>
 <h2 id="what-impri-does-not-do-here">What Impri does not do here</h2>
 <p>Impri doesn&#39;t validate that the proposed Salesforce value is <em>correct</em> — it doesn&#39;t know your CRM schema or business rules. It also isn&#39;t a Salesforce-specific integration; there&#39;s no <code>salesforce.*</code> kind built in, <code>salesforce.record.update</code> above is just a label your code chooses for the audit log. And it doesn&#39;t stop the agent from calling the Salesforce API directly if the credential is available elsewhere in your code — the gate only holds if the write path is wrapped so <code>sf.Account.update(...)</code> is unreachable without an approved decision, as covered in <a href="integrations">the SDK integrations guide</a>.</p>
-<p>Next step: <a href="quickstart">add the polling loop from the quickstart</a> to your existing enrichment job, then swap direct writes for the propose-and-wait pattern above.</p>
+<p>On HubSpot, the same gate needs its own check for changed deals: see <a href="approve-ai-agent-crm-updates">approval gates for CRM updates</a>.</p>
+<p>Next step: <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fapprove-ai-agent-salesforce-updates" target="_blank" rel="noopener">create a free Impri account</a> or <a href="self-hosting">run Impri yourself</a>, make a <code>propose</code> key for the agent, and swap the direct writes in one enrichment job for the two functions above.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -235,10 +242,10 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
     <nav class="doc-related" aria-label="Related guides">
   <p class="doc-related-title">Related guides</p>
   <ul>
-<li><a href="../docs/approve-ai-agent-crm-updates">Approve AI Agent CRM Updates Before They Sync</a></li>
 <li><a href="../docs/human-approval-for-ai-agent-bulk-operations">Human Approval for AI Agent Bulk Operations and Mass Updates</a></li>
 <li><a href="../docs/approve-database-writes-from-an-ai-agent">Gate Database Writes From an AI Agent</a></li>
 <li><a href="../docs/human-approval-for-ai-agent-file-writes">Human Approval Before an AI Agent Writes to Your Filesystem</a></li>
+<li><a href="../docs/human-in-the-loop-llamaindex-agents">LlamaIndex Human-in-the-Loop: Pause a Tool for Approval</a></li>
   </ul>
 </nav>
   </main>
@@ -314,6 +321,7 @@ HEADERS = {<span class="hljs-string">&quot;Authorization&quot;</span>: <span cla
 <li class="ptoc-h2"><a href="#what-quotapprovalquot-means-for-a-crm-update">What &quot;approval&quot; means for a CRM update</a></li>
 <li class="ptoc-h2"><a href="#what-the-human-sees-before-approving">What the human sees before approving</a></li>
 <li class="ptoc-h2"><a href="#handling-edits-to-the-field-values">Handling edits to the field values</a></li>
+<li class="ptoc-h2"><a href="#when-somebody-changes-the-record-before-the-approval">When somebody changes the record before the approval</a></li>
 <li class="ptoc-h2"><a href="#where-this-fits-in-a-bigger-crm-agent">Where this fits in a bigger CRM agent</a></li>
 <li class="ptoc-h2"><a href="#what-impri-does-not-do-here">What Impri does not do here</a></li></ul>
 </nav>

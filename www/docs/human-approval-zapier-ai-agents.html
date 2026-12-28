@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-zapier-ai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Zapier AI Steps, Agents and MCP","description":"Zapier's own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.","url":"https://impri.dev/docs/human-approval-zapier-ai-agents","inLanguage":"en","datePublished":"2026-09-23","dateModified":"2026-12-22","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Zapier AI Steps, Agents and MCP"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval for Zapier AI Steps, Agents and MCP","description":"Zapier's own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.","url":"https://impri.dev/docs/human-approval-zapier-ai-agents","inLanguage":"en","datePublished":"2026-09-23","dateModified":"2026-12-28","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval for Zapier AI Steps, Agents and MCP"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human Approval for Zapier AI Steps, Agents and MCP</span>
     </nav>
     <h1>Human Approval for Zapier AI Steps, Agents and MCP</h1>
-<p class="doc-updated">Updated <time datetime="2026-12-22">2026-12-22</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-28">2026-12-28</time></p>
 <p>Zapier&#39;s own approval options for AI steps, agents and MCP compared, plus a tested two-Zap gate that sends only the email a person approved, edits included.</p>
 <p>If one Zap needs a yes before it acts and your reviewers work in Zapier, use Zapier&#39;s built-in <strong>Request Approval</strong> step: no code. If the same people also approve actions from agents outside Zapier, or the AI must not be able to skip the check, put the action behind an approval inbox. Below: what each Zapier option holds, and two Zaps we ran on 2026-12-05.</p>
 <hr>
@@ -191,7 +191,7 @@ pre code.hljs{display:block;overflow-x:auto}
 </tbody></table>
 </div>
 <p>One setting decides whether Request Approval is a gate: its timeout. With <strong>Skip and continue</strong>, &quot;if the user does not review in time, the Classic Zap will continue running without a response&quot; (<a href="https://help.zapier.com/hc/en-us/articles/38731463206029" target="_blank" rel="noopener">Request Approval</a>). For a step that sends or writes, pick <strong>End run</strong>.</p>
-<p>Can Zapier MCP enforce an approval before an agent updates CRM records? Not by itself. Its Human in the Loop actions are available as MCP tools too, but the model decides whether to call them. A check the agent can&#39;t skip sits where the agent can&#39;t reach: leave the CRM write out of its Zapier MCP actions, let the agent only propose the change (an agent that makes HTTP calls can open a card the way Zap 1 does) and let a Zap like Zap 2 do the write.</p>
+<p>Can Zapier MCP enforce an approval before an agent updates CRM records? Not by itself. Its Human in the Loop actions are available as MCP tools too, but the model decides whether to call them. A check the agent can&#39;t skip sits where the agent can&#39;t reach: leave the CRM write out of its Zapier MCP actions, let the agent only propose the change (an agent that makes HTTP calls can open a card the way Zap 1 does) and let a Zap like Zap 2 do the write. If the agent runs your own code against HubSpot, the same gate takes <a href="approve-ai-agent-crm-updates">two short scripts</a>.</p>
 <h2 id="when-an-inbox-outside-zapier-fits">When an inbox outside Zapier fits</h2>
 <ul>
 <li>The same people approve actions from Claude Code, a Python agent or a cron job, and want one queue and one <a href="audit-log">audit log</a> for all of them, Zaps included.</li>

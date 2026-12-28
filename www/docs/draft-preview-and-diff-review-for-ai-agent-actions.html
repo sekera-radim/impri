@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/draft-preview-and-diff-review-for-ai-agent-actions">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Draft Preview and Diff Review for AI Agent Actions","description":"Show a human the exact draft your AI agent wants to send, let them edit it, and execute only the reviewed version. Draft preview and diff review with Impri…","url":"https://impri.dev/docs/draft-preview-and-diff-review-for-ai-agent-actions","inLanguage":"en","datePublished":"2026-10-01","dateModified":"2026-10-01","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Draft Preview and Diff Review for AI Agent Actions"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Draft Preview and Diff Review for AI Agent Actions","description":"Show a human the exact draft your AI agent wants to send, let them edit it, and execute only the reviewed version. Draft preview and diff review with Impri…","url":"https://impri.dev/docs/draft-preview-and-diff-review-for-ai-agent-actions","inLanguage":"en","datePublished":"2026-10-01","dateModified":"2026-12-28","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Draft Preview and Diff Review for AI Agent Actions"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Draft Preview and Diff Review for AI Agent Actions</span>
     </nav>
     <h1>Draft Preview and Diff Review for AI Agent Actions</h1>
-<p class="doc-updated">Updated <time datetime="2026-10-01">2026-10-01</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-28">2026-12-28</time></p>
 <p>Show a human the exact draft your AI agent wants to send, let them edit it, and execute only the reviewed version. Draft preview and diff review with Impri, in TypeScript.</p>
 <hr>
 <h2 id="the-problem-approving-one-thing-sending-another">The problem: approving one thing, sending another</h2>
@@ -240,7 +240,7 @@ pre code.hljs{display:block;overflow-x:auto}
 <h2 id="boundaries-worth-knowing">Boundaries worth knowing</h2>
 <ul>
 <li>Impri stores the preview, notifies the reviewer and holds the decision. It does not generate the draft, judge its quality, or publish anything.</li>
-<li>The diff shows what the human changed in the editable fields. It does not verify that your preview matches what your executor will really do, so build the preview from the same variable you pass to the executor.</li>
+<li>The diff shows what the human changed in the editable fields. It does not verify that your preview matches what your executor will really do, so build the preview from the same variable you pass to the executor. For a change to a record, read the &quot;before&quot; values from the system itself, as in <a href="approve-ai-agent-crm-updates">CRM updates</a>.</li>
 <li>This is a real gate only if <code>publishChangelog</code> is the agent&#39;s sole route to publishing. If the agent also holds the raw credential, it can bypass the review.</li>
 </ul>
 <h2 id="next-step">Next step</h2>

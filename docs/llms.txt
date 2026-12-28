@@ -629,6 +629,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - An Approval Gate for Webhook-Triggered Agents: https://impri.dev/docs/approval-gate-for-webhook-triggered-agents
 - An Approval Workflow for AI Marketing Automation: https://impri.dev/docs/approval-workflow-for-ai-marketing-automation
 - An MCP Approval Server for AI Agents: https://impri.dev/docs/mcp-approval-server-for-ai-agents
+- Approval Gates for AI Agent CRM Updates: https://impri.dev/docs/approve-ai-agent-crm-updates
 - Approval Inbox vs Email Approval Chains: https://impri.dev/docs/approval-inbox-vs-email-approval-chains
 - Approval Inbox vs a Shared Spreadsheet: https://impri.dev/docs/approval-inbox-vs-spreadsheet-approval-tracking
 - Approve AI Agent Actions From Discord: https://impri.dev/docs/approve-ai-agent-actions-from-discord
@@ -637,7 +638,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Approve AI Agent Actions From Your Phone: https://impri.dev/docs/approve-ai-agent-actions-from-your-phone
 - Approve AI Agent Actions by Email: https://impri.dev/docs/approve-ai-agent-actions-by-email
 - Approve AI Agent Ad Spend and Marketing Budget Changes: https://impri.dev/docs/approve-ai-agent-ad-spend-and-marketing-budget-changes
-- Approve AI Agent CRM Updates Before They Sync: https://impri.dev/docs/approve-ai-agent-crm-updates
 - Approve AI Agent Calendar Changes Before They're Sent: https://impri.dev/docs/approve-ai-agent-calendar-changes
 - Approve AI Agent Expense Reports and Invoices: https://impri.dev/docs/approve-ai-agent-expense-reports-and-invoices
 - Approve AI Agent Google Sheets and Spreadsheet Changes: https://impri.dev/docs/approve-ai-agent-google-sheets-and-spreadsheet-changes

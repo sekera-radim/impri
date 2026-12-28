@@ -25,14 +25,14 @@
   <url><loc>https://impri.dev/docs/approve-ai-agent-actions-from-your-phone</loc><lastmod>2026-11-24</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-ad-spend-and-marketing-budget-changes</loc><lastmod>2026-09-25</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-calendar-changes</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://impri.dev/docs/approve-ai-agent-crm-updates</loc><lastmod>2026-12-05</lastmod></url>
+  <url><loc>https://impri.dev/docs/approve-ai-agent-crm-updates</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-expense-reports-and-invoices</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-github-actions-workflows</loc><lastmod>2026-09-08</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-google-sheets-and-spreadsheet-changes</loc><lastmod>2026-09-26</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-outbound-webhooks-and-api-calls</loc><lastmod>2026-10-21</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-payments-and-charges</loc><lastmod>2026-11-14</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-pull-requests-before-merge</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://impri.dev/docs/approve-ai-agent-salesforce-updates</loc><lastmod>2026-09-14</lastmod></url>
+  <url><loc>https://impri.dev/docs/approve-ai-agent-salesforce-updates</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-support-ticket-escalations</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-vendor-contract-terms</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://impri.dev/docs/approve-ai-agent-whatsapp-business-messages</loc><lastmod>2026-09-23</lastmod></url>
@@ -58,7 +58,7 @@
   <url><loc>https://impri.dev/docs/credentials-expire-while-ai-agent-waits-for-approval</loc><lastmod>2026-09-28</lastmod></url>
   <url><loc>https://impri.dev/docs/cursor-human-approval</loc><lastmod>2026-09-13</lastmod></url>
   <url><loc>https://impri.dev/docs/discord-approval</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://impri.dev/docs/draft-preview-and-diff-review-for-ai-agent-actions</loc><lastmod>2026-10-01</lastmod></url>
+  <url><loc>https://impri.dev/docs/draft-preview-and-diff-review-for-ai-agent-actions</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://impri.dev/docs/edit-ai-agent-drafts-before-approving</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://impri.dev/docs/eu-ai-act-human-oversight-requirement-for-ai-agents</loc><lastmod>2026-09-18</lastmod></url>
   <url><loc>https://impri.dev/docs/gate-a-cron-job-with-human-approval</loc><lastmod>2026-12-22</lastmod></url>
@@ -116,7 +116,7 @@
   <url><loc>https://impri.dev/docs/human-approval-mastra-agents</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-n8n-ai-agent</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://impri.dev/docs/human-approval-vercel-ai-sdk</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://impri.dev/docs/human-approval-zapier-ai-agents</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://impri.dev/docs/human-approval-zapier-ai-agents</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-agentspan-and-durable-agent-runtimes</loc><lastmod>2026-09-28</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-ai-customer-support</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://impri.dev/docs/human-in-the-loop-approvals-with-auth0</loc><lastmod>2026-12-22</lastmod></url>
