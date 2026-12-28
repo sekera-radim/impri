@@ -308,13 +308,13 @@ export function registerSlackOAuthRoutes(app: FastifyInstance, db: Db): void {
           now,
         );
 
-        // Audit log: channel identity only — no secrets in data field.
+        // Audit log: channel identity and who became its first approver — no secrets in data field.
         db.prepare(
           "INSERT INTO audit_log (project_id, event, actor, data, created_at) VALUES (?, 'channel.created', ?, ?, ?)",
         ).run(
           stateData.projectId,
           `oauth:${team.id}`,
-          JSON.stringify({ channel_id: channelId, type: 'slack' }),
+          JSON.stringify({ channel_id: channelId, type: 'slack', initial_approver_slack_user_id: installerId }),
           now,
         );
       } catch (err) {

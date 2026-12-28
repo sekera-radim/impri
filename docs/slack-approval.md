@@ -56,8 +56,14 @@ approve from Slack straight away.
 **Who can approve?**
 
 After the OAuth connection, the channel's `allowed_approver_slack_user_ids`
-holds one ID: the Slack member who connected it. A click from anyone else is
-refused with "⛔ Not authorized to approve in this project". To let teammates
+holds one ID: the Slack member who connected it, as Slack reports it. If Slack
+does not report a valid member ID, the list starts empty and nobody can approve
+until you add IDs. A click from anyone not on the list is refused with
+"⛔ Not authorized to approve in this project".
+
+Whoever finishes the Add to Slack consent becomes that first approver, so do
+not forward the Slack consent page or its link to anyone else; let each person
+who should approve be added by ID instead. To let teammates
 approve, edit the channel in the Impri UI (**Who can approve from Slack**, one
 Slack member ID per line; in Slack, open a profile → ⋯ → Copy member ID) or
 use the API:

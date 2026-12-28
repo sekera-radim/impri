@@ -206,7 +206,7 @@ Shared app install (cloud, one-click Add to Slack):
   `GET /v1/integrations/slack/app-info` — public; `{"available": bool}` = a shared Slack app is configured
   `POST /v1/integrations/slack/install-url` — admin scope; Slack OAuth v2 install URL with a signed, replay-safe state token
   `GET /v1/integrations/slack/oauth/callback` — Slack redirects here; 302 to the app with `?slack=connected` or `?slack=error&reason=…`, which opens Notifications
-  The new channel's `allowed_approver_slack_user_ids` starts with the Slack member who connected it. On such a channel PATCH applies only `allowed_approver_slack_user_ids` from `config` (the list replaces the old one); other config fields are ignored.
+  The new channel's `allowed_approver_slack_user_ids` starts with the Slack member who connected it (empty if Slack reports no valid member ID). On such a channel PATCH applies only `allowed_approver_slack_user_ids` from `config` (the list replaces the old one); other config fields are ignored.
 
 ### Discord approval bot
 

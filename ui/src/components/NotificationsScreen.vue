@@ -1249,6 +1249,7 @@ function parseSlackApproverIds(raw: string): string[] | null {
   const tokens = raw.split(/[\n,\s]+/).map(t => t.trim()).filter(t => t.length > 0)
   const ids: string[] = []
   for (const token of tokens) {
+    // Same rule as SLACK_USER_ID in server/src/schemas.ts.
     if (!/^[UW][A-Z0-9]{6,}$/.test(token)) return null
     ids.push(token)
   }
@@ -1992,7 +1993,7 @@ async function submitDialog(): Promise<void> {
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
-onMounted(async () => {
+onMounted(() => {
   void store.fetchChannels()
   void fetchSlackAppInfo()
   // Handle OAuth return
@@ -2009,11 +2010,9 @@ onMounted(async () => {
     url.searchParams.delete('reason')
     window.history.replaceState({}, '', url.toString())
   }
-  if (slackResult === 'connected') {
-    slackConnectedSnackbar.value = true
-    // Refresh channels to show the new one
-    await store.fetchChannels()
-  }
+  // The channel list fetched above already holds a channel Add to Slack made: Slack's
+  // callback stores it before sending the browser back here.
+  if (slackResult === 'connected') slackConnectedSnackbar.value = true
 })
 </script>
 
