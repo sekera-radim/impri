@@ -273,8 +273,8 @@ export async function createApp(db: Db, reporter: ErrorReporter = errorReporter)
   app.addHook('preHandler', async (request, reply) => {
     // Internal fast lane: the /mcp endpoint re-enters these same routes via
     // app.inject to execute tool calls (see routes/mcp.ts) and would
-    // otherwise pay a second argon2.verify for a key already verified once
-    // for the outer /mcp request. See auth.ts for why this header can only
+    // otherwise verify again a key already verified once for the outer
+    // /mcp request. See auth.ts for why this header can only
     // be produced by this same process.
     const internalToken = request.headers['x-impri-internal-auth'];
     if (typeof internalToken === 'string') {

@@ -137,7 +137,7 @@ There is no "suspend" state — keys are either active or permanently revoked. T
 
 ## Security notes
 
-- Keys are stored as **argon2** hashes. Even with full database access, the raw key cannot be recovered.
+- Keys are 256-bit random values stored only as **SHA-256** hashes (keys created before 28 December 2026: argon2 until their next use). Even with full database access, the raw key cannot be recovered.
 - The prefix (`im_A1B2C3D4`) is stored in plain text for display purposes only — it is not enough to authenticate.
 - Every key creation and revocation is recorded in the audit log with the acting key's ID.
 - Key material never appears in audit log rows, notification channel config, or error responses.

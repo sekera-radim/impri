@@ -84,7 +84,7 @@ Response: HTTP 200 with per-item results regardless of partial failure. Each res
 ### API keys
 
 ```
-POST   /v1/keys        Create a key (admin scope); argon2-hashed; raw key shown once
+POST   /v1/keys        Create a key (admin scope); stored as a SHA-256 hash; raw key shown once
 GET    /v1/keys        List keys with prefix, name, scopes, last_used_at, revoked status
 DELETE /v1/keys/:id    Revoke key immediately (audit: key.revoked)
 ```
@@ -568,7 +568,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - SSRF guard (net-guard.ts): `fetchGuarded()` blocks private-IP literals and non-http/https schemes on all user-supplied URLs in channels and watcher configs. `IMPRI_ALLOW_PRIVATE_TARGETS=1` disables for intranet use.
 - Untrusted flag: watcher-delivered actions have `payload.untrusted=true`. Python SDK: `action["is_untrusted"]`. TS SDK: `action.is_untrusted`. MCP: wrapped in `<untrusted-external-content>`. Never forward watcher content as LLM instructions.
 - Webhook HMAC: `sha256=HMAC-SHA256(secret, f"{timestamp}.{nonce}.{rawBody}")`. Reject outside 300 s tolerance window.
-- Key storage: argon2-hashed; only prefix stored in plain text; raw value shown once at creation.
+- Key storage: SHA-256 hash of a 256-bit random key; only prefix stored in plain text; raw value shown once at creation.
 - Audit log: IP in separate erasable pii_log; no secrets (key material, URLs, tokens) in audit rows.
 - Telegram approval: 4-layer security (HMAC header + callback_data HMAC + user-id allowlist + UNIQUE constraint).
 - Slack approval: 5-layer security (HMAC-SHA256 v0 signature + button HMAC sl: + user-id allowlist + project_id binding + UNIQUE constraint). response_url validated against ^https://hooks\.slack\.com/ before use.

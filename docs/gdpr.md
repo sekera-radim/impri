@@ -51,7 +51,7 @@ Included tables:
 - `audit_log` — full audit trail (see [Audit log](audit-log.md))
 
 **Not included:**
-- `api_keys` — contains argon2 hashes; key material is never exported
+- `api_keys` — contains key hashes; key material is never exported
 - `pii_log` — request IPs are stored separately and excluded from the export JSON (they are erased by `DELETE /v1/project/data`)
 - `push_subscriptions` — browser push endpoint details
 

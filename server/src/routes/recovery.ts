@@ -16,7 +16,7 @@ import argon2 from 'argon2';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import { genId, nowSec } from '../db.js';
-import { hasScope, checkRateLimit, mintRecoveryCode } from '../auth.js';
+import { hasScope, checkRateLimit, hashApiKey, mintRecoveryCode } from '../auth.js';
 import { randomBytes } from 'node:crypto';
 
 // Stable dummy hash used in constant-time anti-enumeration path.
@@ -139,10 +139,8 @@ export function registerRecoveryRoutes(app: FastifyInstance, db: Db): void {
     const rawSecret = randomBytes(32).toString('base64url');
     const newKey = `im_${rawSecret}`;
     const prefix = newKey.slice(0, 16);
-    const [keyHash, newRecovery] = await Promise.all([
-      argon2.hash(newKey),
-      mintRecoveryCode(),
-    ]);
+    const keyHash = hashApiKey(newKey);
+    const newRecovery = await mintRecoveryCode();
 
     const keyId = genId('key_');
     const now = nowSec();
