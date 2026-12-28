@@ -17,7 +17,7 @@ If one Zap needs a yes before it acts and your reviewers work in Zapier, use Zap
 
 One setting decides whether Request Approval is a gate: its timeout. With **Skip and continue**, "if the user does not review in time, the Classic Zap will continue running without a response" ([Request Approval](https://help.zapier.com/hc/en-us/articles/38731463206029)). For a step that sends or writes, pick **End run**.
 
-Can Zapier MCP enforce an approval before an agent updates CRM records? Not by itself. Its Human in the Loop actions are available as MCP tools too, but the model decides whether to call them. A check the agent can't skip sits where the agent can't reach: leave the CRM write out of its Zapier MCP actions, let the agent only propose the change (an agent that makes HTTP calls can open a card the way Zap 1 does) and let a Zap like Zap 2 do the write.
+Can Zapier MCP enforce an approval before an agent updates CRM records? Not by itself. Its Human in the Loop actions are available as MCP tools too, but the model decides whether to call them. A check the agent can't skip sits where the agent can't reach: leave the CRM write out of its Zapier MCP actions, let the agent only propose the change (an agent that makes HTTP calls can open a card the way Zap 1 does) and let a Zap like Zap 2 do the write. If the agent runs your own code against HubSpot, the same gate takes [two short scripts](approve-ai-agent-crm-updates.md).
 
 ## When an inbox outside Zapier fits
 
