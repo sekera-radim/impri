@@ -89,7 +89,7 @@ Two details matter here. First, always publish `decision.final_preview.body`, ne
 ## Boundaries worth knowing
 
 - Impri stores the preview, notifies the reviewer and holds the decision. It does not generate the draft, judge its quality, or publish anything.
-- The diff shows what the human changed in the editable fields. It does not verify that your preview matches what your executor will really do, so build the preview from the same variable you pass to the executor.
+- The diff shows what the human changed in the editable fields. It does not verify that your preview matches what your executor will really do, so build the preview from the same variable you pass to the executor. For a change to a record, read the "before" values from the system itself, as in [CRM updates](approve-ai-agent-crm-updates.md).
 - This is a real gate only if `publishChangelog` is the agent's sole route to publishing. If the agent also holds the raw credential, it can bypass the review.
 
 ## Next step
