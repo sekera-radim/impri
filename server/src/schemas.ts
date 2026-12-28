@@ -352,6 +352,9 @@ export type UpdateRuleBody = z.infer<typeof UpdateRuleBody>;
 // Notification channel schemas
 // ---------------------------------------------------------------------------
 
+/** A Slack member ID: U… in most workspaces, W… for Enterprise Grid users. */
+export const SLACK_USER_ID = /^[UW][A-Z0-9]{6,}$/;
+
 export const SlackConfig = z.object({
   // Incoming-webhook URL — required when approval_mode is false (plain delivery).
   url: httpUrlPublic('Slack webhook URL').optional(),
@@ -374,12 +377,13 @@ export const SlackConfig = z.object({
   // Slack user IDs allowed to click the approval buttons. Required when
   // approval_mode is true. Max 50.
   allowed_approver_slack_user_ids: z.array(
-    z.string().regex(/^U[A-Z0-9]{6,}$/, 'Invalid Slack user ID (must start with U)'),
+    z.string().regex(SLACK_USER_ID, 'Invalid Slack user ID (must start with U or W)'),
   ).max(50).default([]),
 }).superRefine((d, ctx) => {
   if (d.shared_app) {
-    // Shared-app channels are created by the OAuth callback; the allowed-approver
-    // list starts EMPTY on purpose (fail-closed) and is added via PATCH later.
+    // Shared-app channels are created by the OAuth callback with the person who
+    // connected Slack as the only approver; others are added via PATCH. An empty
+    // list is still valid: then every click is refused (fail-closed).
     if (!d.bot_token) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['bot_token'], message: 'bot_token is required for shared_app channels' });
     }

@@ -622,3 +622,183 @@ describe('shared app — Slack connected twice to the same channel', () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Add to Slack, then the first click. The first AppSumo buyer (2026-12-27) connected
+// Slack, every click was refused because the approver list started empty, and saving
+// approvers from the edit form failed. These tests cover that path end to end.
+// ---------------------------------------------------------------------------
+
+/** Completes Add to Slack with an exchange response that has `authedUser` as its installer. */
+async function connectSlack(authedUser?: { id: string }) {
+  const ctx = await setup();
+  const state = await getValidState(ctx.app, ctx.adminKey);
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    text: async () => '',
+    json: async () => ({
+      ok: true,
+      access_token: BOT_TOKEN,
+      team: { id: TEAM_ID, name: TEAM_NAME },
+      ...(authedUser ? { authed_user: authedUser } : {}),
+      incoming_webhook: {
+        channel: SLACK_CHANNEL_NAME,
+        channel_id: SLACK_CHANNEL_ID,
+        url: `https://hooks.slack.com/services/${TEAM_ID}/BTEST/testwebhookurl`,
+      },
+    }),
+  }));
+  const res = await ctx.app.inject({
+    method: 'GET',
+    url: '/v1/integrations/slack/oauth/callback',
+    query: { code: 'valid-code', state },
+  });
+  expect(res.headers.location).toContain('slack=connected');
+  const row = ctx.db.prepare(
+    "SELECT id, config FROM notification_channels WHERE project_id = ? AND type = 'slack'",
+  ).get(ctx.projectId) as { id: string; config: string };
+  const config = () => JSON.parse(
+    (ctx.db.prepare('SELECT config FROM notification_channels WHERE id = ?').get(row.id) as { config: string }).config,
+  ) as Record<string, unknown>;
+  return { ...ctx, channelId: row.id, config };
+}
+
+describe('Add to Slack — who can approve right after connecting', () => {
+  it('the person who connected Slack can approve the first card from Slack', async () => {
+    const { app, adminKey, db, config, projectId } = await connectSlack({ id: APPROVER_USER });
+    expect(config().allowed_approver_slack_user_ids).toEqual([APPROVER_USER]);
+    const audit = db.prepare(
+      "SELECT data FROM audit_log WHERE project_id = ? AND event = 'channel.created'",
+    ).get(projectId) as { data: string };
+    expect(JSON.parse(audit.data).initial_approver_slack_user_id).toBe(APPROVER_USER);
+
+    const actionId = await createPendingAction(app, adminKey);
+    const res = await postSharedInteraction(
+      app,
+      buildSharedPayload('a', actionId, String(config().button_secret), { userId: APPROVER_USER }),
+    );
+    expect(res.statusCode).toBe(200);
+    expect((db.prepare('SELECT status FROM actions WHERE id = ?').get(actionId) as { status: string }).status)
+      .toBe('approved');
+  });
+
+  it('an Enterprise Grid installer (W… member ID) is added too', async () => {
+    const { config } = await connectSlack({ id: 'W0GRIDUSER1' });
+    expect(config().allowed_approver_slack_user_ids).toEqual(['W0GRIDUSER1']);
+  });
+
+  it('without a valid installer ID the list stays empty and clicks are refused', async () => {
+    for (const authedUser of [undefined, { id: 'not-a-slack-id' }]) {
+      const { config } = await connectSlack(authedUser);
+      expect(config().allowed_approver_slack_user_ids).toEqual([]);
+    }
+  });
+});
+
+describe('PATCH on an Add to Slack channel', () => {
+  it('saves approvers from the edit form and keeps what Slack gave the channel', async () => {
+    const { app, adminKey, channelId, config } = await connectSlack({ id: APPROVER_USER });
+    const before = config();
+
+    // What the edit form used to send for this channel: the fields of a self-made Slack app.
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/v1/notification-channels/${channelId}`,
+      headers: auth(adminKey),
+      payload: {
+        config: {
+          approval_mode: true,
+          channel_id: '',
+          bot_token: 'xoxb-someone-elses-app-token-123',
+          signing_secret: 's'.repeat(32),
+          allowed_approver_slack_user_ids: [APPROVER_USER, 'U0TEAMMATE1', 'W0GRIDUSER1'],
+        },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const after = config();
+    expect(after.allowed_approver_slack_user_ids).toEqual([APPROVER_USER, 'U0TEAMMATE1', 'W0GRIDUSER1']);
+    for (const key of ['bot_token', 'team_id', 'slack_channel_id', 'button_secret', 'approval_mode', 'shared_app']) {
+      expect(after[key]).toEqual(before[key]);
+    }
+    expect(after).not.toHaveProperty('channel_id');
+    expect(after).not.toHaveProperty('signing_secret');
+  });
+
+  it('a config without the approver list changes nothing', async () => {
+    const { app, adminKey, channelId, config } = await connectSlack({ id: APPROVER_USER });
+    const before = config();
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/v1/notification-channels/${channelId}`,
+      headers: auth(adminKey),
+      payload: { config: { approval_mode: false, url: 'https://hooks.slack.com/services/T0/B0/x' } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(config()).toEqual(before);
+  });
+
+  it('a channel with its own Slack app still takes every config field', async () => {
+    const { app, adminKey } = await setup();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/v1/notification-channels',
+      headers: auth(adminKey),
+      payload: {
+        name: 'own app',
+        type: 'slack',
+        config: {
+          approval_mode: true,
+          bot_token: 'xoxb-own-app-token-1234567890',
+          signing_secret: 'o'.repeat(32),
+          channel_id: 'C0OLDCHAN1',
+          allowed_approver_slack_user_ids: [APPROVER_USER],
+        },
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = (created.json() as { id: string }).id;
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/v1/notification-channels/${id}`,
+      headers: auth(adminKey),
+      payload: { config: { channel_id: 'C0NEWCHAN1' } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect((res.json() as { config: Record<string, unknown> }).config.channel_id).toBe('C0NEWCHAN1');
+  });
+
+  it('a channel of another type is not treated as Add to Slack, whatever its config holds', async () => {
+    const { app, adminKey, db, projectId } = await setup();
+    const id = genId('ch_');
+    const now = nowSec();
+    db.prepare(
+      `INSERT INTO notification_channels (id, project_id, name, type, enabled, config, digest_window_sec, created_at, updated_at)
+       VALUES (?, ?, 'ntfy', 'ntfy', 1, ?, 60, ?, ?)`,
+    ).run(id, projectId, JSON.stringify({ shared_app: true, url: 'https://ntfy.sh', topic: 'old-topic-123' }), now, now);
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/v1/notification-channels/${id}`,
+      headers: auth(adminKey),
+      payload: { config: { topic: 'new-topic-456' } },
+    });
+    expect(res.statusCode).toBe(200);
+    const stored = JSON.parse(
+      (db.prepare('SELECT config FROM notification_channels WHERE id = ?').get(id) as { config: string }).config,
+    ) as Record<string, unknown>;
+    expect(stored.topic).toBe('new-topic-456');
+  });
+
+  it('still rejects an invalid approver ID', async () => {
+    const { app, adminKey, channelId } = await connectSlack({ id: APPROVER_USER });
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/v1/notification-channels/${channelId}`,
+      headers: auth(adminKey),
+      payload: { config: { allowed_approver_slack_user_ids: ['alice'] } },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});

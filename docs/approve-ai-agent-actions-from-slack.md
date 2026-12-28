@@ -25,7 +25,7 @@ Every platform's Slack approval works for agents built on that platform. Impri i
 ## Setting it up
 
 1. **Connect a channel in approval mode.** On the cloud, **Add to Slack** in the notification settings; self-hosted, your own Slack app. The [Slack approval guide](slack-approval.md) has both.
-2. **Add the approvers' Slack user IDs.** The list starts empty after Add to Slack. A click from anyone not on it is refused and the card stays pending.
+2. **Add the approvers' Slack member IDs.** After Add to Slack the list holds only the person who connected Slack. A click from anyone not on it is refused and the card stays pending.
 
 Every notification channel in a project receives every card: there is no per-agent routing, so give a team that approves different things its own project.
 
@@ -124,4 +124,4 @@ Use the webhook when nothing of the agent runs while it waits (a serverless func
 
 ## Next step
 
-[Start free on the cloud](https://app.impri.dev/?signup=1), connect Slack with **Add to Slack** and add yourself as an approver, or [self-host Impri](quickstart.md) and follow the [Slack approval guide](slack-approval.md). Then run the refund script with your key and approve its first card from the channel. The pattern behind it is in [How to Add Human Approval to an AI Agent](how-to-add-human-approval-to-an-ai-agent.md).
+[Start free on the cloud](https://app.impri.dev/?signup=1), connect Slack with **Add to Slack** (you become its first approver), or [self-host Impri](quickstart.md) and follow the [Slack approval guide](slack-approval.md). Then run the refund script with your key and approve its first card from the channel. The pattern behind it is in [How to Add Human Approval to an AI Agent](how-to-add-human-approval-to-an-ai-agent.md).

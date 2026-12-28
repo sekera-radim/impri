@@ -49,14 +49,24 @@ Slack workspace in seconds without creating a Slack app yourself.
 4. Click **Allow**. Slack redirects you back to Impri and the channel is ready.
 
 The Impri cloud app already has `chat:write` and `incoming-webhook` permissions
-and handles all Interactivity plumbing for you. Approve and Reject buttons work
-immediately — no signing secrets, no interactivity URL to configure.
+and handles all Interactivity plumbing for you — no signing secrets, no
+interactivity URL to configure. The person who clicked **Add to Slack** can
+approve from Slack straight away.
 
 **Who can approve?**
 
 After the OAuth connection, the channel's `allowed_approver_slack_user_ids`
-is empty by default (no one can approve yet). Update it via the Impri UI
-(edit the channel and add Slack user IDs) or via the API:
+holds one ID: the Slack member who connected it, as Slack reports it. If Slack
+does not report a valid member ID, the list starts empty and nobody can approve
+until you add IDs. A click from anyone not on the list is refused with
+"⛔ Not authorized to approve in this project".
+
+Whoever finishes the Add to Slack consent becomes that first approver, so do
+not forward the Slack consent page or its link to anyone else; let each person
+who should approve be added by ID instead. To let teammates
+approve, edit the channel in the Impri UI (**Who can approve from Slack**, one
+Slack member ID per line; in Slack, open a profile → ⋯ → Copy member ID) or
+use the API:
 
 ```bash
 curl -X PATCH https://api.impri.dev/v1/notification-channels/{channelId} \
@@ -64,6 +74,11 @@ curl -X PATCH https://api.impri.dev/v1/notification-channels/{channelId} \
   -H "Content-Type: application/json" \
   -d '{"config": {"allowed_approver_slack_user_ids": ["U0XXXXXXXX"]}}'
 ```
+
+The list replaces the previous one, so include everyone who should approve.
+On an Add to Slack channel this list is the only config field you can change:
+the bot token, workspace, channel and button secret come from Slack, and other
+fields in `config` are ignored.
 
 **Self-hosted Impri** does not provide a shared Slack app — follow the
 [manual setup](#setup-one-time-15-minutes) below to create your own.
@@ -187,7 +202,7 @@ channels are unaffected.
 | `channel_id` | string | required when `approval_mode: true` | Slack channel or group ID (`C...` or `G...`). |
 | `signing_secret` | string | required when `approval_mode: true` | Slack app Signing Secret (32-char hex). Used to verify the HMAC-SHA256 request signature on every interaction. Masked (`****{last4}`) in all API responses. |
 | `approval_mode` | boolean | `false` | When `true`, every pending action is sent as its own message with interactive Approve / Reject buttons, without waiting for the digest window. |
-| `allowed_approver_slack_user_ids` | string[] | `[]` | Slack user IDs (`U...`) permitted to click the buttons. Max 50. Must be non-empty when `approval_mode: true`. |
+| `allowed_approver_slack_user_ids` | string[] | `[]` | Slack member IDs (`U...`, or `W...` on Enterprise Grid) permitted to click the buttons. Max 50. Must be non-empty when `approval_mode: true`. |
 
 **Masking in API responses:**
 

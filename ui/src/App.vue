@@ -285,6 +285,10 @@ onMounted(() => {
   // of the checkout query-param handling below.
   void appsumo.redeemFromUrl()
 
+  // Add to Slack comes back with ?slack=connected or ?slack=error. The Notifications tab shows
+  // the result and clears the parameter, so open it instead of landing on the inbox.
+  if (new URLSearchParams(window.location.search).has('slack')) activeTab.value = 'notifications'
+
   const checkout = new URLSearchParams(window.location.search).get('checkout')
   if (checkout === 'success') {
     activeTab.value = 'billing'
