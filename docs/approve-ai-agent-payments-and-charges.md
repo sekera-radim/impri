@@ -104,4 +104,6 @@ For larger amounts, a second rule with `rule_action: "escalate"` marks the actio
 
 `ImpriRejected` and `ImpriTimeout` are normal outcomes, not errors — a rejected top-up just means the campaign stays paused until a human tops it up manually or approves the next attempt. Impri never decides whether a charge is a good idea; it stores the proposed charge, notifies someone, and holds the decision. The judgment about whether $1,200 for an annual renewal is reasonable stays entirely with the person who taps approve, and [the audit log](audit-log.md) keeps a record of exactly who approved which charge and when.
 
+Paying money back has its own page: [human approval for refunds](approve-refunds-issued-by-an-ai-support-agent.md) shows which refunds a rule can approve and how the same refund ends up paid twice.
+
 Next step: [the TypeScript SDK reference](sdk-typescript.md) for the full `createAction`/`awaitDecision`/`reportResult` API this example uses.
