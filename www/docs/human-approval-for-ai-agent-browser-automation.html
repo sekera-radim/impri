@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-approval-for-ai-agent-browser-automation">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval Before an AI Agent Automates Your Browser","description":"A browser-automation agent that can click, type, and submit needs a human checkpoint before the irreversible click — here's how to wire that gate into a…","url":"https://impri.dev/docs/human-approval-for-ai-agent-browser-automation","inLanguage":"en","datePublished":"2026-09-08","dateModified":"2026-09-08","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval Before an AI Agent Automates Your Browser"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human Approval Before an AI Agent Automates Your Browser","description":"A browser-automation agent that can click, type, and submit needs a human checkpoint before the irreversible click — here's how to wire that gate into a…","url":"https://impri.dev/docs/human-approval-for-ai-agent-browser-automation","inLanguage":"en","datePublished":"2026-09-08","dateModified":"2026-12-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human Approval Before an AI Agent Automates Your Browser"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human Approval Before an AI Agent Automates Your Browser</span>
     </nav>
     <h1>Human Approval Before an AI Agent Automates Your Browser</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-08">2026-09-08</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-30">2026-12-30</time></p>
 <p>A browser-automation agent that can click, type, and submit needs a human checkpoint before the irreversible click — here&#39;s how to wire that gate into a Playwright-driven agent.</p>
 <hr>
 <h2 id="why-browser-agents-are-a-special-case">Why browser agents are a special case</h2>
@@ -239,7 +239,7 @@ decision = wait_for_decision(action[<span class="hljs-string">&quot;id&quot;</sp
 </div>
 <p>If you need the human to be able to fix a typo in the value before it&#39;s typed into the page — a shipping address, a comment body — list that field in <code>editable</code> and read it back from <code>decision.final_preview</code> rather than your original draft, the same as any other Impri integration.</p>
 <h2 id="where-this-boundary-actually-sits">Where this boundary actually sits</h2>
-<p>Be precise about what this does and doesn&#39;t cover. Impri gates the <em>decision</em>, not the browser session. If your agent process holds a logged-in session and can call <code>page.click()</code> anywhere in its code, a bug or a prompt-injected instruction from a page it&#39;s scraping could still trigger the click without ever calling <code>request_approval</code>. The gate is only real if the checkout/submit/post code path is physically unreachable without a stored <code>approved</code> decision — which usually means putting the approval check inside the one function that&#39;s allowed to touch those selectors, and not giving the rest of the agent&#39;s code a shortcut around it.</p>
+<p>Be precise about what this does and doesn&#39;t cover. Impri gates the <em>decision</em>, not the browser session. If your agent process holds a logged-in session and can call <code>page.click()</code> anywhere in its code, a bug or a prompt-injected instruction from a page it&#39;s scraping could still trigger the click without ever calling <code>request_approval</code>. The gate is only real if the checkout/submit/post code path is physically unreachable without a stored <code>approved</code> decision — which usually means putting the approval check inside the one function that&#39;s allowed to touch those selectors, and not giving the rest of the agent&#39;s code a shortcut around it. When the agent chooses its own clicks, as with Playwright MCP, move the gate down to the request: <a href="human-approval-before-a-browser-agent-submits-a-form">make a browser agent ask before it submits a form</a>.</p>
 <p>Impri does not render the page, does not verify the DOM matches your description, and does not click anything itself — it stores the proposed action and the decision, nothing more.</p>
 <h2 id="next-step">Next step</h2>
 <p>Start with the <a href="quickstart">quickstart</a> to get an API key, then read <a href="how-to-add-human-approval-to-an-ai-agent">how to add human approval to an AI agent</a> for the full request/poll/execute pattern this is built on. If your agent runs on Python already, the <a href="sdk-python">Python SDK</a> wraps these same three REST calls.</p>
@@ -257,9 +257,9 @@ decision = wait_for_decision(action[<span class="hljs-string">&quot;id&quot;</sp
   <p class="doc-related-title">Related guides</p>
   <ul>
 <li><a href="../docs/human-approval-for-claude-cowork-agent">Human Approval for Claude Cowork Browser Agent Actions</a></li>
-<li><a href="../docs/human-approval-before-a-browser-agent-submits-a-form">Human Approval Before a Browser Agent Submits a Form</a></li>
 <li><a href="../docs/approve-reversible-vs-irreversible-ai-agent-actions">Reversible vs Irreversible AI Agent Actions: What to Gate</a></li>
 <li><a href="../docs/human-in-the-loop-for-computer-use-ai-agents">Human-in-the-Loop for Computer-Use AI Agents</a></li>
+<li><a href="../docs/web-push-notifications-for-agent-approvals">Web Push Notifications for Agent Approvals</a></li>
   </ul>
 </nav>
   </main>

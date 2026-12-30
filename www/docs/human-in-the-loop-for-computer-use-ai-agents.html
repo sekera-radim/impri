@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-for-computer-use-ai-agents">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Computer-Use AI Agents","description":"Computer-use agents click and type on a real screen — here's where to put a human approval gate when the agent's output is a coordinate, not a message.","url":"https://impri.dev/docs/human-in-the-loop-for-computer-use-ai-agents","inLanguage":"en","datePublished":"2026-09-08","dateModified":"2026-09-08","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for Computer-Use AI Agents"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for Computer-Use AI Agents","description":"Computer-use agents click and type on a real screen — here's where to put a human approval gate when the agent's output is a coordinate, not a message.","url":"https://impri.dev/docs/human-in-the-loop-for-computer-use-ai-agents","inLanguage":"en","datePublished":"2026-09-08","dateModified":"2026-12-30","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for Computer-Use AI Agents"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,7 +155,7 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop for Computer-Use AI Agents</span>
     </nav>
     <h1>Human-in-the-Loop for Computer-Use AI Agents</h1>
-<p class="doc-updated">Updated <time datetime="2026-09-08">2026-09-08</time></p>
+<p class="doc-updated">Updated <time datetime="2026-12-30">2026-12-30</time></p>
 <p>Computer-use agents click and type on a real screen — here&#39;s where to put a human approval gate when the agent&#39;s output is a coordinate, not a message.</p>
 <hr>
 <h2 id="reviewing-every-click-doesn39t-scale">Reviewing every click doesn&#39;t scale</h2>
@@ -169,7 +169,7 @@ pre code.hljs{display:block;overflow-x:auto}
 IMPRI_KEY = <span class="hljs-string">&quot;im_your_key_here&quot;</span>
 SENSITIVE_LABELS = {<span class="hljs-string">&quot;confirm payment&quot;</span>, <span class="hljs-string">&quot;send&quot;</span>, <span class="hljs-string">&quot;delete&quot;</span>, <span class="hljs-string">&quot;place order&quot;</span>}
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">execute_click</span>(<span class="hljs-params">action: <span class="hljs-built_in">dict</span>, screenshot_b64: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">execute_click</span>(<span class="hljs-params">action: <span class="hljs-built_in">dict</span>, page_url: <span class="hljs-built_in">str</span>, screenshot_url: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
     label = action.get(<span class="hljs-string">&quot;target_label&quot;</span>, <span class="hljs-string">&quot;&quot;</span>).lower()
     <span class="hljs-keyword">if</span> label <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> SENSITIVE_LABELS:
         <span class="hljs-keyword">return</span> perform_click(action[<span class="hljs-string">&quot;x&quot;</span>], action[<span class="hljs-string">&quot;y&quot;</span>])  <span class="hljs-comment"># runs immediately, no gate</span>
@@ -182,8 +182,9 @@ SENSITIVE_LABELS = {<span class="hljs-string">&quot;confirm payment&quot;</span>
             <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;Click &#x27;<span class="hljs-subst">{action[<span class="hljs-string">&#x27;target_label&#x27;</span>]}</span>&#x27; at (<span class="hljs-subst">{action[<span class="hljs-string">&#x27;x&#x27;</span>]}</span>, <span class="hljs-subst">{action[<span class="hljs-string">&#x27;y&#x27;</span>]}</span>)&quot;</span>,
             <span class="hljs-string">&quot;preview&quot;</span>: {
                 <span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>,
-                <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">f&quot;Agent wants to click **<span class="hljs-subst">{action[<span class="hljs-string">&#x27;target_label&#x27;</span>]}</span>**.\n\n![screenshot](data:image/png;base64,<span class="hljs-subst">{screenshot_b64}</span>)&quot;</span>,
+                <span class="hljs-string">&quot;body&quot;</span>: <span class="hljs-string">f&quot;Agent wants to click **<span class="hljs-subst">{action[<span class="hljs-string">&#x27;target_label&#x27;</span>]}</span>**.\n\n[Open the screenshot](<span class="hljs-subst">{screenshot_url}</span>)&quot;</span>,
             },
+            <span class="hljs-string">&quot;target_url&quot;</span>: page_url,
             <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">600</span>,
         },
     )
@@ -202,7 +203,7 @@ SENSITIVE_LABELS = {<span class="hljs-string">&quot;confirm payment&quot;</span>
         <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;skipped&quot;</span>: <span class="hljs-literal">True</span>, <span class="hljs-string">&quot;reason&quot;</span>: status}
 
     <span class="hljs-keyword">return</span> perform_click(action[<span class="hljs-string">&quot;x&quot;</span>], action[<span class="hljs-string">&quot;y&quot;</span>])</code></pre></div>
-<p>The reviewer approves or rejects looking at the actual screenshot the agent is acting on — not a text description of what it plans to do, which is the closest a computer-use agent gets to a &quot;diff&quot; of its intent.</p>
+<p>The Impri inbox shows text and links, not images, so save the screenshot somewhere your reviewers can open it (a private bucket with expiring links, for example) and pass its URL. The reviewer then opens the exact screen the agent is acting on, not only a description of what it plans to do. That is the closest a computer-use agent gets to a &quot;diff&quot; of its intent.</p>
 <h2 id="which-clicks-to-gate">Which clicks to gate</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -243,7 +244,7 @@ SENSITIVE_LABELS = {<span class="hljs-string">&quot;confirm payment&quot;</span>
 </div>
 <p>The list is short on purpose. Every label you add to <code>SENSITIVE_LABELS</code> is a real interruption to the human, so keep it to actions that have a side effect outside the browser session itself.</p>
 <h2 id="why-the-gate-has-to-live-in-the-executor">Why the gate has to live in the executor</h2>
-<p>A computer-use model doesn&#39;t call discrete named tools the way a function-calling agent does — it emits <code>(x, y)</code> coordinates and a description, and something on your side translates that into an actual <code>pyautogui.click()</code> or Playwright <code>.click()</code> call. That translation layer is the only place a gate can reliably sit, because the model&#39;s own token stream (&quot;I&#39;ll pause here and check first&quot;) is not something you can trust to actually stop execution. If <code>perform_click</code> is reachable from anywhere else in your code — a retry path, a fallback handler — the gate is decorative. Route every real click through <code>execute_click</code>, including retries.</p>
+<p>A computer-use model doesn&#39;t call discrete named tools the way a function-calling agent does — it emits <code>(x, y)</code> coordinates and a description, and something on your side translates that into an actual <code>pyautogui.click()</code> or Playwright <code>.click()</code> call. That translation layer is the only place a gate can reliably sit, because the model&#39;s own token stream (&quot;I&#39;ll pause here and check first&quot;) is not something you can trust to actually stop execution. If <code>perform_click</code> is reachable from anywhere else in your code — a retry path, a fallback handler — the gate is decorative. Route every real click through <code>execute_click</code>, including retries. If the agent works only in a browser, you can also <a href="human-approval-before-a-browser-agent-submits-a-form">stop the form request itself</a>, which covers the Enter key and scripts as well.</p>
 <h2 id="expiry-for-live-sessions">Expiry for live sessions</h2>
 <p>A computer-use session is interactive and short-lived compared to an overnight batch job, so <code>expires_in: 600</code> (10 minutes) or less usually fits better than the 72-hour default — if nobody approves the payment click in ten minutes, the browser state has likely moved on anyway and the stale action should expire rather than fire late.</p>
 <hr>

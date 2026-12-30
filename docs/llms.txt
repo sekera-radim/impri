@@ -672,7 +672,6 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - How to Pause an AI Agent for Human Input: https://impri.dev/docs/how-to-pause-an-ai-agent-for-human-input
 - How to Review AI-Generated Content Before It Goes Out: https://impri.dev/docs/how-to-review-ai-content-before-it-goes-out
 - How to Test an AI Agent's Approval Flow: https://impri.dev/docs/how-to-test-an-ai-agent-approval-flow
-- Human Approval Before a Browser Agent Submits a Form: https://impri.dev/docs/human-approval-before-a-browser-agent-submits-a-form
 - Human Approval Before an AI Agent Automates Your Browser: https://impri.dev/docs/human-approval-for-ai-agent-browser-automation
 - Human Approval Before an AI Agent Deploys Code: https://impri.dev/docs/human-approval-before-deploying-code-with-an-agent
 - Human Approval Before an AI Agent Writes to Your Filesystem: https://impri.dev/docs/human-approval-for-ai-agent-file-writes
@@ -744,6 +743,7 @@ Use HTTP Request nodes with `Authorization: Bearer im_...`. Webhook trigger for 
 - Keep an AI Agent in Sandbox Until a Human Approves Going Live: https://impri.dev/docs/keep-an-ai-agent-in-sandbox-until-a-human-approves-going-live
 - LangChain Human-in-the-Loop With an Approval Inbox: https://impri.dev/docs/human-in-the-loop-for-langchain-agents
 - LlamaIndex Human-in-the-Loop: Pause a Tool for Approval: https://impri.dev/docs/human-in-the-loop-llamaindex-agents
+- Make a Browser Agent Ask Before It Submits a Form: https://impri.dev/docs/human-approval-before-a-browser-agent-submits-a-form
 - Mastra Human-in-the-Loop: Tool Approval in an Inbox: https://impri.dev/docs/human-approval-mastra-agents
 - Microsoft Agent Framework Human-in-the-Loop Approval: https://impri.dev/docs/human-in-the-loop-microsoft-agent-framework
 - Mobile Approvals for AI Agents: https://impri.dev/docs/mobile-approvals-for-ai-agents
