@@ -21,7 +21,7 @@ import requests
 IMPRI_KEY = "im_your_key_here"
 SENSITIVE_LABELS = {"confirm payment", "send", "delete", "place order"}
 
-def execute_click(action: dict, screenshot_b64: str) -> dict:
+def execute_click(action: dict, page_url: str, screenshot_url: str) -> dict:
     label = action.get("target_label", "").lower()
     if label not in SENSITIVE_LABELS:
         return perform_click(action["x"], action["y"])  # runs immediately, no gate
@@ -34,8 +34,9 @@ def execute_click(action: dict, screenshot_b64: str) -> dict:
             "title": f"Click '{action['target_label']}' at ({action['x']}, {action['y']})",
             "preview": {
                 "format": "markdown",
-                "body": f"Agent wants to click **{action['target_label']}**.\n\n![screenshot](data:image/png;base64,{screenshot_b64})",
+                "body": f"Agent wants to click **{action['target_label']}**.\n\n[Open the screenshot]({screenshot_url})",
             },
+            "target_url": page_url,
             "expires_in": 600,
         },
     )
@@ -56,7 +57,7 @@ def execute_click(action: dict, screenshot_b64: str) -> dict:
     return perform_click(action["x"], action["y"])
 ```
 
-The reviewer approves or rejects looking at the actual screenshot the agent is acting on — not a text description of what it plans to do, which is the closest a computer-use agent gets to a "diff" of its intent.
+The Impri inbox shows text and links, not images, so save the screenshot somewhere your reviewers can open it (a private bucket with expiring links, for example) and pass its URL. The reviewer then opens the exact screen the agent is acting on, not only a description of what it plans to do. That is the closest a computer-use agent gets to a "diff" of its intent.
 
 ## Which clicks to gate
 
@@ -74,7 +75,7 @@ The list is short on purpose. Every label you add to `SENSITIVE_LABELS` is a rea
 
 ## Why the gate has to live in the executor
 
-A computer-use model doesn't call discrete named tools the way a function-calling agent does — it emits `(x, y)` coordinates and a description, and something on your side translates that into an actual `pyautogui.click()` or Playwright `.click()` call. That translation layer is the only place a gate can reliably sit, because the model's own token stream ("I'll pause here and check first") is not something you can trust to actually stop execution. If `perform_click` is reachable from anywhere else in your code — a retry path, a fallback handler — the gate is decorative. Route every real click through `execute_click`, including retries.
+A computer-use model doesn't call discrete named tools the way a function-calling agent does — it emits `(x, y)` coordinates and a description, and something on your side translates that into an actual `pyautogui.click()` or Playwright `.click()` call. That translation layer is the only place a gate can reliably sit, because the model's own token stream ("I'll pause here and check first") is not something you can trust to actually stop execution. If `perform_click` is reachable from anywhere else in your code — a retry path, a fallback handler — the gate is decorative. Route every real click through `execute_click`, including retries. If the agent works only in a browser, you can also [stop the form request itself](human-approval-before-a-browser-agent-submits-a-form.md), which covers the Enter key and scripts as well.
 
 ## Expiry for live sessions
 
