@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Human-in-the-Loop for the OpenAI Agents SDK — Impri Docs</title>
-<meta name="description" content="The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and resume it once a human decides.">
+<meta name="description" content="The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and let one worker resume it.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="Human-in-the-Loop for the OpenAI Agents SDK — Impri Docs">
-<meta property="og:description" content="The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and resume it once a human decides.">
+<meta property="og:description" content="The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and let one worker resume it.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/human-in-the-loop-openai-agents-sdk">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/human-in-the-loop-openai-agents-sdk">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for the OpenAI Agents SDK","description":"The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and resume it once a human decides.","url":"https://impri.dev/docs/human-in-the-loop-openai-agents-sdk","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-11-15","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for the OpenAI Agents SDK"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"Human-in-the-Loop for the OpenAI Agents SDK","description":"The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and let one worker resume it.","url":"https://impri.dev/docs/human-in-the-loop-openai-agents-sdk","inLanguage":"en","datePublished":"2026-07-13","dateModified":"2026-12-31","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"Human-in-the-Loop for the OpenAI Agents SDK"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,34 +155,36 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>Human-in-the-Loop for the OpenAI Agents SDK</span>
     </nav>
     <h1>Human-in-the-Loop for the OpenAI Agents SDK</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-15">2026-11-15</time></p>
-<p>The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and resume it once a human decides.</p>
-<p><em>Updated 2026-11-15. Tested with <code>openai-agents</code> 0.24.0 (Python) against a self-hosted Impri server.</em></p>
+<p class="doc-updated">Updated <time datetime="2026-12-31">2026-12-31</time></p>
+<p>The OpenAI Agents SDK pauses a run before any tool marked needs_approval. Send each pause to an Impri inbox, save the run, and let one worker resume it.</p>
+<p><em>Updated 2026-12-31. Tested with <code>openai-agents</code> 0.30.0 (Python), plus 0.24.0 and 0.29.0 for upgrades, against a self-hosted Impri server.</em></p>
 <h2 id="what-the-sdk-does-and-what-it-leaves-to-you">What the SDK does, and what it leaves to you</h2>
 <p>The SDK has human-in-the-loop built in (<a href="https://openai.github.io/openai-agents-python/human_in_the_loop/" target="_blank" rel="noopener">official guide</a>):</p>
 <ol>
 <li><code>@function_tool(needs_approval=True)</code> stops the run before that tool executes. <code>Runner.run</code> returns with <code>result.interruptions</code>, one item per paused call, each with <code>name</code>, <code>arguments</code> (a JSON string) and <code>call_id</code>.</li>
-<li><code>state = result.to_state()</code>, then <code>state.approve(item)</code> or <code>state.reject(item, rejection_message=&quot;...&quot;)</code>, then <code>Runner.run(agent, state)</code> continues. The rejection message is what the model reads.</li>
+<li><code>state = result.to_state()</code>, then <code>state.approve(item)</code> or <code>state.reject(item, rejection_message=&quot;...&quot;)</code>, then <code>Runner.run(agent, state)</code> continues. The model reads the rejection message. Leave <code>always_approve</code> off: it would also approve this agent&#39;s later calls of that tool.</li>
 <li><code>state.to_string()</code> and <code>RunState.from_string(agent, text)</code> let a different process resume the run, hours later.</li>
-<li><code>needs_approval</code> also accepts an async function <code>(run_context, params, call_id) -&gt; bool</code>, so only some calls pause (say, issues in public repositories).</li>
+<li><code>needs_approval</code> also takes an async function <code>(run_context, params, call_id) -&gt; bool</code>, so only some calls pause.</li>
 </ol>
-<p>It leaves to you who is asked and where, what happens when nobody answers, a record of who approved what, and edits: <code>approve()</code> runs the tool with exactly the arguments the model wrote. Impri covers those: each pause becomes a card in the inbox (with notifications to the project&#39;s Slack, Discord, Telegram, ntfy, email or webhook channels), it expires if nobody decides, the decision goes to the audit log, and the reviewer can edit the text before approving.</p>
+<p>It leaves to you who is asked and where, what happens when nobody answers, a record of who approved what, edits, and making sure only one worker resumes a saved run (the docs ask for an atomic claim in your storage). Impri covers the people side: each pause becomes a card in the inbox, with notifications to the project&#39;s Slack, Discord, Telegram, ntfy, email or webhook channels; it expires if nobody decides, the decision goes to the audit log, and the reviewer can edit the text before approving.</p>
 <h2 id="the-full-example-an-issue-triage-agent">The full example: an issue triage agent</h2>
 <p><code>start</code> runs the agent until it pauses, creates one Impri card per paused call and saves the run. <code>resume</code> runs from a cron job or worker (or a webhook handler, if you add <code>callback_url</code>: see <a href="webhooks">Webhooks</a>) and continues once every card is decided.</p>
 <div class="code-block"><pre><code class="hljs">pip install openai-agents httpx
 export OPENAI_API_KEY=...           # for the model
-export IMPRI_API_KEY=...            # your Impri project key
+export IMPRI_API_KEY=...            # an Impri key with the &quot;propose&quot; scope
 python triage.py start &quot;Login breaks on Safari 17 for SSO users. CSV export hangs over 50 MB.&quot;
 python triage.py resume &lt;run id&gt;    # later, as often as you like</code></pre></div>
+<p>A <code>propose</code> key opens cards, reads them and reports results, but <a href="api-keys">can't approve</a>.</p>
 <div class="code-block"><span class="code-lang">python</span><pre><code class="hljs"><span class="hljs-keyword">import</span> asyncio
 <span class="hljs-keyword">import</span> json
 <span class="hljs-keyword">import</span> os
 <span class="hljs-keyword">import</span> sys
 <span class="hljs-keyword">import</span> uuid
+<span class="hljs-keyword">from</span> importlib.metadata <span class="hljs-keyword">import</span> version
 <span class="hljs-keyword">from</span> pathlib <span class="hljs-keyword">import</span> Path
 
 <span class="hljs-keyword">import</span> httpx
-<span class="hljs-keyword">from</span> agents <span class="hljs-keyword">import</span> Agent, RunState, Runner, function_tool
+<span class="hljs-keyword">from</span> agents <span class="hljs-keyword">import</span> Agent, RunState, Runner, UserError, function_tool
 <span class="hljs-keyword">from</span> agents.tool_context <span class="hljs-keyword">import</span> ToolContext
 
 IMPRI = httpx.Client(
@@ -191,6 +193,7 @@ IMPRI = httpx.Client(
     timeout=<span class="hljs-number">10</span>,
 )
 RUNS = Path(<span class="hljs-string">&quot;runs&quot;</span>)  <span class="hljs-comment"># paused runs; use your database in production</span>
+SDK = version(<span class="hljs-string">&quot;openai-agents&quot;</span>)
 
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">open_issue</span>(<span class="hljs-params">repository: <span class="hljs-built_in">str</span>, title: <span class="hljs-built_in">str</span>, body: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
@@ -225,9 +228,9 @@ agent = Agent(
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">park_or_finish</span>(<span class="hljs-params">run_id: <span class="hljs-built_in">str</span>, result</span>) -&gt; <span class="hljs-literal">None</span>:
     <span class="hljs-string">&quot;&quot;&quot;Send each paused tool call to Impri and save the run, or finish.&quot;&quot;&quot;</span>
-    file = RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.json&quot;</span>
+    saved, claimed = RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.json&quot;</span>, RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.claimed&quot;</span>
     <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> result.interruptions:
-        file.unlink(missing_ok=<span class="hljs-literal">True</span>)
+        claimed.unlink(missing_ok=<span class="hljs-literal">True</span>)
         <span class="hljs-built_in">print</span>(result.final_output)
         <span class="hljs-keyword">return</span>
     actions = result.context_wrapper.context[<span class="hljs-string">&quot;impri&quot;</span>]
@@ -238,14 +241,18 @@ agent = Agent(
             <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">f&quot;New issue in <span class="hljs-subst">{args[<span class="hljs-string">&#x27;repository&#x27;</span>]}</span>: <span class="hljs-subst">{args[<span class="hljs-string">&#x27;title&#x27;</span>]}</span>&quot;</span>,
             <span class="hljs-string">&quot;preview&quot;</span>: {<span class="hljs-string">&quot;format&quot;</span>: <span class="hljs-string">&quot;markdown&quot;</span>, <span class="hljs-string">&quot;body&quot;</span>: args[<span class="hljs-string">&quot;body&quot;</span>]},
             <span class="hljs-string">&quot;editable&quot;</span>: [<span class="hljs-string">&quot;preview.body&quot;</span>],
-            <span class="hljs-string">&quot;idempotency_key&quot;</span>: item.call_id,  <span class="hljs-comment"># a retry reuses the same card</span>
+            <span class="hljs-string">&quot;idempotency_key&quot;</span>: <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>/<span class="hljs-subst">{item.call_id}</span>&quot;</span>,  <span class="hljs-comment"># a retry reuses the card</span>
             <span class="hljs-string">&quot;expires_in&quot;</span>: <span class="hljs-number">24</span> * <span class="hljs-number">3600</span>,
         })
         r.raise_for_status()
         actions[item.call_id] = r.json()[<span class="hljs-string">&quot;id&quot;</span>]
     RUNS.mkdir(exist_ok=<span class="hljs-literal">True</span>)
     state = result.to_state()
-    file.write_text(json.dumps({<span class="hljs-string">&quot;state&quot;</span>: state.to_string(), <span class="hljs-string">&quot;actions&quot;</span>: actions}))
+    tmp = RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.tmp&quot;</span>
+    tmp.write_text(json.dumps(
+        {<span class="hljs-string">&quot;sdk&quot;</span>: SDK, <span class="hljs-string">&quot;state&quot;</span>: state.to_string(), <span class="hljs-string">&quot;actions&quot;</span>: actions}))
+    tmp.replace(claimed)  <span class="hljs-comment"># the claim now holds the new state...</span>
+    claimed.rename(saved)  <span class="hljs-comment"># ...and is released: never two copies of a run</span>
     <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;waiting for approval: <span class="hljs-subst">{run_id}</span>&quot;</span>)
 
 
@@ -256,12 +263,25 @@ agent = Agent(
 
 
 <span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">resume</span>(<span class="hljs-params">run_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    saved = json.loads((RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.json&quot;</span>).read_text())
-    state = <span class="hljs-keyword">await</span> RunState.from_string(agent, saved[<span class="hljs-string">&quot;state&quot;</span>])
+    saved, claimed = RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.json&quot;</span>, RUNS / <span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>.claimed&quot;</span>
+    <span class="hljs-keyword">try</span>:
+        saved.rename(claimed)  <span class="hljs-comment"># atomic: one worker gets the run, the others stop</span>
+    <span class="hljs-keyword">except</span> FileNotFoundError:
+        <span class="hljs-keyword">return</span>  <span class="hljs-comment"># another worker has it, or it already finished</span>
+    record = json.loads(claimed.read_text())
+    <span class="hljs-keyword">try</span>:
+        state = <span class="hljs-keyword">await</span> RunState.from_string(agent, record[<span class="hljs-string">&quot;state&quot;</span>])
+    <span class="hljs-keyword">except</span> UserError <span class="hljs-keyword">as</span> exc:
+        <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;schema version is not supported&quot;</span> <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> <span class="hljs-built_in">str</span>(exc):
+            <span class="hljs-keyword">raise</span>  <span class="hljs-comment"># a broken record stays claimed for a person to look at</span>
+        claimed.rename(saved)  <span class="hljs-comment"># saved by a newer SDK: leave it to an upgraded worker</span>
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{run_id}</span>: saved by openai-agents <span class="hljs-subst">{record[<span class="hljs-string">&#x27;sdk&#x27;</span>]}</span>, this worker has <span class="hljs-subst">{SDK}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span>
     <span class="hljs-keyword">for</span> item <span class="hljs-keyword">in</span> state.get_interruptions():
-        status = IMPRI.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{saved[<span class="hljs-string">&#x27;actions&#x27;</span>][item.call_id]}</span>&quot;</span>).json()[<span class="hljs-string">&quot;status&quot;</span>]
+        status = IMPRI.get(<span class="hljs-string">f&quot;/v1/actions/<span class="hljs-subst">{record[<span class="hljs-string">&#x27;actions&#x27;</span>][item.call_id]}</span>&quot;</span>).json()[<span class="hljs-string">&quot;status&quot;</span>]
         <span class="hljs-keyword">if</span> status == <span class="hljs-string">&quot;pending&quot;</span>:
-            <span class="hljs-keyword">return</span>  <span class="hljs-comment"># nobody has decided yet: try again later</span>
+            claimed.rename(saved)  <span class="hljs-comment"># nobody has decided yet: try again later</span>
+            <span class="hljs-keyword">return</span>
         <span class="hljs-keyword">if</span> status == <span class="hljs-string">&quot;approved&quot;</span>:
             state.approve(item)
         <span class="hljs-keyword">elif</span> status == <span class="hljs-string">&quot;executed&quot;</span>:  <span class="hljs-comment"># it ran before a crash: never run it twice</span>
@@ -276,25 +296,71 @@ agent = Agent(
     command, arg = sys.argv[<span class="hljs-number">1</span>], sys.argv[<span class="hljs-number">2</span>]
     asyncio.run(start(arg) <span class="hljs-keyword">if</span> command == <span class="hljs-string">&quot;start&quot;</span> <span class="hljs-keyword">else</span> resume(arg))</code></pre></div>
 <h2 id="how-the-pieces-fit">How the pieces fit</h2>
-<p><strong>One card per call.</strong> The <code>idempotency_key</code> is the SDK&#39;s <code>call_id</code>: if the process crashes after posting and retries, Impri returns the existing card instead of creating a second one.</p>
-<p><strong>The run waits on disk.</strong> The snapshot holds the conversation, the paused calls and the run context, a plain dict mapping each <code>call_id</code> to its Impri action id. The SDK serializes a dict context and restores it, so the tool finds its card in the new process.</p>
-<p><strong>Each decision maps to the SDK.</strong> <code>pending</code>: do nothing, try later. <code>approved</code>: <code>state.approve(item)</code>. <code>rejected</code> or <code>expired</code>: <code>state.reject(...)</code> with a message telling the model not to retry. Cards here expire after 24 hours (<code>expires_in</code> takes 300 seconds to 30 days). <code>executed</code> means the tool already ran but the process died before saving the run; rejecting with &quot;Already opened&quot; keeps it from running twice.</p>
-<p><strong>Edits survive approval.</strong> With <code>editable: [&quot;preview.body&quot;]</code> the reviewer can rewrite the issue body. The tool posts <code>decision.final_preview.body</code> from <code>GET /v1/actions/{id}</code>, not the model&#39;s draft, then reports <code>executed</code>. If the GitHub call fails, the card becomes <code>execute_failed</code> and the model gets the SDK&#39;s generic tool error; a retry is a new call and a new card. One gap remains: a crash between opening the issue and reporting it leaves the card <code>approved</code>, so the next <code>resume</code> opens it again. Make the GitHub call idempotent where duplicates hurt.</p>
+<p><strong>One worker per run.</strong> <code>resume</code> renames <code>&lt;run id&gt;.json</code> to <code>&lt;run id&gt;.claimed</code> before reading it. The rename is atomic on one filesystem, so when a cron tick and a webhook arrive together, one worker gets the run and the other returns. Without the claim, two workers resumed the same approved run and opened every issue twice. In a database, claim with an <code>UPDATE</code> that sets the owner only where none is set.</p>
+<p><strong>One card per call.</strong> The <code>idempotency_key</code> is the run id plus the <code>call_id</code>, so a retried POST returns the existing card. Impri keeps a key for the life of the project, and call ids come from the model: with <code>ScriptedModel</code>, which reuses them across runs, a key of the call id alone gave a new run an old, already <code>executed</code> card.</p>
+<p><strong>The run waits on disk</strong> with its action ids and the SDK version that wrote it. The SDK restores a dict context, so the tool finds its card in the new process.</p>
+<p><strong>Each decision maps to the SDK.</strong> <code>pending</code>: put the run back. <code>approved</code>: <code>state.approve(item)</code>. <code>rejected</code>, <code>expired</code> or <code>execute_failed</code>: <code>state.reject(...)</code> with a message telling the model not to retry. Cards here expire after 24 hours (<code>expires_in</code> takes 300 seconds to 30 days). <code>executed</code> means the tool ran but the process died before saving the run; &quot;Already opened&quot; keeps it from running twice.</p>
+<p><strong>Edits survive approval.</strong> With <code>editable: [&quot;preview.body&quot;]</code> the reviewer can rewrite the issue body; the tool posts <code>decision.final_preview.body</code>, not the model&#39;s draft. If GitHub fails, the card becomes <code>execute_failed</code> and the model gets the SDK&#39;s generic tool error.</p>
+<p><strong>A crash in <code>resume</code>, or a record the SDK can&#39;t read, leaves the run claimed</strong>, and no worker picks it up by itself. Check its cards before renaming it back to <code>.json</code>: an <code>approved</code> one may have opened its issue without reporting it, so look in GitHub first. The SDK&#39;s guide says it plainly: approval &quot;does not guarantee exactly-once execution&quot;. A crash in <code>start</code> before the save loses the run instead: its cards stay in the inbox, but nothing acts on them.</p>
+<h2 id="upgrading-the-sdk-while-approvals-wait">Upgrading the SDK while approvals wait</h2>
+<p>A card can wait a day, and a deploy can land in between. 0.30.0 saved our run as RunState schema 1.26; 0.24.0 refused it (&quot;Run state schema version is not supported&quot;, it reads up to 1.21), 0.29.0 read it, and 0.30.0 read runs saved by 0.24.0. Upgrade the workers that resume before the ones that start runs, and don&#39;t roll back below a version that has saved runs. In the example an older worker puts the run back and prints which version saved it. Some features need a schema 1.29 reader (<a href="https://openai.github.io/openai-agents-python/human_in_the_loop/#versioning-pending-tasks" target="_blank" rel="noopener">versioning notes</a>).</p>
 <h2 id="what-we-verified">What we verified</h2>
-<p>We ran the file in two processes, with the SDK&#39;s <code>ScriptedModel</code> (<code>agents.testing</code>) in place of the model and a stub for the GitHub call:</p>
-<ul>
-<li>two proposed issues paused the run and became two cards;</li>
-<li><code>resume</code> before any decision changed nothing;</li>
-<li>approval with an edited body opened the issue with the edited text (card <code>executed</code>);</li>
-<li>a rejection reached the model as the rejection message, and nothing was opened;</li>
-<li>a failing GitHub call left the card <code>execute_failed</code>; a crash after the tool ran, then a second <code>resume</code>, did not open the issue twice.</li>
-</ul>
+<p>On 2026-12-31, in separate processes, with the SDK&#39;s <code>ScriptedModel</code> in place of the model and a stub for GitHub:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Two proposed issues</td>
+<td>two cards; the <code>propose</code> key got 403 trying to approve</td>
+</tr>
+<tr>
+<td><code>resume</code> before any decision</td>
+<td>nothing opened, run still saved</td>
+</tr>
+<tr>
+<td>One approved with an edited body, one rejected</td>
+<td>one issue, with the reviewer&#39;s text; the model read the rejection</td>
+</tr>
+<tr>
+<td>GitHub fails</td>
+<td>card <code>execute_failed</code>, no issue</td>
+</tr>
+<tr>
+<td>Crash after the tool reported</td>
+<td>run stays <code>.claimed</code>; renamed back, still one issue</td>
+</tr>
+<tr>
+<td>Two workers resume at once</td>
+<td>2 issues for 2 approvals (4 without the claim)</td>
+</tr>
+<tr>
+<td>A resumed run pauses for a new call</td>
+<td>a new card; once approved, the second issue</td>
+</tr>
+<tr>
+<td>A saved record that doesn&#39;t parse</td>
+<td><code>resume</code> raises, the run stays <code>.claimed</code></td>
+</tr>
+<tr>
+<td>Saved by 0.30.0, picked up by 0.24.0, then 0.30.0</td>
+<td>0.24.0 put it back, 0.30.0 opened the issue</td>
+</tr>
+<tr>
+<td>Saved by 0.24.0, resumed by 0.30.0</td>
+<td>issue opened</td>
+</tr>
+</tbody></table>
+</div>
 <h2 id="keep-the-snapshot-on-your-server">Keep the snapshot on your server</h2>
-<p>The SDK warns that <code>RunState.from_string</code> doesn&#39;t authenticate the snapshot, which holds approvals and pending tool calls. Never accept saved state from a browser or other client. Here the snapshot stays in your storage; only the decision comes from outside, read from Impri&#39;s API with your key.</p>
+<p><code>RunState.from_string</code> doesn&#39;t authenticate the snapshot, which holds approvals and pending tool calls, so never accept saved state from a browser or other client. Here only the decision comes from outside, read from Impri&#39;s API with your key.</p>
 <h2 id="when-a-blocking-gate-in-the-tool-is-enough">When a blocking gate in the tool is enough</h2>
-<p>If someone answers within minutes and the process stays up (a local CLI agent), the tool can post the card and poll <code>GET /v1/actions/{id}</code> itself. Shorter, but the run lives in memory and a restart or deploy loses it. Anything that waits longer needs pause and resume.</p>
+<p>If someone answers within minutes and the process stays up (a local CLI agent), the tool can post the card and poll <code>GET /v1/actions/{id}</code> itself. A restart or deploy loses that wait; anything longer needs pause and resume.</p>
 <h2 id="next-step">Next step</h2>
-<p>Create a free project on <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-openai-agents-sdk" target="_blank" rel="noopener">Impri Cloud</a>, copy its API key into <code>IMPRI_API_KEY</code> and run <code>triage.py start</code>; the first card shows up in your inbox. Prefer your own server? Follow <a href="self-hosting">self-hosting</a> and set <code>IMPRI_BASE_URL</code>. Building in TypeScript: the same flow with <code>needsApproval</code> is in <a href="human-approval-for-openai-agentkit">Human approval for OpenAI AgentKit</a>.</p>
+<p>Create a free project on <a href="https://app.impri.dev/?signup=1&amp;src=%2Fdocs%2Fhuman-in-the-loop-openai-agents-sdk" target="_blank" rel="noopener">Impri Cloud</a>, make a <code>propose</code> key, put it in <code>IMPRI_API_KEY</code> and run <code>triage.py start</code>; the first card shows up in your inbox. Prefer your own server? Follow <a href="self-hosting">self-hosting</a> and set <code>IMPRI_BASE_URL</code>. In TypeScript, the same flow with <code>needsApproval</code> is in <a href="human-approval-for-openai-agentkit">Human approval for OpenAI AgentKit</a>.</p>
 
     <aside class="doc-cta" aria-label="Try Impri">
   <p class="doc-cta-title">Add an approval step to your own agent</p>
@@ -386,6 +452,7 @@ agent = Agent(
 <ul><li class="ptoc-h2"><a href="#what-the-sdk-does-and-what-it-leaves-to-you">What the SDK does, and what it leaves to you</a></li>
 <li class="ptoc-h2"><a href="#the-full-example-an-issue-triage-agent">The full example: an issue triage agent</a></li>
 <li class="ptoc-h2"><a href="#how-the-pieces-fit">How the pieces fit</a></li>
+<li class="ptoc-h2"><a href="#upgrading-the-sdk-while-approvals-wait">Upgrading the SDK while approvals wait</a></li>
 <li class="ptoc-h2"><a href="#what-we-verified">What we verified</a></li>
 <li class="ptoc-h2"><a href="#keep-the-snapshot-on-your-server">Keep the snapshot on your server</a></li>
 <li class="ptoc-h2"><a href="#when-a-blocking-gate-in-the-tool-is-enough">When a blocking gate in the tool is enough</a></li>
