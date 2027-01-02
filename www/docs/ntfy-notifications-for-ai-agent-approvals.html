@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ntfy Notifications for AI Agent Approvals — Impri Docs</title>
-<meta name="description" content="Get an ntfy push on your phone for every AI agent action waiting in Impri: channel setup, a locked-down self-hosted topic, digests, and failure handling.">
+<meta name="description" content="Get an ntfy push for every AI agent action waiting in Impri: channel setup, a write-only self-hosted topic, digests, and why approve buttons leak a key.">
 <meta name="theme-color" content="#06070d">
 <meta property="og:title" content="ntfy Notifications for AI Agent Approvals — Impri Docs">
-<meta property="og:description" content="Get an ntfy push on your phone for every AI agent action waiting in Impri: channel setup, a locked-down self-hosted topic, digests, and failure handling.">
+<meta property="og:description" content="Get an ntfy push for every AI agent action waiting in Impri: channel setup, a write-only self-hosted topic, digests, and why approve buttons leak a key.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals">
 <meta property="og:image" content="https://impri.dev/assets/og/og-docs.png">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://impri.dev/assets/og/og-docs.png">
 <link rel="canonical" href="https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"ntfy Notifications for AI Agent Approvals","description":"Get an ntfy push on your phone for every AI agent action waiting in Impri: channel setup, a locked-down self-hosted topic, digests, and failure handling.","url":"https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals","inLanguage":"en","datePublished":"2026-08-16","dateModified":"2026-11-24","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"ntfy Notifications for AI Agent Approvals"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"TechArticle","headline":"ntfy Notifications for AI Agent Approvals","description":"Get an ntfy push for every AI agent action waiting in Impri: channel setup, a write-only self-hosted topic, digests, and why approve buttons leak a key.","url":"https://impri.dev/docs/ntfy-notifications-for-ai-agent-approvals","inLanguage":"en","datePublished":"2026-08-16","dateModified":"2027-01-02","author":{"@type":"Organization","name":"Impri","url":"https://impri.dev"},"publisher":{"@type":"Organization","name":"Impri","url":"https://impri.dev"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://impri.dev/docs"},{"@type":"ListItem","position":2,"name":"ntfy Notifications for AI Agent Approvals"}]}]</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -155,9 +155,9 @@ pre code.hljs{display:block;overflow-x:auto}
       <span>ntfy Notifications for AI Agent Approvals</span>
     </nav>
     <h1>ntfy Notifications for AI Agent Approvals</h1>
-<p class="doc-updated">Updated <time datetime="2026-11-24">2026-11-24</time></p>
-<p>Get an ntfy push on your phone for every AI agent action waiting in Impri: channel setup, a locked-down self-hosted topic, digests, and failure handling.</p>
-<p>Everything below was run on 2026-11-24 against a local Impri server built from the repository and ntfy 2.38.1 in Docker. The messages quoted are the ones ntfy stored.</p>
+<p class="doc-updated">Updated <time datetime="2027-01-02">2027-01-02</time></p>
+<p>Get an ntfy push for every AI agent action waiting in Impri: channel setup, a write-only self-hosted topic, digests, and why approve buttons leak a key.</p>
+<p>Everything below was run against a local Impri server built from the repository and ntfy in Docker: 2.38.1 on 2026-11-24, the button test with 2.41.0 on 2027-01-02. The messages quoted are the ones ntfy stored.</p>
 <hr>
 <h2 id="what-reaches-the-phone">What reaches the phone</h2>
 <p>Your agent doesn&#39;t change: it creates actions with <code>POST /v1/actions</code>, and every enabled channel of the project fires when a new action is <code>pending</code>. An ntfy channel sends:</p>
@@ -196,7 +196,45 @@ pre code.hljs{display:block;overflow-x:auto}
 </tr>
 </tbody></table>
 </div>
-<p>The body repeats the title after <code>New action pending:</code>, priority is ntfy&#39;s default (3), and the tap target comes from ntfy&#39;s <code>Click</code> header. There are no approve or reject buttons: you decide in the inbox. To decide from the notification itself, use <a href="telegram-approval">Telegram approval</a>, or Slack or Discord in approval mode.</p>
+<p>The body repeats the title after <code>New action pending:</code>, priority is ntfy&#39;s default (3), and the tap target comes from ntfy&#39;s <code>Click</code> header. There are no approve or reject buttons: you decide in the inbox.</p>
+<hr>
+<h2 id="why-there-are-no-approve-buttons">Why there are no approve buttons</h2>
+<p>ntfy can put buttons on a notification: an <code>http</code> action makes the phone send a request when you tap it. An Approve button has to carry a key that can decide, so we built the obvious version, a relay that posts each pending action with buttons calling <code>POST /v1/actions/&lt;id&gt;/decision</code> with an <code>actions</code>-scope key in <code>Authorization</code>, and read the topic as a stranger who knows only its name.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What we tried</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Poll the topic knowing only its name (<code>/&lt;topic&gt;/json?poll=1</code>)</td>
+<td>the message came back with each button&#39;s <code>url</code>, <code>headers</code> and <code>body</code>: the whole key</td>
+</tr>
+<tr>
+<td>List pending actions with that key</td>
+<td>every pending action in the project, with titles</td>
+</tr>
+<tr>
+<td>Approve a different action, a production deploy</td>
+<td><code>200</code></td>
+</tr>
+<tr>
+<td>Create a new action with the key, then approve it</td>
+<td><code>201</code>, then <code>200</code></td>
+</tr>
+<tr>
+<td>Create another key with it</td>
+<td><code>403</code> (needs <code>admin</code>)</td>
+</tr>
+<tr>
+<td>Publish with <code>Cache: no</code></td>
+<td>a later poll got nothing; a subscriber already connected still got the key</td>
+</tr>
+</tbody></table>
+</div>
+<p>The key isn&#39;t tied to the button&#39;s action: it decides every action in the project, and an <code>actions</code> key may also propose, so whoever reads it can approve their own requests. ntfy keeps messages 12 hours by default (<code>cache-duration</code>), and on <code>ntfy.sh</code> the topic name is the only lock. A <code>propose</code> key can&#39;t stand in: the decision endpoint answers it with <code>403</code>. And if the relay is your agent, the agent now holds a key that approves its own actions.</p>
+<p>So the tap opens the action in the inbox, where you decide signed in. To decide from the notification, use <a href="telegram-approval">Telegram approval</a>, or Slack or Discord in approval mode: the press comes back through the platform, Impri checks its signature and your list of allowed approvers, and no key travels in the message.</p>
 <hr>
 <h2 id="create-the-channel">Create the channel</h2>
 <p>In the inbox, open the <strong>Notifications</strong> tab and choose <strong>Add channel</strong> → ntfy, or use the API with an <code>admin</code>-scope key:</p>
@@ -229,14 +267,14 @@ ntfy access phone impri-approvals-9f3c1d2e read-only</code></pre></div>
 <li>A hostname that resolves to a private address (<code>http://ntfy</code> on a Docker network, <code>localhost</code>) is accepted, but every send fails with <code>fetch failed</code> until the Impri server runs with <code>IMPRI_ALLOW_PRIVATE_TARGETS=1</code>. That also opens webhook and watcher URLs to the private network: use it only on a <a href="self-hosting">self-hosted</a> server you don&#39;t share.</li>
 </ul>
 <p>On Impri Cloud the ntfy server must be publicly reachable: <code>ntfy.sh</code> or your own public instance.</p>
-<p>A self-hosted server also has an instance-wide push, <code>NTFY_URL</code> and <code>NTFY_TOPIC</code> in the server environment. It isn&#39;t behind that check (it reached ntfy on <code>localhost</code> without the opt-out), fires for every project, sends one push per action with no digest, and follows <code>escalate</code> rules: the push goes to the ntfy topic named in the rule&#39;s <code>channel</code> (a topic name, not one of your project&#39;s channels) instead of <code>NTFY_TOPIC</code>. In our run, <code>deploy.prod</code> actions went to <code>impri-oncall</code>, not to <code>NTFY_TOPIC</code>.</p>
+<p>A self-hosted server also has an instance-wide push (<code>NTFY_URL</code>, <code>NTFY_TOPIC</code> in its environment). It skips that check (it reached ntfy on <code>localhost</code> without the opt-out), fires for every project, sends one push per action with no digest, and follows <code>escalate</code> rules: in our run <code>deploy.prod</code> actions went to the ntfy topic named in the rule&#39;s <code>channel</code> (a topic name, not one of your project&#39;s channels), <code>impri-oncall</code>, instead of <code>NTFY_TOPIC</code>.</p>
 <hr>
 <h2 id="digests-and-failures">Digests and failures</h2>
-<p><code>digest_window_sec</code> (10–3600, default 60) controls batching. After a quiet period the first pending action is sent immediately. Actions created inside the window are queued and sent as one digest by the server&#39;s 60-second background check. With a 10-second window, two posts created two seconds after the first arrived as one message 45 seconds later.</p>
-<p>A non-2xx answer or a network error is a failed send, and five in a row disable the channel. With the topic not yet open for anonymous writes, five actions each got <code>ntfy HTTP 403</code> and the fifth set <code>enabled: false</code>. Nothing was lost: after we restored access and enabled the channel, the next pending action sent one digest, &quot;6 actions pending your approval: Deploy build 1, Deploy build 2, Deploy build 3 +3 more&quot;. Two details:</p>
+<p><code>digest_window_sec</code> (10–3600, default 60) controls batching: after a quiet period the first pending action goes out at once, and later ones inside the window are sent as one digest by the server&#39;s 60-second check. With a 10-second window, two posts made two seconds after the first arrived as one message 45 seconds later.</p>
+<p>A non-2xx answer or a network error is a failed send, and five in a row disable the channel. With the topic closed to anonymous writes, five actions each got <code>ntfy HTTP 403</code> and the fifth set <code>enabled: false</code>. Nothing was lost: after we reopened it and enabled the channel, the next pending action sent one digest, &quot;6 actions pending your approval: Deploy build 1, Deploy build 2, Deploy build 3 +3 more&quot;. Two details:</p>
 <ul>
 <li>Actions created while a channel is disabled are not queued for it.</li>
-<li>Enabling the channel doesn&#39;t reset the failure count unless the same update changes its config, and a test send doesn&#39;t reset it either. Otherwise only the next real notification that succeeds does, so one more failure right after you enable it disables the channel again.</li>
+<li>Enabling the channel resets the failure count only if the same update changes its config; a test send doesn&#39;t either. Otherwise only the next successful notification does, so one more failure right after you enable it disables the channel again.</li>
 </ul>
 <p><code>GET /v1/notification-channels/&lt;id&gt;</code> shows <code>enabled</code>, <code>fail_count</code> and <code>last_error</code>. Check them after an outage instead of reading silence as &quot;no approvals waiting&quot;.</p>
 <hr>
@@ -258,7 +296,7 @@ ntfy access phone impri-approvals-9f3c1d2e read-only</code></pre></div>
 <li><a href="../docs/approve-ai-agent-actions-from-your-phone">Approve AI Agent Actions From Your Phone</a></li>
 <li><a href="../docs/web-push-notifications-for-agent-approvals">Web Push Notifications for Agent Approvals</a></li>
 <li><a href="../docs/self-hosted-approval-inbox-for-ai-agents">A Self-Hosted Approval Inbox for AI Agents</a></li>
-<li><a href="../docs/one-tap-approve-reject-for-ai-agents">One-Tap Approve/Reject for AI Agent Actions</a></li>
+<li><a href="../docs/approval-inbox-vs-slack-buttons">Slack Approve Buttons vs an Approval Inbox for AI Agents</a></li>
   </ul>
 </nav>
   </main>
@@ -331,6 +369,7 @@ ntfy access phone impri-approvals-9f3c1d2e read-only</code></pre></div>
     <nav class="ptoc" aria-label="On this page">
 <div class="ptoc-label">On this page</div>
 <ul><li class="ptoc-h2"><a href="#what-reaches-the-phone">What reaches the phone</a></li>
+<li class="ptoc-h2"><a href="#why-there-are-no-approve-buttons">Why there are no approve buttons</a></li>
 <li class="ptoc-h2"><a href="#create-the-channel">Create the channel</a></li>
 <li class="ptoc-h2"><a href="#a-private-ntfy-server-write-only-for-impri">A private ntfy server: write-only for Impri</a></li>
 <li class="ptoc-h2"><a href="#ntfy-on-the-same-host-or-lan">ntfy on the same host or LAN</a></li>
