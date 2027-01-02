@@ -1,8 +1,8 @@
 # ntfy Notifications for AI Agent Approvals
 
-Get an ntfy push on your phone for every AI agent action waiting in Impri: channel setup, a locked-down self-hosted topic, digests, and failure handling.
+Get an ntfy push for every AI agent action waiting in Impri: channel setup, a write-only self-hosted topic, digests, and why approve buttons leak a key.
 
-Everything below was run on 2026-11-24 against a local Impri server built from the repository and ntfy 2.38.1 in Docker. The messages quoted are the ones ntfy stored.
+Everything below was run against a local Impri server built from the repository and ntfy in Docker: 2.38.1 on 2026-11-24, the button test with 2.41.0 on 2027-01-02. The messages quoted are the ones ntfy stored.
 
 ---
 
@@ -17,7 +17,26 @@ Your agent doesn't change: it creates actions with `POST /v1/actions`, and every
 | Action approved or rejected by a [rule](rules.md) | nothing | | |
 | Decision or expiry | nothing (that's what [webhooks](webhooks.md) are for) | | |
 
-The body repeats the title after `New action pending:`, priority is ntfy's default (3), and the tap target comes from ntfy's `Click` header. There are no approve or reject buttons: you decide in the inbox. To decide from the notification itself, use [Telegram approval](telegram-approval.md), or Slack or Discord in approval mode.
+The body repeats the title after `New action pending:`, priority is ntfy's default (3), and the tap target comes from ntfy's `Click` header. There are no approve or reject buttons: you decide in the inbox.
+
+---
+
+## Why there are no approve buttons
+
+ntfy can put buttons on a notification: an `http` action makes the phone send a request when you tap it. An Approve button has to carry a key that can decide, so we built the obvious version, a relay that posts each pending action with buttons calling `POST /v1/actions/<id>/decision` with an `actions`-scope key in `Authorization`, and read the topic as a stranger who knows only its name.
+
+| What we tried | Result |
+|---|---|
+| Poll the topic knowing only its name (`/<topic>/json?poll=1`) | the message came back with each button's `url`, `headers` and `body`: the whole key |
+| List pending actions with that key | every pending action in the project, with titles |
+| Approve a different action, a production deploy | `200` |
+| Create a new action with the key, then approve it | `201`, then `200` |
+| Create another key with it | `403` (needs `admin`) |
+| Publish with `Cache: no` | a later poll got nothing; a subscriber already connected still got the key |
+
+The key isn't tied to the button's action: it decides every action in the project, and an `actions` key may also propose, so whoever reads it can approve their own requests. ntfy keeps messages 12 hours by default (`cache-duration`), and on `ntfy.sh` the topic name is the only lock. A `propose` key can't stand in: the decision endpoint answers it with `403`. And if the relay is your agent, the agent now holds a key that approves its own actions.
+
+So the tap opens the action in the inbox, where you decide signed in. To decide from the notification, use [Telegram approval](telegram-approval.md), or Slack or Discord in approval mode: the press comes back through the platform, Impri checks its signature and your list of allowed approvers, and no key travels in the message.
 
 ---
 
@@ -71,18 +90,18 @@ Impri checks channel URLs against private addresses:
 
 On Impri Cloud the ntfy server must be publicly reachable: `ntfy.sh` or your own public instance.
 
-A self-hosted server also has an instance-wide push, `NTFY_URL` and `NTFY_TOPIC` in the server environment. It isn't behind that check (it reached ntfy on `localhost` without the opt-out), fires for every project, sends one push per action with no digest, and follows `escalate` rules: the push goes to the ntfy topic named in the rule's `channel` (a topic name, not one of your project's channels) instead of `NTFY_TOPIC`. In our run, `deploy.prod` actions went to `impri-oncall`, not to `NTFY_TOPIC`.
+A self-hosted server also has an instance-wide push (`NTFY_URL`, `NTFY_TOPIC` in its environment). It skips that check (it reached ntfy on `localhost` without the opt-out), fires for every project, sends one push per action with no digest, and follows `escalate` rules: in our run `deploy.prod` actions went to the ntfy topic named in the rule's `channel` (a topic name, not one of your project's channels), `impri-oncall`, instead of `NTFY_TOPIC`.
 
 ---
 
 ## Digests and failures
 
-`digest_window_sec` (10–3600, default 60) controls batching. After a quiet period the first pending action is sent immediately. Actions created inside the window are queued and sent as one digest by the server's 60-second background check. With a 10-second window, two posts created two seconds after the first arrived as one message 45 seconds later.
+`digest_window_sec` (10–3600, default 60) controls batching: after a quiet period the first pending action goes out at once, and later ones inside the window are sent as one digest by the server's 60-second check. With a 10-second window, two posts made two seconds after the first arrived as one message 45 seconds later.
 
-A non-2xx answer or a network error is a failed send, and five in a row disable the channel. With the topic not yet open for anonymous writes, five actions each got `ntfy HTTP 403` and the fifth set `enabled: false`. Nothing was lost: after we restored access and enabled the channel, the next pending action sent one digest, "6 actions pending your approval: Deploy build 1, Deploy build 2, Deploy build 3 +3 more". Two details:
+A non-2xx answer or a network error is a failed send, and five in a row disable the channel. With the topic closed to anonymous writes, five actions each got `ntfy HTTP 403` and the fifth set `enabled: false`. Nothing was lost: after we reopened it and enabled the channel, the next pending action sent one digest, "6 actions pending your approval: Deploy build 1, Deploy build 2, Deploy build 3 +3 more". Two details:
 
 - Actions created while a channel is disabled are not queued for it.
-- Enabling the channel doesn't reset the failure count unless the same update changes its config, and a test send doesn't reset it either. Otherwise only the next real notification that succeeds does, so one more failure right after you enable it disables the channel again.
+- Enabling the channel resets the failure count only if the same update changes its config; a test send doesn't either. Otherwise only the next successful notification does, so one more failure right after you enable it disables the channel again.
 
 `GET /v1/notification-channels/<id>` shows `enabled`, `fail_count` and `last_error`. Check them after an outage instead of reading silence as "no approvals waiting".
 
